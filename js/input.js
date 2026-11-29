@@ -66,8 +66,10 @@ export function bindInput({ canvas, dialog, game, world, actions, invalidate, se
     if (key === 'escape' && canPlay()) action = actions.pause;
     if (key === 'f') action = actions.fullscreen;
     if (key === 'r' && canPlay()) action = actions.center;
-    if (key === 'arrowup' && game.state === State.OBSERVING) action = actions.up;
-    if (key === 'arrowdown' && game.state === State.OBSERVING) action = actions.down;
+    if (game.state === State.OBSERVING) {
+      if (key === 'w' || key === 'arrowup') action = actions.up;
+      if (key === 's' || key === 'arrowdown') action = actions.down;
+    }
     if (key === 'enter' && !event.target.closest?.('button, input, a, summary')) {
       if (game.state === State.TITLE) action = actions.start;
       if (game.state === State.TUTORIAL) action = actions.begin;

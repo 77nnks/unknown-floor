@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111412">
+  <meta name="description" content="深夜のエレベーターから廊下を観察する、PC向け3D心理ホラー。異変があれば上昇せよ。">
+  <title>UNKNOWN FLOOR | エレベーター異変</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body data-screen="title">
+  <canvas id="view" aria-hidden="true"></canvas>
+  <div class="vignette" aria-hidden="true"></div>
+
+  <header id="header" class="header" hidden>
+    <div class="wordmark" aria-hidden="true">
+      <span class="lift-symbol"><i></i><i></i></span>
+      <span>UNKNOWN FLOOR</span>
+    </div>
+    <div class="utility" aria-label="ゲーム操作">
+      <button type="button" data-action="mute" aria-pressed="false" title="音声をミュート">
+        <span class="sound-icon" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+        <span data-sound-label>音声</span>
+      </button>
+      <button type="button" data-action="fullscreen" title="全画面切り替え"><span>全画面</span><kbd>F</kbd></button>
+      <button type="button" data-action="pause" id="pause-button" hidden><span>メニュー</span><kbd>Esc</kbd></button>
+    </div>
+  </header>
+
+  <main>
+    <section id="title" class="left-sheet title-sheet" aria-labelledby="game-title" hidden>
+      <p class="eyebrow" lang="ja">エレベーター異変</p>
+      <h1 id="game-title" class="title-type" lang="en">UNKNOWN<br>FLOOR</h1>
+      <p class="tagline">この階は、本当に正常ですか？</p>
+      <button type="button" class="primary primary-wide" data-action="start"><span lang="en">START</span><kbd>Enter</kbd></button>
+      <nav class="title-menu" aria-label="タイトルメニュー">
+        <button type="button" class="text-button" data-action="how">遊び方</button>
+        <button type="button" class="text-button" data-action="settings">設定</button>
+        <button type="button" class="text-button" data-action="record">ベスト記録</button>
+      </nav>
+    </section>
+    <footer id="title-footer" class="screen-footer" hidden>
+      <span>PC専用</span>
+      <span>キーボード・マウス</span>
+    </footer>
+
+    <section id="tutorial" class="tutorial-sheet" aria-labelledby="tutorial-title" hidden>
+      <div class="tutorial-copy">
+        <p class="eyebrow">正常な廊下</p>
+        <h2 id="tutorial-title">この風景を覚えてください。</h2>
+        <p><strong>異変があれば上昇。異変がなければ下降。</strong><br>正解すると、どちらを選んでも表示は1階分下がります。間違えると9階に戻り、1階に着けば脱出です。</p>
+      </div>
+      <button type="button" class="primary" data-action="begin">本編を開始 <kbd>Enter</kbd></button>
+    </section>
+
+    <section id="play" class="play-controls" aria-label="異変の判断" hidden>
+      <p id="movement-status" class="movement-status" role="status"></p>
+      <div class="choices">
+        <button type="button" class="choice" data-action="up" disabled>
+          <kbd>↑</kbd><span>異変あり<small>上昇</small></span>
+        </button>
+        <button type="button" class="choice" data-action="down" disabled>
+          <kbd>↓</kbd><span>異変なし<small>下降</small></span>
+        </button>
+      </div>
+    </section>
+    <div id="look-help" class="look-help" hidden>
+      <span id="look-hint">画面クリックで視点操作</span><span><kbd>R</kbd> 正面</span>
+    </div>
+    <output id="floor-readout" class="sr-only" aria-live="polite"></output>
+
+    <section id="pause" class="left-sheet menu-sheet" aria-labelledby="pause-title" hidden>
+      <h2 id="pause-title" class="menu-title" lang="en">PAUSED</h2>
+      <p class="menu-subtitle">一時停止</p>
+      <div class="menu-actions">
+        <button type="button" class="primary primary-wide" data-action="resume">再開 <kbd>Esc</kbd></button>
+        <div class="secondary-actions">
+          <button type="button" class="text-button" data-action="restart">最初から</button>
+          <button type="button" class="text-button" data-action="how">遊び方</button>
+          <button type="button" class="text-button" data-action="title">タイトルへ</button>
+        </div>
+      </div>
+      <label class="volume-row" for="pause-volume">
+        <span>音量</span>
+        <input id="pause-volume" data-volume type="range" min="0" max="100" step="1" value="45">
+        <output data-volume-value for="pause-volume">45%</output>
+      </label>
+    </section>
+
+    <section id="clear" class="left-sheet menu-sheet clear-sheet" aria-labelledby="clear-title" hidden>
+      <p class="eyebrow">脱出成功</p>
+      <h2 id="clear-title" class="menu-title" lang="en">ESCAPED</h2>
+      <div class="result-time">
+        <div><span>クリア時間</span><strong id="clear-time"></strong></div>
+        <p id="new-best" hidden>ベストタイム更新</p>
+      </div>
+      <dl class="metrics">
+        <div><dt>判断回数</dt><dd id="clear-decisions"></dd></div>
+        <div><dt>誤判断</dt><dd id="clear-mistakes"></dd></div>
+        <div><dt>正答率</dt><dd id="clear-accuracy"></dd></div>
+        <div><dt>発見した異変</dt><dd id="clear-discoveries"></dd></div>
+      </dl>
+      <div class="secondary-actions clear-actions">
+        <button type="button" class="primary" data-action="restart">もう一度</button>
+        <button type="button" class="text-button" data-action="title">タイトルへ</button>
+      </div>
+    </section>
+
+    <section id="webgl-error" class="left-sheet menu-sheet" aria-labelledby="error-title" hidden>
+      <h1 id="error-title">3D画面を表示できません</h1>
+      <p>WebGL 2に対応したPCブラウザで、ハードウェア アクセラレーションを有効にして再読み込みしてください。</p>
+      <button type="button" class="primary" data-action="reload">再読み込み</button>
+    </section>
+    <noscript><p class="boot-message">プレイするには、ブラウザでJavaScriptを有効にしてください。</p></noscript>
+    <p id="loading" class="boot-message" role="status">エレベーターを起動しています…</p>
+  </main>
+
+  <dialog id="details" class="details">
+    <div id="how" data-dialog-page>
+      <h2>遊び方</h2>
+      <p>深夜のオフィス。9階から降りたはずなのに、扉の向こうには同じ廊下が続きます。</p>
+      <p>最初に正常な廊下を観察してください。異変があれば上昇、なければ下降。正解すると表示が1階分下がり、間違えると9階に戻されます。</p>
+      <dl class="key-list">
+        <div><dt><kbd>↑</kbd> <kbd>↓</kbd></dt><dd>判断（画面下部と操作盤もクリック可）</dd></div>
+        <div><dt>マウス</dt><dd>画面をクリックして視点移動</dd></div>
+        <div><dt><kbd>R</kbd></dt><dd>視点を正面へ戻す</dd></div>
+        <div><dt><kbd>F</kbd></dt><dd>全画面切り替え</dd></div>
+        <div><dt><kbd>Esc</kbd></dt><dd>一時停止・カーソルを解放</dd></div>
+      </dl>
+    </div>
+    <div id="settings" data-dialog-page hidden>
+      <h2>設定</h2>
+      <label class="volume-row" for="settings-volume">
+        <span>音量</span>
+        <input id="settings-volume" data-volume type="range" min="0" max="100" step="1" value="45">
+        <output data-volume-value for="settings-volume">45%</output>
+      </label>
+      <label class="mute-row"><input type="checkbox" id="mute-setting"> 音声をミュート</label>
+    </div>
+    <div id="record" data-dialog-page hidden>
+      <h2>ベスト記録</h2>
+      <dl class="key-list record-list">
+        <div><dt>ベストタイム</dt><dd id="best-time"></dd></div>
+        <div><dt>脱出回数</dt><dd id="best-clears"></dd></div>
+        <div><dt>発見した異変</dt><dd id="best-discoveries"></dd></div>
+      </dl>
+    </div>
+    <form method="dialog">
+      <button type="submit" class="text-button dialog-close">閉じる <kbd>Esc</kbd></button>
+    </form>
+  </dialog>
+  <script type="module" src="./js/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,236 @@
+import * as THREE from '../vendor/three/three.module.js';
+import { box, place, plane, standard } from './geometry.js';
+import {
+  brushedMetal, clockTexture, officePoster, plaster, radialTexture, seededRandom, signTexture, terrazzo,
+} from './textures.js';
+
+const HALL_WIDTH = 3.4;
+const HALL_HEIGHT = 2.8;
+const HALL_DEPTH = 18;
+const HALF_PI = Math.PI * 0.5;
+
+function floorMark(parent, material, width, depth, x, z) {
+  const mark = plane(parent, material, width, depth, x, 0.007, z);
+  mark.rotation.x = -HALF_PI;
+  return mark;
+}
+
+function putWalls(hall, trim) {
+  const plasterMaterial = standard(0xffffff, { map: plaster() });
+  const wallGuard = standard(0x747e73);
+  const lining = standard(0x5b635a);
+  const ceiling = standard(0x969d91);
+  floorMark(hall, standard(0xffffff, { map: terrazzo(), roughness: 0.71 }), HALL_WIDTH, HALL_DEPTH, 0, -9).position.y = 0;
+  box(hall, ceiling, HALL_WIDTH + 0.02, 0.08, HALL_DEPTH + 0.04, 0, 2.84, -9);
+  box(hall, plasterMaterial, HALL_WIDTH, HALL_HEIGHT, 0.13, 0, 1.4, -18.06);
+
+  for (const side of [-1, 1]) {
+    plane(hall, plasterMaterial, HALL_DEPTH, HALL_HEIGHT, side * HALL_WIDTH / 2, 1.4, -9).rotation.y = -side * HALF_PI;
+    box(hall, trim, 0.040, 0.129, HALL_DEPTH, side * 1.682, 0.065, -9);
+    box(hall, wallGuard, 0.025, 0.039, HALL_DEPTH, side * 1.691, 0.88, -9);
+    box(hall, lining, 0.076, 0.044, HALL_DEPTH, side * 1.652, 2.767, -9);
+    box(hall, lining, 0.017, 0.024, HALL_DEPTH, side * 0.873, 2.786, -9);
+  }
+  for (let index = 1; index <= 14; index += 1) {
+    box(hall, lining, HALL_WIDTH, 0.013, 0.012, 0, 2.799, -1.25 * index);
+  }
+}
+
+function makeOfficeDoor(hall, x, z, turn, number, materials) {
+  const { trim, dark, door, handle, officeSign } = materials;
+  const opening = place(hall, new THREE.Group(), x, 0, z);
+  opening.rotation.y = turn;
+  box(opening, dark, 1.113, 2.218, 0.018, 0, 1.105, 0.008);
+  for (const side of [-1, 1]) {
+    box(opening, trim, 0.068, 2.215, 0.074, side * 0.555, 1.107, 0.041);
+  }
+  box(opening, trim, 1.179, 0.066, 0.074, 0, 2.201, 0.042);
+  box(opening, handle, 1.059, 0.015, 0.092, 0, 0.008, 0.084);
+
+  const hinge = place(opening, new THREE.Group(), -0.512, 0, 0.055);
+  box(hinge, door, 1.025, 2.134, 0.043, 0.512, 1.077, 0);
+  box(hinge, dark, 0.092, 0.235, 0.009, 0.866, 1.061, 0.024);
+  box(hinge, handle, 0.112, 0.027, 0.055, 0.817, 1.073, 0.057);
+  box(hinge, handle, 0.019, 0.022, 0.035, 0.864, 1.006, 0.046);
+  plane(hinge, officeSign, 0.37, 0.108, 0.509, 1.746, 0.023);
+  const roomNumber = signTexture(number, 'OFFICE', '#dedcc1', '#48564b');
+  plane(opening, standard(0xffffff, { map: roomNumber }), 0.226, 0.067, -0.418, 2.365, 0.016);
+  return { opening, hinge };
+}
+
+function makeClock(hall, trim) {
+  const clock = place(hall, new THREE.Group(), -1.617, 2.236, -1.314);
+  clock.rotation.y = 1.38;
+  const frame = place(clock, new THREE.Mesh(new THREE.CylinderGeometry(0.262, 0.265, 0.072, 40), trim), 0, 0, 0);
+  frame.rotation.x = HALF_PI;
+  const face = standard(0xffffff, { map: clockTexture(), roughness: 0.69 });
+  place(clock, new THREE.Mesh(new THREE.CircleGeometry(0.237, 48), face), 0, 0, 0.037);
+  const darkHand = standard(0x242f27);
+  const redHand = standard(0x993422);
+  function hand(angle, length, width, material, z) {
+    const pivot = place(clock, new THREE.Group(), 0, 0, z);
+    pivot.rotation.z = angle;
+    box(pivot, material, width, length, 0.010, 0, length / 2 - 0.018, 0);
+    return pivot;
+  }
+  const hands = [
+    hand(0.93, 0.135, 0.023, darkHand, 0.047),
+    hand(-1.04, 0.189, 0.016, darkHand, 0.059),
+    hand(-2.48, 0.218, 0.011, redHand, 0.069),
+  ];
+  place(clock, new THREE.Mesh(new THREE.CircleGeometry(0.021, 16), darkHand), 0, 0, 0.076);
+  return { clock, hands };
+}
+
+function makeExtinguisher(hall, dark, handle) {
+  const extinguisher = place(hall, new THREE.Group(), -1.487, 0.08, -1.92);
+  extinguisher.rotation.y = 0.54;
+  const red = standard(0xaa3828, { metalness: 0.19, roughness: 0.3 });
+  place(extinguisher, new THREE.Mesh(new THREE.CylinderGeometry(0.104, 0.117, 0.393, 20), red), 0, 0.220, 0);
+  place(extinguisher, new THREE.Mesh(new THREE.SphereGeometry(0.105, 20, 10), red), 0, 0.405, 0).scale.y = 0.42;
+  place(extinguisher, new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.032, 0.063, 12), handle), 0, 0.463, 0);
+  box(extinguisher, dark, 0.035, 0.023, 0.138, 0, 0.497, -0.029).rotation.x = -0.15;
+  box(extinguisher, red, 0.032, 0.020, 0.102, 0, 0.528, -0.026).rotation.x = -0.28;
+  const hose = new THREE.QuadraticBezierCurve3(
+    new THREE.Vector3(0.012, 0.464, 0.005),
+    new THREE.Vector3(0.22, 0.453, 0.034),
+    new THREE.Vector3(0.115, 0.137, 0.040),
+  );
+  place(extinguisher, new THREE.Mesh(new THREE.TubeGeometry(hose, 10, 0.012, 7, false), dark), 0, 0, 0);
+  const label = signTexture('消火器', 'FIRE', '#343c30', '#ded8bf');
+  plane(extinguisher, standard(0xffffff, { map: label }), 0.156, 0.098, 0, 0.261, 0.112);
+  const wallLabel = signTexture('消火器', 'FIRE EQUIPMENT', '#efe3ca', '#973d32');
+  plane(hall, standard(0xffffff, { map: wallLabel }), 0.20, 0.063, -1.697, 1.021, -1.92).rotation.y = HALF_PI;
+  return extinguisher;
+}
+
+function makePlant(materials) {
+  const { pot, soil, leaf, newLeaf, stem } = materials;
+  const plant = new THREE.Group();
+  place(plant, new THREE.Mesh(new THREE.CylinderGeometry(0.211, 0.148, 0.318, 10), pot), 0, 0.161, 0);
+  place(plant, new THREE.Mesh(new THREE.CylinderGeometry(0.222, 0.216, 0.049, 10), pot), 0, 0.319, 0);
+  place(plant, new THREE.Mesh(new THREE.CylinderGeometry(0.203, 0.203, 0.008, 10), soil), 0, 0.344, 0);
+
+  const leafGeometry = new THREE.IcosahedronGeometry(1, 1);
+  const branchGeometry = new THREE.CylinderGeometry(0.009, 0.016, 1, 6);
+  const up = new THREE.Vector3(0, 1, 0);
+  const root = new THREE.Vector3(0, 0.344, 0);
+  const random = seededRandom(372);
+  for (let index = 0; index < 13; index += 1) {
+    const angle = index * 2.4;
+    const radius = 0.12 + random() * 0.28;
+    const tip = new THREE.Vector3(Math.cos(angle) * radius, 0.59 + random() * 0.57, Math.sin(angle) * radius);
+    const rise = tip.clone().sub(root);
+    const branch = place(plant, new THREE.Mesh(branchGeometry, stem), tip.x / 2, (tip.y + root.y) / 2, tip.z / 2);
+    branch.scale.y = rise.length();
+    branch.quaternion.setFromUnitVectors(up, rise.normalize());
+    const blade = place(plant, new THREE.Mesh(leafGeometry, index % 3 ? leaf : newLeaf), tip.x, tip.y, tip.z);
+    blade.scale.set(0.085 + random() * 0.043, 0.026, 0.188 + random() * 0.045);
+    blade.rotation.set(0.27 + random() * 0.66, -angle + HALF_PI, -0.22 + random() * 0.43);
+  }
+  return plant;
+}
+
+function makeFigure(hall) {
+  const figure = place(hall, new THREE.Group(), 0.11, 0, -13.75);
+  const black = new THREE.MeshBasicMaterial({ color: 0x090b0a });
+  function part(geometry, x, y, z) {
+    return place(figure, new THREE.Mesh(geometry, black), x, y, z);
+  }
+  part(new THREE.SphereGeometry(0.122, 12, 8), 0.027, 1.749, 0).scale.y = 1.19;
+  part(new THREE.CylinderGeometry(0.052, 0.071, 0.151, 9), 0.017, 1.583, 0);
+  part(new THREE.CapsuleGeometry(0.144, 0.328, 5, 10), 0, 1.302, 0).scale.set(1.36, 1, 0.70);
+  part(new THREE.CylinderGeometry(0.113, 0.14, 0.36, 9), 0, 0.995, 0).scale.x = 1.30;
+  for (const side of [-1, 1]) {
+    part(new THREE.CapsuleGeometry(0.071, 0.644, 4, 8), side * 0.085, 0.445, 0).rotation.z = side * 0.037;
+    part(new THREE.CapsuleGeometry(0.053, 0.449, 4, 8), side * 0.185, 1.188, 0.019).rotation.z = side * 0.124;
+    part(new THREE.CapsuleGeometry(0.058, 0.090, 3, 7), side * 0.10, 0.074, 0.04).rotation.x = HALF_PI;
+  }
+  figure.visible = false;
+  return figure;
+}
+
+function makeFixture(hall, housing, x, z, intensity, reflectionMap) {
+  const color = 0xd3e6ce;
+  const tube = standard(0xe1e9d9, { emissive: color, emissiveIntensity: 2.1, roughness: 0.45 });
+  box(hall, housing, 1.408, 0.043, 0.276, x, 2.771, z);
+  box(hall, housing, 1.323, 0.041, 0.226, x, 2.737, z);
+  for (const offset of [-0.061, 0.061]) {
+    box(hall, tube, 1.198, 0.035, 0.081, x, 2.710, z + offset);
+  }
+  const light = place(hall, new THREE.PointLight(color, intensity, 6.9, 2), x, 2.635, z);
+  const reflection = floorMark(hall, new THREE.MeshBasicMaterial({
+    map: reflectionMap, color: 0xb5cbac, transparent: true, depthWrite: false, opacity: 0.23,
+  }), 1.72, 1.15, x, z + 0.27);
+  return { tube, light, reflection };
+}
+
+export function buildHall(parent) {
+  const hall = place(parent, new THREE.Group(), 0, 0, 0);
+  const trim = standard(0x3c4a40, { metalness: 0.29, roughness: 0.58 });
+  const dark = standard(0x202923);
+  const handle = standard(0xa5a990, { metalness: 0.44, roughness: 0.40 });
+  const door = standard(0x8b9b8c, { map: brushedMetal(), metalness: 0.21, roughness: 0.59 });
+  const officeSign = standard(0xffffff, { map: signTexture('事務室', 'STAFF ONLY', '#383e32', '#bebca5') });
+  const materials = { trim, dark, door, handle, officeSign };
+  putWalls(hall, trim);
+  const missingDoor = makeOfficeDoor(hall, -1.693, -3.306, HALF_PI, 'A-01', materials).opening;
+  const ajarDoor = makeOfficeDoor(hall, 1.693, -3.939, -HALF_PI, 'B-01', materials).hinge;
+  makeOfficeDoor(hall, -1.693, -7.917, HALF_PI, 'A-02', materials);
+  makeOfficeDoor(hall, 1.693, -8.538, -HALF_PI, 'B-02', materials);
+  makeOfficeDoor(hall, -1.693, -12.528, HALF_PI, 'A-03', materials);
+  makeOfficeDoor(hall, 1.693, -13.138, -HALF_PI, 'B-03', materials);
+  makeOfficeDoor(hall, 0, -17.974, 0, '非常口', { ...materials, officeSign: dark });
+
+  const sign = new THREE.MeshBasicMaterial({
+    map: signTexture('非常口', 'EXIT', '#ecffe2', '#3b9165'), toneMapped: false,
+  });
+  const abnormalExitSign = signTexture('戻るな', 'NO EXIT', '#ffe0c1', '#bd4732');
+  box(hall, trim, 0.934, 0.272, 0.061, 0, 2.556, -17.873);
+  const exitSign = plane(hall, sign, 0.896, 0.238, 0, 2.556, -17.839);
+  const exitGlow = place(hall, new THREE.Group(), 0, 0, -17.784);
+  const exitLight = place(hall, new THREE.PointLight(0xe3f8c7, 0, 12, 2), 0, 1.372, -16.757);
+  const daylight = new THREE.MeshBasicMaterial({ color: 0xecf5c8, toneMapped: false, fog: false });
+  box(exitGlow, daylight, 1.035, 2.133, 0.018, 0, 1.078, 0);
+  const brightFloor = new THREE.MeshBasicMaterial({
+    map: radialTexture([[0, '#fffed4aa'], [0.27, '#dee8ab66'], [1, '#c7d89700']]),
+    transparent: true, depthWrite: false,
+  });
+  floorMark(exitGlow, brightFloor, 2.92, 6.14, 0, 1.965).position.y = 0.011;
+  exitGlow.visible = false;
+
+  const poster = place(hall, new THREE.Group(), 1.665, 1.737, -1.758);
+  poster.rotation.y = -HALF_PI;
+  box(poster, trim, 0.645, 0.907, 0.039, 0, 0, 0);
+  plane(poster, standard(0xffffff, { map: officePoster() }), 0.599, 0.861, 0, 0, 0.021);
+
+  const { clock, hands } = makeClock(hall, trim);
+  const extinguisher = makeExtinguisher(hall, dark, handle);
+  const plantModel = makePlant({
+    pot: standard(0x817762), soil: standard(0x363326), leaf: standard(0x38573b),
+    newLeaf: standard(0x527450), stem: standard(0x494f31),
+  });
+  const contact = new THREE.MeshBasicMaterial({
+    map: radialTexture([[0, '#07100ab8'], [0.43, '#07100a72'], [1, '#07100a00']]),
+    transparent: true, depthWrite: false,
+  });
+  floorMark(plantModel, contact, 0.87, 0.77, 0, 0.025);
+  const plant = place(hall, plantModel, 1.277, 0, -2.695);
+  const extraPlants = place(hall, new THREE.Group(), 0, 0, 0);
+  for (let index = 0; index < 8; index += 1) {
+    const side = index % 2 ? 1 : -1;
+    const copy = place(extraPlants, plantModel.clone(), side * 1.115, 0, -4.18 - 0.95 * index);
+    copy.rotation.y = 1.3 * index;
+  }
+  extraPlants.visible = false;
+
+  const reflectionMap = radialTexture([[0, '#dedebe92'], [0.27, '#b8bfa34d'], [1, '#8c9c8000']]);
+  const fixtures = [-1.66, -5.22, -8.67, -12.04, -15.48].map((z, index) =>
+    makeFixture(hall, trim, 0, z, 22 - index * 3.4, reflectionMap),
+  );
+  const figure = makeFigure(hall);
+  return {
+    hall, clock, hands, extinguisher, plant, missingDoor, ajarDoor, poster,
+    exitSign, abnormalExitSign, exitGlow, exitLight, fixtures, figure, extraPlants,
+  };
+}

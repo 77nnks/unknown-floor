@@ -1,0 +1,89 @@
+import { State } from './game.js';
+
+export function bindInput({ canvas, dialog, game, world, actions, invalidate, setLookHint }) {
+  let pointerLocked = false;
+  let pointerFailed = typeof canvas.requestPointerLock !== 'function';
+  const canPlay = () => ![State.TITLE, State.PAUSED, State.CLEARED].includes(game.state);
+
+  function reportPointerLock() {
+    setLookHint(pointerLocked ? 'マウスで視点操作' : pointerFailed ? '固定視点' : '画面クリックで視点操作');
+  }
+
+  function failed() {
+    pointerFailed = true;
+    reportPointerLock();
+  }
+
+  function releasePointer() {
+    if (document.pointerLockElement === canvas) document.exitPointerLock?.();
+  }
+
+  document.addEventListener('pointerlockchange', () => {
+    const lost = pointerLocked && document.pointerLockElement !== canvas;
+    pointerLocked = document.pointerLockElement === canvas;
+    reportPointerLock();
+    if (lost && canPlay()) actions.pause();
+  });
+  document.addEventListener('pointerlockerror', failed);
+
+  canvas.addEventListener('pointermove', event => {
+    if (pointerLocked || game.state !== State.OBSERVING) {
+      canvas.style.cursor = '';
+      return;
+    }
+    canvas.style.cursor = world.pickControl(event.clientX, event.clientY) ? 'pointer' : '';
+  });
+
+  canvas.addEventListener('click', event => {
+    if (!canPlay() || pointerLocked || event.button !== 0) return;
+    if (game.state === State.OBSERVING) {
+      const direction = world.pickControl(event.clientX, event.clientY);
+      if (direction) {
+        actions[direction]();
+        return;
+      }
+    }
+    if (!pointerFailed) {
+      try {
+        canvas.requestPointerLock()?.catch(failed);
+      } catch {
+        failed();
+      }
+    }
+  });
+
+  document.addEventListener('mousemove', event => {
+    if (!pointerLocked || !canPlay()) return;
+    world.look(event.movementX, event.movementY);
+    invalidate();
+  });
+
+  window.addEventListener('keydown', event => {
+    if (event.repeat || event.isComposing || event.altKey || event.ctrlKey || event.metaKey || dialog.open) return;
+    const key = event.key.toLowerCase();
+    let action;
+    if (key === 'escape' && game.state === State.PAUSED) action = actions.resume;
+    if (key === 'escape' && canPlay()) action = actions.pause;
+    if (key === 'f') action = actions.fullscreen;
+    if (key === 'r' && canPlay()) action = actions.center;
+    if (key === 'arrowup' && game.state === State.OBSERVING) action = actions.up;
+    if (key === 'arrowdown' && game.state === State.OBSERVING) action = actions.down;
+    if (key === 'enter' && !event.target.closest?.('button, input, a, summary')) {
+      if (game.state === State.TITLE) action = actions.start;
+      if (game.state === State.TUTORIAL) action = actions.begin;
+    }
+    if (action) {
+      event.preventDefault();
+      action();
+    }
+  });
+
+  window.addEventListener('blur', () => {
+    if (canPlay()) actions.pause();
+  });
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden && canPlay()) actions.pause();
+  });
+  reportPointerLock();
+  return { releasePointer };
+}

@@ -1,0 +1,121 @@
+import * as THREE from '../vendor/three/three.module.js';
+import { box, place, plane, standard } from './geometry.js';
+import { brushedMetal, floorTexture, signTexture } from './textures.js';
+
+const APERTURE = 2.80;
+const DOOR_HEIGHT = 2.65;
+
+function makeControlPanel(cabin, metal, edge, dark) {
+  const panel = place(cabin, new THREE.Group(), 1.73, 1.56, 0.371);
+  box(panel, edge, 0.418, 0.967, 0.045, 0, 0, 0);
+  box(panel, metal, 0.387, 0.936, 0.025, 0, 0, 0.028);
+  const label = signTexture('運転操作盤', 'LIFT CONTROL', '#c7c6ae', '#3b4039');
+  plane(panel, standard(0xffffff, { map: label }), 0.286, 0.088, 0, 0.369, 0.043);
+
+  const hitAreas = [];
+  const lamps = {};
+  const labels = [
+    { direction: 'up', title: '▲', subtitle: '上 昇', y: 0.178 },
+    { direction: 'down', title: '▼', subtitle: '下 降', y: -0.037 },
+  ];
+  for (const { direction, title, subtitle, y } of labels) {
+    const background = box(panel, dark, 0.255, 0.159, 0.029, 0, y, 0.050);
+    background.userData.direction = direction;
+    const button = standard(0xc4c2a2, {
+      map: signTexture(title, subtitle, '#e8d9b7', '#494b3e'),
+      metalness: 0.08, emissive: 0xf2a464, emissiveIntensity: 0,
+    });
+    plane(panel, button, 0.225, 0.135, 0, y, 0.066);
+    hitAreas.push(background);
+    lamps[direction] = button;
+  }
+
+  const alarm = standard(0xa6492c, { roughness: 0.48 });
+  place(panel, new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.048, 0.026, 20), alarm), 0, -0.262, 0.057)
+    .rotation.x = Math.PI * 0.5;
+  const alarmLabel = signTexture('非常', 'ALARM', '#d0bd9f', '#4c3c2c');
+  plane(panel, standard(0xffffff, { map: alarmLabel }), 0.135, 0.043, 0, -0.361, 0.043);
+  return { hitAreas, lamps };
+}
+
+export function buildElevator(parent) {
+  const cabin = place(parent, new THREE.Group(), 0, 0, 0);
+  const metal = standard(0xb3bbb1, { map: brushedMetal(), metalness: 0.37, roughness: 0.43 });
+  const doorMetal = standard(0xb7b7a9, { map: metal.map, metalness: 0.46, roughness: 0.37 });
+  const edge = standard(0x3b433d, { metalness: 0.38, roughness: 0.42 });
+  const highlight = standard(0x918e7a, { metalness: 0.28, roughness: 0.29 });
+  const dark = standard(0x171b19, { roughness: 0.64 });
+  const floor = standard(0x4d544c, { map: metal.map, roughness: 0.58, metalness: 0.26 });
+
+  box(cabin, floor, 4.48, 0.12, 3.43, 0, -0.065, 1.70);
+  box(cabin, edge, 4.48, 0.11, 3.42, 0, 3.175, 1.70);
+  box(cabin, metal, 4.48, 3.22, 0.16, 0, 1.58, 3.40);
+  for (const side of [-1, 1]) {
+    box(cabin, dark, 0.16, 3.22, 3.44, side * 2.21, 1.58, 1.72);
+    for (let index = 0; index < 3; index += 1) {
+      box(cabin, metal, 0.027, 3.03, 1.119, side * 2.119, 1.59, 0.584 + index * 1.133);
+    }
+    box(cabin, edge, 0.082, 0.148, 3.36, side * 2.10, 0.082, 1.71);
+    box(cabin, highlight, 0.060, 0.040, 2.30, side * 1.995, 0.99, 1.86);
+    for (const z of [0.76, 2.97]) {
+      box(cabin, edge, 0.125, 0.061, 0.082, side * 2.034, 0.99, z);
+    }
+
+    box(cabin, metal, 0.78, 2.653, 0.30, side * 1.79, 1.322, 0.205);
+    box(cabin, edge, 0.128, 2.738, 0.353, side * 1.464, 1.355, 0.221);
+    box(cabin, highlight, 0.026, 2.694, 0.026, side * 1.408, 1.342, 0.408);
+    box(cabin, dark, 0.012, 2.64, 0.016, side * 2.075, 1.324, 0.366);
+    box(cabin, edge, 0.76, 0.113, 0.020, side * 1.79, 0.10, 0.366);
+  }
+
+  box(cabin, metal, 4.36, 0.548, 0.37, 0, 2.903, 0.191);
+  box(cabin, edge, 2.961, 0.11, 0.39, 0, 2.714, 0.215);
+  box(cabin, highlight, 2.849, 0.025, 0.026, 0, 2.663, 0.412);
+  box(cabin, dark, 2.986, 0.030, 0.238, 0, 0.006, 0.185);
+  for (let index = 0; index < 5; index += 1) {
+    box(cabin, index % 2 ? edge : highlight, 2.87, 0.016, 0.012, 0, 0.021, 0.10 + index * 0.042);
+  }
+
+  const doors = [];
+  for (const side of [-1, 1]) {
+    const door = place(cabin, new THREE.Group(), 0, 0, 0);
+    box(door, doorMetal, APERTURE / 2, DOOR_HEIGHT - 0.041, 0.091, 0, 1.331, 0.096);
+    box(door, highlight, 0.023, DOOR_HEIGHT - 0.073, 0.009, side * -0.686, 1.328, 0.145);
+    doors.push(door);
+  }
+
+  const readout = floorTexture();
+  box(cabin, edge, 0.747, 0.263, 0.047, 0, 2.876, 0.389);
+  box(cabin, dark, 0.696, 0.218, 0.024, 0, 2.876, 0.421);
+  plane(cabin, new THREE.MeshBasicMaterial({ map: readout.texture, toneMapped: false }), 0.657, 0.192, 0, 2.876, 0.437);
+  const { hitAreas, lamps } = makeControlPanel(cabin, metal, edge, dark);
+
+  const maintenance = signTexture('定員  9名', '最大積載  600 KG', '#c3c5ad', '#454941');
+  plane(cabin, standard(0xffffff, { map: maintenance }), 0.34, 0.107, -1.738, 1.83, 0.358);
+  box(cabin, edge, 1.55, 0.065, 0.82, 0, 3.089, 1.76);
+  const cabinTube = standard(0xf5e9c9, { emissive: 0xf0dbac, emissiveIntensity: 1.6 });
+  box(cabin, cabinTube, 1.40, 0.025, 0.69, 0, 3.045, 1.76);
+  place(cabin, new THREE.PointLight(0xf6dfb2, 18, 6.2, 2), 0, 2.85, 1.54);
+
+  let displayKey = '';
+  let doorFraction = -1;
+  return {
+    hitAreas,
+    setDoor(fraction) {
+      if (doorFraction === fraction) return;
+      doorFraction = fraction;
+      const eased = fraction * fraction * (3 - 2 * fraction);
+      const position = APERTURE / 4 + 0.006 + eased * 1.415;
+      doors[0].position.x = -position;
+      doors[1].position.x = position;
+    },
+    setDisplay(floorNumber, direction, fault) {
+      const key = [floorNumber, direction, fault].join('/');
+      if (key === displayKey) return;
+      displayKey = key;
+      readout.redraw(floorNumber, direction, fault);
+      lamps.up.emissiveIntensity = direction === 'up' ? 0.35 : 0;
+      lamps.down.emissiveIntensity = direction === 'down' ? 0.35 : 0;
+    },
+  };
+}

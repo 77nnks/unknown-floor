@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { createEncounterPicker, DURATION, ElevatorGame, State } from '../js/game.js';
+import { createEncounterPicker, DURATION, ElevatorGame, Mode, State } from '../js/game.js';
 
 const FIRST = { id: 'a01', category: 'subtle', difficulty: 1 };
 const SECOND = { id: 'a02', category: 'paranormal', difficulty: 2 };
@@ -157,4 +157,71 @@ test('the previous anomaly is excluded, including after a normal floor', () => {
   assert.equal(picker.next(9), FIRST);
   assert.equal(picker.next(8), null);
   assert.equal(picker.next(7), SECOND);
+});
+
+test('hard mode restarts from thirteen and requires twelve correct choices', () => {
+  const game = new ElevatorGame({
+    reset() {},
+    next(_floor, mode) {
+      assert.equal(mode, Mode.HARD);
+      return null;
+    },
+  });
+  game.selectMode(Mode.HARD);
+  game.startTutorial();
+  assert.equal(game.encounter, null);
+  assert.equal(game.floor, 13);
+  start(game);
+  judge(game, 'down');
+  assert.equal(game.floor, 12);
+  judge(game, 'up');
+  assert.equal(game.floor, 13);
+
+  for (let answer = 0; answer < 11; answer += 1) judge(game, 'down');
+  assert.equal(game.floor, 2);
+  assert.equal(game.state, State.OBSERVING);
+  judge(game, 'down');
+  assert.equal(game.state, State.CLEARED);
+  assert.equal(game.floor, 1);
+  assert.equal(game.result.decisions, 14);
+  assert.equal(game.result.mistakes, 1);
+
+  game.startTutorial();
+  assert.equal(game.floor, 13);
+  game.toTitle();
+  game.selectMode(Mode.NORMAL);
+  assert.equal(game.floor, 9);
+});
+
+test('hard-only encounters are excluded from normal mode', () => {
+  const exclusive = { ...FIRST, id: 'exclusive', hardOnly: true, difficulty: 3 };
+  const draws = [0, 0.95, 0, 0.95];
+  const picker = createEncounterPicker([FIRST, exclusive], () => draws.shift());
+  assert.equal(picker.next(9, Mode.NORMAL), FIRST);
+  picker.reset();
+  assert.equal(picker.next(13, Mode.HARD), exclusive);
+});
+
+test('hard mode weights difficult encounters more heavily from the first floor', () => {
+  const difficult = { ...FIRST, id: 'difficult', difficulty: 3 };
+  const draws = [0, 0.5, 0, 0.5];
+  const picker = createEncounterPicker([FIRST, difficult], () => draws.shift());
+  assert.equal(picker.next(9, Mode.NORMAL), FIRST);
+  picker.reset();
+  assert.equal(picker.next(13, Mode.HARD), difficult);
+});
+
+test('the catalog opens only from the title and does not affect a run', () => {
+  const game = new ElevatorGame(createEncounterPicker([FIRST]));
+  game.selectMode(Mode.HARD);
+  assert.equal(game.openCatalog(), true);
+  assert.equal(game.state, State.CATALOG);
+  assert.equal(game.choose('up'), false);
+  assert.equal(game.pause(), false);
+  game.advance(30);
+  assert.equal(game.elapsed, 0);
+  game.toTitle();
+  game.startTutorial();
+  assert.equal(game.openCatalog(), false);
+  assert.equal(game.floor, 13);
 });

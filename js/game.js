@@ -1,5 +1,6 @@
 export const State = Object.freeze({
   TITLE: 'title',
+  CATALOG: 'catalog',
   TUTORIAL: 'tutorial',
   OBSERVING: 'observing',
   DOOR_CLOSING: 'door-closing',
@@ -15,11 +16,18 @@ export const DURATION = Object.freeze({
   [State.DOOR_OPENING]: 0.6,
 });
 
-const FIRST_FLOOR = 9;
+export const Mode = Object.freeze({ NORMAL: 'normal', HARD: 'hard' });
+export const MODES = Object.freeze({
+  [Mode.NORMAL]: Object.freeze({ name: 'ノーマル', startFloor: 9 }),
+  [Mode.HARD]: Object.freeze({ name: 'ハード', startFloor: 13 }),
+});
+
 const EXIT_FLOOR = 1;
 const CATEGORY_WEIGHTS = { subtle: 0.7, paranormal: 0.2, spatial: 0.1 };
+const HARD_DIFFICULTY_WEIGHTS = [0.35, 1.1, 3.25];
 
 export function createEncounterPicker(anomalies, random = Math.random) {
+  const normalAnomalies = anomalies.filter(anomaly => !anomaly.hardOnly);
   let lastHadAnomaly = null;
   let streak = 0;
   let lastAnomaly = null;
@@ -30,23 +38,23 @@ export function createEncounterPicker(anomalies, random = Math.random) {
       streak = 0;
       lastAnomaly = null;
     },
-    next(floor) {
-      if (!anomalies.length) return null;
+    next(floor, mode = Mode.NORMAL) {
+      const pool = mode === Mode.HARD ? anomalies : normalAnomalies;
+      if (!pool.length) return null;
 
       const hasAnomaly = streak === 3 ? !lastHadAnomaly : random() < 0.6;
       streak = hasAnomaly === lastHadAnomaly ? streak + 1 : 1;
       lastHadAnomaly = hasAnomaly;
       if (!hasAnomaly) return null;
 
-      const candidates = anomalies.length > 1
-        ? anomalies.filter(({ id }) => id !== lastAnomaly)
-        : anomalies;
+      const candidates = pool.length > 1 ? pool.filter(({ id }) => id !== lastAnomaly) : pool;
       const counts = {};
       for (const { category } of candidates) {
         counts[category] = (counts[category] ?? 0) + 1;
       }
 
-      const difficultyWeights = floor >= 7 ? [2.8, 1, 0.32] : floor <= 4 ? [0.52, 1, 2.4] : [1, 1, 1];
+      const difficultyWeights = mode === Mode.HARD ? HARD_DIFFICULTY_WEIGHTS
+        : floor >= 7 ? [2.8, 1, 0.32] : floor <= 4 ? [0.52, 1, 2.4] : [1, 1, 1];
       const weights = candidates.map(({ category, difficulty }) =>
         (CATEGORY_WEIGHTS[category] ?? 0.1) * difficultyWeights[difficulty - 1] / counts[category],
       );
@@ -70,12 +78,13 @@ export class ElevatorGame {
   constructor(picker, onEvent = () => {}) {
     this.picker = picker;
     this.onEvent = onEvent;
+    this.mode = Mode.NORMAL;
     this.reset(State.TITLE);
   }
 
   reset(state) {
     this.picker.reset();
-    this.floor = FIRST_FLOOR;
+    this.floor = this.startFloor;
     this.encounter = null;
     this.direction = null;
     this.elapsed = 0;
@@ -95,6 +104,14 @@ export class ElevatorGame {
 
   get effectiveState() {
     return this.state === State.PAUSED ? this.previousState : this.state;
+  }
+
+  get startFloor() {
+    return MODES[this.mode].startFloor;
+  }
+
+  get canPause() {
+    return this.state === State.TUTORIAL || this.state === State.OBSERVING || Object.hasOwn(DURATION, this.state);
   }
 
   get doorOpen() {
@@ -119,6 +136,18 @@ export class ElevatorGame {
     this.reset(State.TUTORIAL);
   }
 
+  selectMode(mode) {
+    if (this.state !== State.TITLE || !Object.hasOwn(MODES, mode) || this.mode === mode) return;
+    this.mode = mode;
+    this.reset(State.TITLE);
+  }
+
+  openCatalog() {
+    if (this.state !== State.TITLE) return false;
+    this.setState(State.CATALOG);
+    return true;
+  }
+
   beginRun() {
     if (this.state !== State.TUTORIAL) return false;
     this.clockRunning = true;
@@ -134,7 +163,7 @@ export class ElevatorGame {
   }
 
   pause() {
-    if ([State.TITLE, State.PAUSED, State.CLEARED].includes(this.state)) return false;
+    if (!this.canPause) return false;
     this.previousState = this.state;
     this.state = State.PAUSED;
     this.onEvent({ type: 'state' }, this);
@@ -200,12 +229,12 @@ export class ElevatorGame {
           this.onEvent({ type: 'discovery', id: this.encounter.id }, this);
         }
       } else {
-        this.floor = FIRST_FLOOR;
+        this.floor = this.startFloor;
         this.mistakes += 1;
       }
     }
 
-    this.encounter = this.floor === EXIT_FLOOR ? null : this.picker.next(this.floor);
+    this.encounter = this.floor === EXIT_FLOOR ? null : this.picker.next(this.floor, this.mode);
     this.onEvent({ type: 'floor', correct, exit: this.floor === EXIT_FLOOR }, this);
   }
 }

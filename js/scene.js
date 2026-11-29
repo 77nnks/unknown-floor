@@ -11,7 +11,7 @@ const PITCH_LIMIT = THREE.MathUtils.degToRad(20);
 export function createScene(canvas) {
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x101713);
-  scene.fog = new THREE.FogExp2(0x131e18, 0.052);
+  scene.fog = new THREE.FogExp2(0x15231e, 0.049);
   const camera = new THREE.PerspectiveCamera(65, 1, 0.055, 48);
   camera.position.set(0, EYE_HEIGHT, REST_POSITION);
   camera.rotation.order = 'YXZ';
@@ -21,8 +21,8 @@ export function createScene(canvas) {
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.04;
 
-  scene.add(new THREE.HemisphereLight(0xd3dcd0, 0x62655b, 1.04));
-  const bounce = new THREE.DirectionalLight(0xbcc6b7, 0.48);
+  scene.add(new THREE.HemisphereLight(0xd5e1d9, 0x4d5a50, 0.79));
+  const bounce = new THREE.DirectionalLight(0xc7d2c4, 0.40);
   bounce.position.set(0.5, 1.5, 3.2);
   scene.add(bounce);
 
@@ -33,10 +33,10 @@ export function createScene(canvas) {
   const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
   let yaw = 0;
   let pitch = 0;
-  let title = false;
+  let filmOffset = 0;
 
   function projection() {
-    camera.filmOffset = title ? -5.35 : 0;
+    camera.filmOffset = filmOffset;
     camera.updateProjectionMatrix();
   }
 
@@ -51,8 +51,10 @@ export function createScene(canvas) {
       camera.aspect = width / height;
       projection();
     },
-    titleLayout(active) {
-      title = active;
+    layout(screen) {
+      const offset = { title: -5.35, catalog: -12.0 }[screen] ?? 0;
+      if (offset === filmOffset) return;
+      filmOffset = offset;
       projection();
     },
     look(dx, dy) {
@@ -72,8 +74,8 @@ export function createScene(canvas) {
     showExit(show) {
       stage.exitGlow.visible = show;
       stage.exitLight.intensity = show ? 64 : 0;
-      scene.fog.color.setHex(show ? 0x779477 : 0x131e18);
-      scene.fog.density = show ? 0.039 : 0.052;
+      scene.fog.color.setHex(show ? 0x779477 : 0x15231e);
+      scene.fog.density = show ? 0.039 : 0.049;
     },
     render(game, traveling, fault) {
       const time = traveling ? game.phaseElapsed : 0;

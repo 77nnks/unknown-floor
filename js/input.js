@@ -3,7 +3,7 @@ import { State } from './game.js';
 export function bindInput({ canvas, dialog, game, world, actions, invalidate, setLookHint }) {
   let pointerLocked = false;
   let pointerFailed = typeof canvas.requestPointerLock !== 'function';
-  const canPlay = () => ![State.TITLE, State.PAUSED, State.CLEARED].includes(game.state);
+  const canPlay = () => game.canPause;
 
   function reportPointerLock() {
     setLookHint(pointerLocked ? 'マウスで視点操作' : pointerFailed ? '固定視点' : '画面クリックで視点操作');
@@ -63,6 +63,7 @@ export function bindInput({ canvas, dialog, game, world, actions, invalidate, se
     const key = event.key.toLowerCase();
     let action;
     if (key === 'escape' && game.state === State.PAUSED) action = actions.resume;
+    if (key === 'escape' && game.state === State.CATALOG) action = actions.title;
     if (key === 'escape' && canPlay()) action = actions.pause;
     if (key === 'f') action = actions.fullscreen;
     if (key === 'r' && canPlay()) action = actions.center;
@@ -70,7 +71,7 @@ export function bindInput({ canvas, dialog, game, world, actions, invalidate, se
       if (key === 'w' || key === 'arrowup') action = actions.up;
       if (key === 's' || key === 'arrowdown') action = actions.down;
     }
-    if (key === 'enter' && !event.target.closest?.('button, input, a, summary')) {
+    if (key === 'enter' && !event.target.closest?.('button, input:not([type="radio"]), a, summary')) {
       if (game.state === State.TITLE) action = actions.start;
       if (game.state === State.TUTORIAL) action = actions.begin;
     }

@@ -1,7 +1,8 @@
 import * as THREE from '../vendor/three/three.module.js';
 import { box, place, plane, standard } from './geometry.js';
 import {
-  brushedMetal, clockTexture, officePoster, plaster, radialTexture, seededRandom, signTexture, terrazzo,
+  brushedMetal, clockTexture, fixtureReflection, floorTexture, officePoster, plaster, radialTexture,
+  seededRandom, signTexture, terrazzo, wallShadow,
 } from './textures.js';
 
 const HALL_WIDTH = 3.4;
@@ -17,15 +18,20 @@ function floorMark(parent, material, width, depth, x, z) {
 
 function putWalls(hall, trim) {
   const plasterMaterial = standard(0xffffff, { map: plaster() });
-  const wallGuard = standard(0x747e73);
+  const wallGuard = standard(0x66786c);
   const lining = standard(0x5b635a);
   const ceiling = standard(0x969d91);
   floorMark(hall, standard(0xffffff, { map: terrazzo(), roughness: 0.71 }), HALL_WIDTH, HALL_DEPTH, 0, -9).position.y = 0;
   box(hall, ceiling, HALL_WIDTH + 0.02, 0.08, HALL_DEPTH + 0.04, 0, 2.84, -9);
   box(hall, plasterMaterial, HALL_WIDTH, HALL_HEIGHT, 0.13, 0, 1.4, -18.06);
+  const shadow = new THREE.MeshBasicMaterial({ map: wallShadow(), transparent: true, depthWrite: false, opacity: 0.58 });
 
   for (const side of [-1, 1]) {
     plane(hall, plasterMaterial, HALL_DEPTH, HALL_HEIGHT, side * HALL_WIDTH / 2, 1.4, -9).rotation.y = -side * HALF_PI;
+    box(hall, trim, 0.49, HALL_HEIGHT, 0.076, side * 1.943, 1.4, -0.041);
+    const floorShadow = floorMark(hall, shadow, 0.44, HALL_DEPTH, side * 1.48, -9);
+    floorShadow.position.y = 0.004;
+    floorShadow.rotateZ(side === 1 ? Math.PI : 0);
     box(hall, trim, 0.040, 0.129, HALL_DEPTH, side * 1.682, 0.065, -9);
     box(hall, wallGuard, 0.025, 0.039, HALL_DEPTH, side * 1.691, 0.88, -9);
     box(hall, lining, 0.076, 0.044, HALL_DEPTH, side * 1.652, 2.767, -9);
@@ -151,7 +157,7 @@ function makeFigure(hall) {
 }
 
 function makeFixture(hall, housing, x, z, intensity, reflectionMap) {
-  const color = 0xd3e6ce;
+  const color = 0xc5e4d5;
   const tube = standard(0xe1e9d9, { emissive: color, emissiveIntensity: 2.1, roughness: 0.45 });
   box(hall, housing, 1.408, 0.043, 0.276, x, 2.771, z);
   box(hall, housing, 1.323, 0.041, 0.226, x, 2.737, z);
@@ -160,9 +166,30 @@ function makeFixture(hall, housing, x, z, intensity, reflectionMap) {
   }
   const light = place(hall, new THREE.PointLight(color, intensity, 6.9, 2), x, 2.635, z);
   const reflection = floorMark(hall, new THREE.MeshBasicMaterial({
-    map: reflectionMap, color: 0xb5cbac, transparent: true, depthWrite: false, opacity: 0.23,
-  }), 1.72, 1.15, x, z + 0.27);
+    map: reflectionMap, color: 0xb1d0bc, transparent: true, depthWrite: false,
+    blending: THREE.AdditiveBlending, opacity: Math.min(0.37, 0.19 + intensity / 115),
+  }), 1.96, 1.85, x, z + 0.38);
   return { tube, light, reflection };
+}
+
+function makeDistantLift(hall, trim, dark, metal, handle) {
+  const lift = place(hall, new THREE.Group(), 0, 0, -17.808);
+  box(lift, trim, 1.91, 2.49, 0.14, 0, 1.243, 0);
+  box(lift, dark, 1.59, 2.17, 0.15, 0, 1.079, 0.041);
+  for (const side of [-1, 1]) {
+    box(lift, metal, 0.759, 2.081, 0.047, side * 0.387, 1.068, 0.112);
+    box(lift, handle, 0.037, 2.13, 0.042, side * 0.796, 1.08, 0.126);
+  }
+  box(lift, handle, 1.66, 0.041, 0.065, 0, 2.159, 0.112);
+  box(lift, handle, 1.63, 0.031, 0.257, 0, 0.018, 0.151);
+  const indicator = floorTexture();
+  indicator.redraw(13, 'up');
+  plane(lift, new THREE.MeshBasicMaterial({ map: indicator.texture, toneMapped: false, fog: false }),
+    0.789, 0.219, 0, 2.44, 0.133);
+  const button = new THREE.MeshBasicMaterial({ color: 0xea7049 });
+  box(lift, button, 0.066, 0.116, 0.043, 0.868, 1.156, 0.118);
+  lift.visible = false;
+  return lift;
 }
 
 export function buildHall(parent) {
@@ -174,20 +201,23 @@ export function buildHall(parent) {
   const officeSign = standard(0xffffff, { map: signTexture('事務室', 'STAFF ONLY', '#383e32', '#bebca5') });
   const materials = { trim, dark, door, handle, officeSign };
   putWalls(hall, trim);
-  const missingDoor = makeOfficeDoor(hall, -1.693, -3.306, HALF_PI, 'A-01', materials).opening;
+  const { opening: missingDoor, hinge: movingDoor } = makeOfficeDoor(hall, -1.693, -3.306, HALF_PI, 'A-01', materials);
   const ajarDoor = makeOfficeDoor(hall, 1.693, -3.939, -HALF_PI, 'B-01', materials).hinge;
   makeOfficeDoor(hall, -1.693, -7.917, HALF_PI, 'A-02', materials);
   makeOfficeDoor(hall, 1.693, -8.538, -HALF_PI, 'B-02', materials);
   makeOfficeDoor(hall, -1.693, -12.528, HALF_PI, 'A-03', materials);
   makeOfficeDoor(hall, 1.693, -13.138, -HALF_PI, 'B-03', materials);
-  makeOfficeDoor(hall, 0, -17.974, 0, '非常口', { ...materials, officeSign: dark });
+  const exitFacade = place(hall, new THREE.Group(), 0, 0, 0);
+  makeOfficeDoor(exitFacade, 0, -17.974, 0, '非常口', { ...materials, officeSign: dark });
 
   const sign = new THREE.MeshBasicMaterial({
-    map: signTexture('非常口', 'EXIT', '#ecffe2', '#3b9165'), toneMapped: false,
+    map: signTexture('非常口', 'EXIT', '#ecffe2', '#3b9165'), toneMapped: false, fog: false,
   });
   const abnormalExitSign = signTexture('戻るな', 'NO EXIT', '#ffe0c1', '#bd4732');
-  box(hall, trim, 0.934, 0.272, 0.061, 0, 2.556, -17.873);
-  const exitSign = plane(hall, sign, 0.896, 0.238, 0, 2.556, -17.839);
+  box(exitFacade, trim, 0.984, 0.284, 0.061, 0, 2.556, -17.873);
+  const exitSign = plane(exitFacade, sign, 0.946, 0.250, 0, 2.556, -17.839);
+  place(hall, new THREE.PointLight(0x82c7ac, 3.8, 4.8, 2), 0, 2.52, -17.44);
+  const distantLift = makeDistantLift(hall, trim, dark, door, handle);
   const exitGlow = place(hall, new THREE.Group(), 0, 0, -17.784);
   const exitLight = place(hall, new THREE.PointLight(0xe3f8c7, 0, 12, 2), 0, 1.372, -16.757);
   const daylight = new THREE.MeshBasicMaterial({ color: 0xecf5c8, toneMapped: false, fog: false });
@@ -224,13 +254,14 @@ export function buildHall(parent) {
   }
   extraPlants.visible = false;
 
-  const reflectionMap = radialTexture([[0, '#dedebe92'], [0.27, '#b8bfa34d'], [1, '#8c9c8000']]);
+  const reflectionMap = fixtureReflection();
   const fixtures = [-1.66, -5.22, -8.67, -12.04, -15.48].map((z, index) =>
-    makeFixture(hall, trim, 0, z, 22 - index * 3.4, reflectionMap),
+    makeFixture(hall, trim, 0, z, 19 - index * 2.6, reflectionMap),
   );
   const figure = makeFigure(hall);
   return {
-    hall, clock, hands, extinguisher, plant, missingDoor, ajarDoor, poster,
-    exitSign, abnormalExitSign, exitGlow, exitLight, fixtures, figure, extraPlants,
+    hall, clock, hands, extinguisher, plant, missingDoor, movingDoor, ajarDoor, poster,
+    exitSign, abnormalExitSign, exitFacade, distantLift, exitGlow, exitLight, fixtures, figure, extraPlants,
+    height: HALL_HEIGHT,
   };
 }

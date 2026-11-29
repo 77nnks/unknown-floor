@@ -40,20 +40,20 @@ export function brushedMetal() {
   return canvasTexture(256, 512, (ctx, width, height) => {
     const random = seededRandom(481);
     const sheen = ctx.createLinearGradient(0, 0, width, 0);
-    sheen.addColorStop(0, '#515752');
-    sheen.addColorStop(0.18, '#777b75');
-    sheen.addColorStop(0.52, '#686d68');
-    sheen.addColorStop(0.85, '#838780');
-    sheen.addColorStop(1, '#525854');
+    sheen.addColorStop(0, '#565b58');
+    sheen.addColorStop(0.16, '#757c77');
+    sheen.addColorStop(0.48, '#626967');
+    sheen.addColorStop(0.81, '#8a918b');
+    sheen.addColorStop(1, '#676d69');
     ctx.fillStyle = sheen;
     ctx.fillRect(0, 0, width, height);
-    speckle(ctx, width, height, 791, 5800, 21);
+    speckle(ctx, width, height, 791, 4300, 5);
 
     for (let index = 0; index < 55; index += 1) {
       const x = random() * width;
       const y = random() * height;
-      ctx.fillStyle = index % 2 ? '#333a3426' : '#b2bab027';
-      ctx.fillRect(x, y, 0.8, 8 + random() * 68);
+      ctx.fillStyle = index % 2 ? '#333a341c' : '#b2bab021';
+      ctx.fillRect(x, y, 0.65, 12 + random() * 44);
     }
   }).texture;
 }
@@ -103,6 +103,33 @@ export function radialTexture(colors) {
     const glow = ctx.createRadialGradient(center, center, 0, center, center, center);
     colors.forEach(([stop, color]) => glow.addColorStop(stop, color));
     ctx.fillStyle = glow;
+    ctx.fillRect(0, 0, width, height);
+  }).texture;
+}
+
+export function fixtureReflection() {
+  return canvasTexture(256, 256, ctx => {
+    for (const [y, xRadius, yRadius, alpha] of [[128, 126, 99, '35'], [108, 106, 32, 'a8'], [149, 106, 32, '91']]) {
+      ctx.save();
+      ctx.translate(128, y);
+      ctx.scale(xRadius, yRadius);
+      const shine = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
+      shine.addColorStop(0, '#e1f1df' + alpha);
+      shine.addColorStop(1, '#a3c4b000');
+      ctx.fillStyle = shine;
+      ctx.fillRect(-1, -1, 2, 2);
+      ctx.restore();
+    }
+  }).texture;
+}
+
+export function wallShadow() {
+  return canvasTexture(64, 8, (ctx, width, height) => {
+    const falloff = ctx.createLinearGradient(0, 0, width, 0);
+    falloff.addColorStop(0, '#0a1512b8');
+    falloff.addColorStop(0.27, '#101c174d');
+    falloff.addColorStop(1, '#101c1700');
+    ctx.fillStyle = falloff;
     ctx.fillRect(0, 0, width, height);
   }).texture;
 }

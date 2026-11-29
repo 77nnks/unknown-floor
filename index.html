@@ -33,8 +33,15 @@
       <p class="eyebrow" lang="ja">エレベーター異変</p>
       <h1 id="game-title" class="title-type" lang="en">UNKNOWN<br>FLOOR</h1>
       <p class="tagline">この階は、本当に正常ですか？</p>
+      <fieldset class="mode-picker" aria-describedby="mode-summary">
+        <legend class="sr-only">難易度</legend>
+        <label><input type="radio" name="mode" value="normal" checked><span>ノーマル</span></label>
+        <label><input type="radio" name="mode" value="hard"><span>ハード</span></label>
+      </fieldset>
+      <p id="mode-summary" class="mode-summary" aria-live="polite"></p>
       <button type="button" class="primary primary-wide" data-action="start"><span lang="en">START</span><kbd>Enter</kbd></button>
       <nav class="title-menu" aria-label="タイトルメニュー">
+        <button type="button" class="text-button" data-action="catalog">異変図鑑</button>
         <button type="button" class="text-button" data-action="how">遊び方</button>
         <button type="button" class="text-button" data-action="settings">設定</button>
         <button type="button" class="text-button" data-action="record">ベスト記録</button>
@@ -45,11 +52,36 @@
       <span>キーボード・マウス</span>
     </footer>
 
+    <section id="catalog" class="catalog-sheet" aria-labelledby="catalog-title" hidden>
+      <div class="catalog-panel">
+        <div class="catalog-heading">
+          <h2 id="catalog-title">異変図鑑</h2>
+          <output id="catalog-count"></output>
+        </div>
+        <progress id="catalog-progress" aria-label="発見した異変の数"></progress>
+        <ul id="catalog-entries" class="catalog-entries" aria-label="異変の一覧" tabindex="0"></ul>
+        <button type="button" class="text-button" data-action="title">タイトルへ <kbd>Esc</kbd></button>
+      </div>
+      <div class="catalog-preview">
+        <p id="catalog-empty">異変のある階で正しく上昇すると、図鑑に記録されます。</p>
+        <div id="catalog-detail" hidden>
+          <p id="catalog-category"></p>
+          <h3 id="catalog-name"></h3>
+          <p id="catalog-description"></p>
+          <div class="catalog-controls" role="group" aria-label="廊下の比較">
+            <button type="button" data-preview="normal" aria-pressed="false">正常</button>
+            <button type="button" data-preview="anomaly" aria-pressed="true">異変</button>
+            <button type="button" data-preview="replay" hidden>最初から再生</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
     <section id="tutorial" class="tutorial-sheet" aria-labelledby="tutorial-title" hidden>
       <div class="tutorial-copy">
         <p class="eyebrow">正常な廊下</p>
         <h2 id="tutorial-title">この風景を覚えてください。</h2>
-        <p><strong>異変があれば W で上昇、なければ S で下降。</strong><br>正解すると、どちらを選んでも表示は1階分下がります。間違えると9階に戻り、1階に着けば脱出です。</p>
+        <p><strong>異変があれば W で上昇、なければ S で下降。</strong><br>正解すると表示が1階分下がります。間違えると<span id="tutorial-floor">9</span>階に戻り、1階に着けば脱出です。</p>
       </div>
       <button type="button" class="primary" data-action="begin">本編を開始 <kbd>Enter</kbd></button>
     </section>
@@ -72,7 +104,7 @@
 
     <section id="pause" class="left-sheet menu-sheet" aria-labelledby="pause-title" hidden>
       <h2 id="pause-title" class="menu-title" lang="en">PAUSED</h2>
-      <p class="menu-subtitle">一時停止</p>
+      <p id="pause-mode" class="menu-subtitle">一時停止</p>
       <div class="menu-actions">
         <button type="button" class="primary primary-wide" data-action="resume">再開 <kbd>Esc</kbd></button>
         <div class="secondary-actions">
@@ -89,7 +121,7 @@
     </section>
 
     <section id="clear" class="left-sheet menu-sheet clear-sheet" aria-labelledby="clear-title" hidden>
-      <p class="eyebrow">脱出成功</p>
+      <p id="clear-mode" class="eyebrow">脱出成功</p>
       <h2 id="clear-title" class="menu-title" lang="en">ESCAPED</h2>
       <div class="result-time">
         <div><span>クリア時間</span><strong id="clear-time"></strong></div>
@@ -119,8 +151,8 @@
   <dialog id="details" class="details">
     <div id="how" data-dialog-page>
       <h2>遊び方</h2>
-      <p>深夜のオフィス。9階から降りたはずなのに、扉の向こうには同じ廊下が続きます。</p>
-      <p>最初に正常な廊下を観察してください。異変があれば上昇、なければ下降。正解すると表示が1階分下がり、間違えると9階に戻されます。</p>
+      <p>深夜のオフィス。何度降りても、扉の向こうには同じ廊下が続きます。</p>
+      <p>最初に正常な廊下を観察してください。異変があれば上昇、なければ下降。正解すると表示が1階分下がり、間違えると選んだ難易度の開始階に戻ります。</p>
       <dl class="key-list">
         <div><dt><kbd>W</kbd> / <kbd>↑</kbd></dt><dd>異変あり・上昇</dd></div>
         <div><dt><kbd>S</kbd> / <kbd>↓</kbd></dt><dd>異変なし・下降</dd></div>
@@ -141,9 +173,14 @@
     </div>
     <div id="record" data-dialog-page hidden>
       <h2>ベスト記録</h2>
+      <table class="record-table">
+        <thead><tr><th scope="col">難易度</th><th scope="col">ベストタイム</th><th scope="col">脱出回数</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">ノーマル</th><td id="best-time"></td><td id="best-clears"></td></tr>
+          <tr><th scope="row">ハード</th><td id="hard-best-time"></td><td id="hard-best-clears"></td></tr>
+        </tbody>
+      </table>
       <dl class="key-list record-list">
-        <div><dt>ベストタイム</dt><dd id="best-time"></dd></div>
-        <div><dt>脱出回数</dt><dd id="best-clears"></dd></div>
         <div><dt>発見した異変</dt><dd id="best-discoveries"></dd></div>
       </dl>
     </div>

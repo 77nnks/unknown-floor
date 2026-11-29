@@ -1,6 +1,7 @@
 import { createAnomalyController } from './anomalies.js';
 import { createAudio } from './audio.js';
-import { createEncounterPicker, DURATION, ElevatorGame, State } from './game.js';
+import { createCatalog } from './catalog.js';
+import { createEncounterPicker, DURATION, ElevatorGame, Mode, MODES, State } from './game.js';
 import { bindInput } from './input.js';
 import { createScene } from './scene.js';
 import { createProfile, formatTime } from './storage.js';
@@ -8,7 +9,8 @@ import { createProfile, formatTime } from './storage.js';
 const element = id => document.getElementById(id);
 const canvas = element('view');
 const dialog = element('details');
-const screens = ['title', 'tutorial', 'play', 'pause', 'clear', 'webgl-error'];
+const screens = ['title', 'catalog', 'tutorial', 'play', 'pause', 'clear', 'webgl-error'];
+const modeInputs = [...document.querySelectorAll('input[name="mode"]')];
 const choices = [...document.querySelectorAll('.choice')];
 const volumeInputs = [...document.querySelectorAll('[data-volume]')];
 const volumeValues = [...document.querySelectorAll('[data-volume-value]')];
@@ -39,14 +41,21 @@ function startGame(world) {
   let input;
   let dirty = true;
   let fault = false;
+  let freshDiscovery = false;
   let contextLost = false;
   let lastState = null;
   let previousTime = performance.now();
   const invalidate = () => { dirty = true; };
+  const catalog = createCatalog(element('catalog'), anomalies.anomalies, encounter => {
+    anomalies.load(encounter);
+    previousTime = performance.now();
+    invalidate();
+  });
 
   function refreshSettings() {
-    const { muted, volume } = profile.data;
-    audio.setMix(profile.data);
+    const settings = profile.data;
+    const { muted, volume } = settings;
+    audio.setMix(settings);
     muteButton.setAttribute('aria-pressed', String(muted));
     muteButton.title = muted ? '音声をオンにする' : '音声をミュート';
     muteButton.querySelector('[data-sound-label]').textContent = muted ? '消音中' : '音声';
@@ -57,45 +66,64 @@ function startGame(world) {
   }
 
   function refreshRecord() {
-    const { bestSeconds, clears, discoveries } = profile.data;
-    element('best-time').textContent = formatTime(bestSeconds);
-    element('best-clears').textContent = clears + ' 回';
-    element('best-discoveries').textContent = discoveries.length + ' 種類';
+    const normal = profile.record(Mode.NORMAL);
+    const hard = profile.record(Mode.HARD);
+    element('best-time').textContent = formatTime(normal.bestSeconds);
+    element('best-clears').textContent = normal.clears + ' 回';
+    element('hard-best-time').textContent = formatTime(hard.bestSeconds);
+    element('hard-best-clears').textContent = hard.clears + ' 回';
+    const discovered = new Set(normal.discoveries);
+    element('best-discoveries').textContent =
+      anomalies.anomalies.filter(({ id }) => discovered.has(id)).length + ' 種類';
   }
 
-  function showResult(result) {
+  function showResult(mode, result) {
+    element('clear-mode').textContent = '脱出成功 · ' + MODES[mode].name;
     element('clear-time').textContent = formatTime(result.seconds);
     element('clear-decisions').textContent = result.decisions + ' 回';
     element('clear-mistakes').textContent = result.mistakes + ' 回';
     element('clear-accuracy').textContent = result.accuracy + '%';
     element('clear-discoveries').textContent = result.discoveries + ' 種類';
-    element('new-best').hidden = !profile.clear(result.seconds);
+    element('new-best').hidden = !profile.clear(mode, result.seconds);
   }
 
   function stateChanged(session) {
-    const { state, direction, floor } = session;
+    const { state, direction, floor, mode, startFloor } = session;
     const moving = Object.hasOwn(DURATION, state);
     const resume = lastState === State.PAUSED;
     if (resume || state === State.PAUSED) previousTime = performance.now();
-    if (state === State.OBSERVING) fault = false;
+    if (state === State.OBSERVING) {
+      fault = false;
+      freshDiscovery = false;
+    }
     const screen = moving || state === State.OBSERVING ? 'play' : state === State.PAUSED ? 'pause'
       : state === State.CLEARED ? 'clear' : state;
     if (!contextLost) showScreen(screen);
-    world.titleLayout(state === State.TITLE);
+    world.layout(screen);
+    if (state === State.TITLE) {
+      for (const field of modeInputs) field.checked = field.value === mode;
+      const summary = startFloor + '階から開始 · ' + (startFloor - 1) + '連続正解';
+      element('mode-summary').textContent = mode === Mode.HARD ? summary + ' · 難しい異変が増加' : summary;
+    }
+    if (state === State.TUTORIAL) element('tutorial-floor').textContent = startFloor;
+    if (state === State.PAUSED) element('pause-mode').textContent = '一時停止 · ' + MODES[mode].name;
     for (const button of choices) {
       button.disabled = state !== State.OBSERVING;
       button.classList.toggle('is-selected', moving && button.dataset.action === direction);
     }
     const status = element('movement-status');
     status.classList.toggle('fault', fault);
-    status.textContent = fault && moving ? '9階に戻された' : ({
+    const movement = ({
       [State.DOOR_CLOSING]: '扉が閉まります',
       [State.TRAVELING]: '移動中',
       [State.DOOR_OPENING]: '扉が開きます',
     })[state] ?? '';
+    if (fault && moving) status.textContent = floor + '階に戻された';
+    else if (freshDiscovery && state === State.TRAVELING) status.textContent = '異変を図鑑に記録';
+    else status.textContent = movement;
     element('floor-readout').value = floor + '階';
 
-    const active = moving || state === State.OBSERVING || state === State.TUTORIAL;
+    const active = session.canPause;
     audio.atmosphere(active, state === State.TRAVELING, direction, state === State.CLEARED);
     if (!active) input?.releasePointer();
 
@@ -109,7 +137,7 @@ function startGame(world) {
         audio.door(true);
       }
       if (state === State.CLEARED) {
-        showResult(session.result);
+        showResult(mode, session.result);
         audio.escape();
       }
     }
@@ -119,7 +147,7 @@ function startGame(world) {
 
   const game = new ElevatorGame(picker, (event, session) => {
     if (event.type === 'state') stateChanged(session);
-    if (event.type === 'discovery') profile.discover(event.id);
+    if (event.type === 'discovery') freshDiscovery = profile.discover(event.id);
     if (event.type === 'floor') {
       world.elevator.setDoor(0);
       anomalies.load(session.encounter);
@@ -136,6 +164,7 @@ function startGame(world) {
     world.showExit(false);
     world.resetLook();
     fault = false;
+    freshDiscovery = false;
   }
 
   function tutorial() {
@@ -162,6 +191,9 @@ function startGame(world) {
   const actions = {
     start: tutorial,
     restart: tutorial,
+    catalog() {
+      if (game.openCatalog()) catalog.open(profile.data.discoveries);
+    },
     begin() {
       if (game.beginRun()) previousTime = performance.now();
     },
@@ -201,6 +233,11 @@ function startGame(world) {
   for (const button of document.querySelectorAll('button[data-action]:not([data-action="reload"])')) {
     button.addEventListener('click', () => actions[button.dataset.action]());
   }
+  for (const field of modeInputs) {
+    field.addEventListener('change', () => {
+      if (field.checked) game.selectMode(field.value);
+    });
+  }
   muteSetting.addEventListener('change', () => setMuted(muteSetting.checked));
   volumeInputs.forEach(field => field.addEventListener('input', () => {
     profile.settings({ volume: Number(field.value) / 100 });
@@ -233,7 +270,9 @@ function startGame(world) {
     previousTime = time;
     const previousState = game.state;
     game.advance(delta);
-    if (previousState === State.OBSERVING && game.state === State.OBSERVING && anomalies.advance(delta)) {
+    const canAnimate = !contextLost && previousState === game.state
+      && (game.state === State.OBSERVING || game.state === State.CATALOG);
+    if (canAnimate && anomalies.advance(delta)) {
       invalidate();
     }
     if (!contextLost && (dirty || Object.hasOwn(DURATION, game.state))) {

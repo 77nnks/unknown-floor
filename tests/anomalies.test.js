@@ -179,6 +179,11 @@ function fixture() {
         this.mesh.visible = amount > 0;
       },
     },
+    wallMarble: {
+      group: new Group(),
+      motion: [0, 1],
+      setTime(...motion) { this.motion = motion; },
+    },
     passing: {
       time: 0,
       apply() { stage.passing.time = 0; },
@@ -239,6 +244,7 @@ function fixture() {
   stage.rollingShutter.group.visible = false;
   stage.slidingDrawers.group.visible = false;
   stage.glassLens.mesh.visible = false;
+  stage.wallMarble.group.visible = false;
   stage.cart.frame.position.set(1.04, 0, -11.55);
   stage.hanging.wires.visible = false;
   return stage;
@@ -261,7 +267,7 @@ function snapshot(stage) {
     stage.glassPartition.group, ...stage.glassPartition.group.children, stage.umbrella.group, stage.windowLight.group,
     ...stage.ventFasteners.holder.children, stage.observationPortal.pane, stage.climbingShadow.group,
     stage.rollingShutter.group, stage.slidingDrawers.group, stage.glassLens.mesh,
-    stage.thresholdCover, ...thresholdParts,
+    stage.thresholdCover, ...thresholdParts, stage.wallMarble.group,
     ...stage.fixtures.map(fixture => fixture.mount),
   ];
   return {
@@ -288,6 +294,7 @@ function snapshot(stage) {
     shutterTime: stage.rollingShutter.time,
     drawerYaw: stage.slidingDrawers.yaw,
     lensCoverage: stage.glassLens.coverage,
+    marbleMotion: stage.wallMarble.motion,
     passingTime: stage.passing.time,
     glassFigure: stage.glassFigure.pose,
     observationCoverage: stage.observationPortal.coverage,
@@ -307,7 +314,7 @@ test('each anomaly can be compared to the baseline and restored at the same mome
   const stage = fixture();
   const controller = createAnomalyController(stage);
   const normal = snapshot(stage);
-  assert.equal(new Set(controller.anomalies.map(({ id }) => id)).size, 63);
+  assert.equal(new Set(controller.anomalies.map(({ id }) => id)).size, 64);
   for (const anomaly of controller.anomalies) {
     controller.load(anomaly);
     let view = LOOK_PRESETS[anomaly.lookDirection ?? (anomaly.gaze ? 'left' : 'front')];

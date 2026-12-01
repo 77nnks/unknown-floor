@@ -28,6 +28,7 @@ import { buildSlidingDrawers } from './sliding-drawers.js';
 import { buildCorridorMist } from './corridor-mist.js';
 import { leafBlade } from './leaf-blade.js';
 import { buildGlassLens } from './glass-lens.js';
+import { buildWallMarble } from './wall-marble.js';
 import {
   brushedMetal, canvasTexture, clockTexture, fixtureReflection, floorTexture, officePoster, plaster, radialTexture,
   seededRandom, signTexture, terrazzo, wallShadow,
@@ -507,6 +508,7 @@ export function buildHall(parent) {
     rollingShutter: buildRollingShutter(hall),
     slidingDrawers: buildSlidingDrawers(hall),
     glassLens: buildGlassLens(hall),
+    wallMarble: buildWallMarble(hall, HALL_WIDTH, HALL_HEIGHT),
     height: HALL_HEIGHT,
   };
 }

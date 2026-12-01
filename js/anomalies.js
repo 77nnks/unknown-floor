@@ -13,6 +13,7 @@ import { FASTENER_SECONDS } from './vent-fasteners.js';
 import { SHADOW_CLIMB_SECONDS } from './climbing-shadow.js';
 import { SHUTTER_SECONDS } from './rolling-shutter.js';
 import { GEAR_SECONDS } from './threshold-gears.js';
+import { MARBLE_SECONDS } from './wall-marble.js';
 
 function ease(time, duration) {
   const t = Math.max(0, Math.min(1, time / duration));
@@ -34,7 +35,7 @@ export function createAnomalyController(stage) {
     water, hanging, shadow, mist, loopPassage, cart, cabinFloor, shaft, rain,
     overlappingSign, vines, passing, papers, trackingLight, twistedHall, surveillance, cabinCeiling, overheadStairs,
     mirrorFloor, floor, floorGlints, floatingTiles, wallPhone, glassPartition, breathingDoor, umbrella,
-    windowLight, rollingShutter, slidingDrawers, glassLens, thresholdGears,
+    windowLight, rollingShutter, slidingDrawers, glassLens, thresholdGears, wallMarble,
   } = stage;
   const clockPosition = clock.position.clone();
   const clockScale = clock.scale.clone();
@@ -91,6 +92,7 @@ export function createAnomalyController(stage) {
   let unscrewing = false;
   let shadowClimbing = false;
   let thresholdOpen = 0;
+  let marbleSide = 0;
   const closestGlance = Math.ceil((-4.8 - figurePosition.z) / 2.9) + 1;
 
   function showRightOpening(section, visible) {
@@ -785,6 +787,23 @@ export function createAnomalyController(stage) {
       },
       shouldAnimate() { return thresholdOpen > 0.60; },
       update: thresholdGears.setTime,
+    },
+    {
+      id: 'a64', name: '天井を転がる赤い玉', description: '廊下の床に赤い玉がある。左右どちらかを向くと、向いた側の壁を登り、そのまま天井を転がる。',
+      category: 'paranormal', difficulty: 2, duration: MARBLE_SECONDS,
+      apply() { wallMarble.group.visible = true; },
+      reset() {
+        marbleSide = 0;
+        wallMarble.group.visible = false;
+        wallMarble.setTime(0, 1);
+      },
+      snapshot() { return marbleSide; },
+      restore(side) { marbleSide = side; },
+      gaze({ yaw }) {
+        if (!marbleSide && Math.abs(yaw) > 0.37) marbleSide = -Math.sign(yaw);
+      },
+      shouldAnimate() { return marbleSide !== 0; },
+      update(time) { wallMarble.setTime(time, marbleSide); },
     },
   ];
 

@@ -1,5 +1,6 @@
 import * as THREE from '../vendor/three/three.module.js';
 import { box, place, plane, standard } from './geometry.js';
+import { renderToTarget } from './render-target.js';
 import { canvasTexture } from './textures.js';
 
 export const MONITOR_LAYER = 2;
@@ -65,13 +66,7 @@ export function buildSurveillance(hall, sourceFigure) {
   return {
     group, aim, setVisible,
     render(renderer, scene) {
-      const previous = renderer.getRenderTarget();
-      try {
-        renderer.setRenderTarget(target);
-        renderer.render(scene, camera);
-      } finally {
-        renderer.setRenderTarget(previous);
-      }
+      renderToTarget(renderer, target, scene, camera);
     },
   };
 }

@@ -12,6 +12,7 @@ import { buildPaperDrift } from './papers.js';
 import { buildTrackingLight } from './tracking-light.js';
 import { buildTwistedHall } from './twisted-hall.js';
 import { buildSurveillance } from './surveillance.js';
+import { buildMirrorFloor } from './mirror-floor.js';
 import {
   brushedMetal, canvasTexture, clockTexture, fixtureReflection, floorTexture, officePoster, plaster, radialTexture,
   seededRandom, signTexture, terrazzo, wallShadow,
@@ -432,6 +433,7 @@ export function buildHall(parent) {
     trackingLight: buildTrackingLight(hall),
     twistedHall: buildTwistedHall(floorScene, HALL_WIDTH, HALL_HEIGHT, HALL_DEPTH, trim, door),
     surveillance: buildSurveillance(hall, walker.figure),
+    mirrorFloor: buildMirrorFloor(hall, HALL_WIDTH, HALL_DEPTH, { exitDoor, exitGlow, exitLight }),
     height: HALL_HEIGHT,
   };
 }

@@ -140,6 +140,7 @@ export function createScene(canvas) {
       elevator.setLighting(doorOpen, motor, stage.fixtures[0].light);
       elevator.setDisplay(game.floor, game.direction, fault);
       if (stage.floorScene.visible && stage.surveillance.group.visible) stage.surveillance.render(renderer, scene);
+      if (stage.floorScene.visible && stage.mirrorFloor.mesh.visible) stage.mirrorFloor.render(renderer, scene, camera);
       renderer.render(scene, camera);
     },
   };

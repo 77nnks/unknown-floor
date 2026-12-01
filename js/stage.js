@@ -225,6 +225,18 @@ function makeClock(hall, trim, fixture) {
 }
 
 function makeExtinguisher(hall, dark, handle) {
+  const mount = place(hall, new THREE.Group(), -1.487, 0, -1.92);
+  beveledBox(mount, dark, 0.022, 0.315, 0.238, -0.189, 0.176, 0, 0.006);
+  beveledBox(mount, dark, 0.319, 0.029, 0.267, -0.056, 0.093, 0, 0.007);
+  for (const side of [-1, 1]) {
+    box(mount, dark, 0.165, 0.071, 0.026, -0.106, 0.052, side * 0.095);
+    box(mount, handle, 0.010, 0.017, 0.016, -0.174, 0.270, side * 0.079);
+  }
+  const contact = new THREE.MeshBasicMaterial({
+    map: radialTexture([[0, '#101b16a0'], [0.43, '#101b1660'], [1, '#101b1600']]),
+    transparent: true, depthWrite: false,
+  });
+  floorMark(mount, contact, 0.43, 0.38, 0, 0);
   const extinguisher = place(hall, new THREE.Group(), -1.487, 0.08, -1.92);
   extinguisher.rotation.y = 0.54;
   const red = standard(0xaa3828, { metalness: 0.19, roughness: 0.3 });

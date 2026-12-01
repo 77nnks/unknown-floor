@@ -2,12 +2,17 @@ const CATEGORY_LABELS = { subtle: '微細な変化', paranormal: '心霊現象',
 
 export function createCatalog(section, anomalies, { onPreview, onLook }) {
   const entries = section.querySelector('#catalog-entries');
+  const noResults = section.querySelector('#catalog-no-results');
   const empty = section.querySelector('#catalog-empty');
   const detail = section.querySelector('#catalog-detail');
   const normal = section.querySelector('[data-preview="normal"]');
   const anomalous = section.querySelector('[data-preview="anomaly"]');
   const replay = section.querySelector('[data-preview="replay"]');
+  const filters = [...section.querySelectorAll('[data-catalog-filter]')];
+  const byId = new Map(anomalies.map(anomaly => [anomaly.id, anomaly]));
   const buttons = new Map();
+  let known = new Set();
+  let filter = 'all';
   let selected = null;
 
   function preview(compareNormal) {
@@ -42,6 +47,7 @@ export function createCatalog(section, anomalies, { onPreview, onLook }) {
     button.type = 'button';
     button.className = 'catalog-card';
     button.disabled = !discovered;
+    if (discovered) button.setAttribute('aria-pressed', String(anomaly.id === selected?.id));
     const meta = document.createElement('span');
     meta.className = 'catalog-card-meta';
     meta.textContent = anomaly.id.toUpperCase();
@@ -61,6 +67,25 @@ export function createCatalog(section, anomalies, { onPreview, onLook }) {
     return item;
   }
 
+  function listEntries() {
+    const visible = filter === 'found' ? anomalies.filter(({ id }) => known.has(id)) : anomalies;
+    buttons.clear();
+    entries.replaceChildren(...visible.map(anomaly => card(anomaly, known.has(anomaly.id))));
+    entries.hidden = visible.length === 0;
+    noResults.hidden = visible.length > 0;
+    entries.scrollTop = 0;
+    for (const button of filters) {
+      button.setAttribute('aria-pressed', String(button.dataset.catalogFilter === filter));
+    }
+  }
+
+  for (const button of filters) {
+    button.addEventListener('click', () => {
+      filter = button.dataset.catalogFilter;
+      listEntries();
+    });
+  }
+
   normal.addEventListener('click', () => preview(true));
   anomalous.addEventListener('click', () => preview(false));
   replay.addEventListener('click', () => {
@@ -73,18 +98,17 @@ export function createCatalog(section, anomalies, { onPreview, onLook }) {
 
   return {
     open(discoveries) {
-      const discovered = new Set(discoveries);
-      const unlocked = anomalies.filter(({ id }) => discovered.has(id));
+      known = new Set(discoveries);
+      const unlocked = anomalies.filter(({ id }) => known.has(id));
       const count = section.querySelector('#catalog-count');
       count.value = unlocked.length + ' / ' + anomalies.length;
       const progress = section.querySelector('#catalog-progress');
       progress.max = anomalies.length;
       progress.value = unlocked.length;
 
-      buttons.clear();
-      entries.replaceChildren(...anomalies.map(anomaly => card(anomaly, discovered.has(anomaly.id))));
-      const last = discoveries.findLast(id => buttons.get(id)?.disabled === false);
-      const initial = unlocked.find(entry => entry.id === last) ?? null;
+      listEntries();
+      const last = discoveries.findLast(id => byId.has(id));
+      const initial = byId.get(last) ?? null;
       select(initial);
       if (initial) buttons.get(initial.id).scrollIntoView({ block: 'nearest' });
     },

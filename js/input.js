@@ -4,10 +4,13 @@ import { LOOK_KEYS } from './view.js';
 export function bindInput({ canvas, dialog, game, world, actions, viewChanged, setLookHint }) {
   let pointerLocked = false;
   let pointerFailed = typeof canvas.requestPointerLock !== 'function';
+  let drag = null;
+  let suppressClick = false;
   const canPlay = () => game.canPause;
+  const canDrag = () => !pointerLocked && (canPlay() || game.state === State.CATALOG);
 
   function reportPointerLock() {
-    setLookHint(pointerLocked ? 'マウスで視点操作' : pointerFailed ? 'キーボードで視点操作' : '画面クリックでマウス視点');
+    setLookHint(pointerLocked ? 'マウスで視点操作' : pointerFailed ? 'ドラッグで視点移動' : 'クリックまたはドラッグで視点移動');
   }
 
   function failed() {
@@ -16,7 +19,16 @@ export function bindInput({ canvas, dialog, game, world, actions, viewChanged, s
   }
 
   function releasePointer() {
+    finishDrag();
     if (document.pointerLockElement === canvas) document.exitPointerLock?.();
+  }
+
+  function finishDrag() {
+    if (!drag) return;
+    const { id } = drag;
+    drag = null;
+    if (canvas.hasPointerCapture(id)) canvas.releasePointerCapture(id);
+    canvas.style.cursor = '';
   }
 
   document.addEventListener('pointerlockchange', () => {
@@ -27,15 +39,44 @@ export function bindInput({ canvas, dialog, game, world, actions, viewChanged, s
   });
   document.addEventListener('pointerlockerror', failed);
 
+  canvas.addEventListener('pointerdown', event => {
+    if (!canDrag() || event.pointerType !== 'mouse' || event.button !== 0) return;
+    drag = { id: event.pointerId, x: event.clientX, y: event.clientY };
+    suppressClick = false;
+    canvas.setPointerCapture(event.pointerId);
+  });
+
+  for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+    canvas.addEventListener(type, event => {
+      if (event.pointerId === drag?.id) finishDrag();
+    });
+  }
+
   canvas.addEventListener('pointermove', event => {
-    if (pointerLocked || game.state !== State.OBSERVING) {
-      canvas.style.cursor = '';
+    if (canDrag() && drag && event.pointerId === drag.id) {
+      const dx = event.clientX - drag.x;
+      const dy = event.clientY - drag.y;
+      if (!suppressClick && Math.hypot(dx, dy) < 5) return;
+      drag.x = event.clientX;
+      drag.y = event.clientY;
+      suppressClick = true;
+      canvas.style.cursor = 'grabbing';
+      world.look(dx, dy);
+      viewChanged();
       return;
     }
-    canvas.style.cursor = world.pickControl(event.clientX, event.clientY) ? 'pointer' : '';
+    if (pointerLocked || game.state !== State.OBSERVING) {
+      canvas.style.cursor = canDrag() ? 'grab' : '';
+      return;
+    }
+    canvas.style.cursor = world.pickControl(event.clientX, event.clientY) ? 'pointer' : 'grab';
   });
 
   canvas.addEventListener('click', event => {
+    if (suppressClick) {
+      suppressClick = false;
+      return;
+    }
     if (!canPlay() || pointerLocked || event.button !== 0) return;
     if (game.state === State.OBSERVING) {
       const direction = world.pickControl(event.clientX, event.clientY);

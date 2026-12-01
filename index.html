@@ -59,7 +59,12 @@
           <output id="catalog-count"></output>
         </div>
         <progress id="catalog-progress" aria-label="発見した異変の数"></progress>
+        <div class="catalog-controls catalog-filters" role="group" aria-label="図鑑の絞り込み">
+          <button type="button" data-catalog-filter="all" aria-pressed="true">すべて</button>
+          <button type="button" data-catalog-filter="found" aria-pressed="false">発見済み</button>
+        </div>
         <ul id="catalog-entries" class="catalog-entries" aria-label="異変の一覧" tabindex="0"></ul>
+        <p id="catalog-no-results" hidden>発見した異変はまだありません。</p>
         <button type="button" class="text-button" data-action="title">タイトルへ <kbd>Esc</kbd></button>
       </div>
       <div class="catalog-preview">
@@ -81,6 +86,7 @@
           <button type="button" data-look="down" aria-label="下を見る">下</button>
           <button type="button" data-look="right" aria-label="右を見る">右</button>
         </div>
+        <p class="catalog-view-hint">3D画面をドラッグして視点移動</p>
       </div>
     </section>
 
@@ -105,7 +111,7 @@
       </div>
     </section>
     <div id="look-help" class="look-help" hidden>
-      <span id="look-hint">画面クリックでマウス視点</span>
+      <span id="look-hint">クリックまたはドラッグで視点移動</span>
       <span><kbd>A</kbd> <kbd>D</kbd> 左右</span><span><kbd>Q</kbd> <kbd>E</kbd> 上下</span><span><kbd>R</kbd> 正面</span>
     </div>
     <output id="floor-readout" class="sr-only" aria-live="polite"></output>
@@ -164,7 +170,7 @@
       <dl class="key-list">
         <div><dt><kbd>W</kbd> / <kbd>↑</kbd></dt><dd>異変あり・上昇</dd></div>
         <div><dt><kbd>S</kbd> / <kbd>↓</kbd></dt><dd>異変なし・下降</dd></div>
-        <div><dt>マウス</dt><dd>廊下をクリックして視点移動。画面下部のボタンと操作盤はクリックで判断。</dd></div>
+        <div><dt>マウス</dt><dd>廊下のクリックまたはドラッグで視点移動。画面下部のボタンと操作盤はクリックで判断。</dd></div>
         <div><dt><kbd>A</kbd> <kbd>D</kbd></dt><dd>左・右を見る（←／→も可）</dd></div>
         <div><dt><kbd>Q</kbd> <kbd>E</kbd></dt><dd>上・下を見る</dd></div>
         <div><dt><kbd>R</kbd></dt><dd>視点を正面へ戻す</dd></div>

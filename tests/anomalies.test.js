@@ -7,6 +7,7 @@ import { buildBreathingDoor } from '../js/breathing-door.js';
 import { box, standard } from '../js/geometry.js';
 import { buildVentFasteners } from '../js/vent-fasteners.js';
 import { buildThresholdGears } from '../js/threshold-gears.js';
+import { createViewPlayback, VIEW_DELAY } from '../js/delayed-pane.js';
 import { LOOK_PRESETS, clueOpacity } from '../js/view.js';
 
 function fixture() {
@@ -81,6 +82,15 @@ function fixture() {
       time: 0,
       setCoverage(amount) { this.amount = amount; },
       setTime(time) { this.time = time; },
+    },
+    delayedPane: {
+      pane: new Group(),
+      playback: createViewPlayback(),
+      coverage: 0,
+      setCoverage(amount) {
+        this.coverage = amount;
+        this.pane.visible = amount > 0;
+      },
     },
     serviceHatch: {
       progress: 0,
@@ -283,6 +293,7 @@ function fixture() {
   stage.floatingTiles.group.visible = false;
   stage.wallPhone.group.visible = false;
   stage.observationPortal.pane.visible = false;
+  stage.delayedPane.pane.visible = false;
   stage.climbingShadow.group.visible = false;
   stage.umbrella.group.visible = false;
   stage.windowLight.group.visible = false;
@@ -312,7 +323,7 @@ function snapshot(stage) {
     stage.vines.group, stage.papers.group, stage.trackingLight.group, stage.twistedHall.group, stage.surveillance.group,
     stage.mirrorFloor.mesh, stage.floor, stage.floatingTiles.group, stage.wallPhone.group,
     stage.glassPartition.group, ...stage.glassPartition.group.children, stage.umbrella.group, stage.windowLight.group,
-    ...stage.ventFasteners.holder.children, stage.observationPortal.pane, stage.climbingShadow.group,
+    ...stage.ventFasteners.holder.children, stage.observationPortal.pane, stage.delayedPane.pane, stage.climbingShadow.group,
     stage.rollingShutter.group, stage.slidingDrawers.group, stage.glassLens.mesh,
     stage.thresholdCover, ...thresholdParts, stage.wallMarble.group, stage.splitTriangle, stage.walkingBoots.group,
     ...stage.fixtures.map(fixture => fixture.mount),
@@ -352,6 +363,7 @@ function snapshot(stage) {
     glassFigure: stage.glassFigure.pose,
     observationCoverage: stage.observationPortal.coverage,
     condensation: [stage.glassCondensation.amount, stage.glassCondensation.time],
+    delayedPane: [stage.delayedPane.coverage, stage.delayedPane.playback.capture()],
     climbingShadowTime: stage.climbingShadow.time,
     serviceHatch: stage.serviceHatch.progress,
     relief: stage.escapeMap.amount,
@@ -370,7 +382,7 @@ test('each anomaly can be compared to the baseline and restored at the same mome
   const stage = fixture();
   const controller = createAnomalyController(stage);
   const normal = snapshot(stage);
-  assert.equal(new Set(controller.anomalies.map(({ id }) => id)).size, 73);
+  assert.equal(new Set(controller.anomalies.map(({ id }) => id)).size, 74);
   for (const anomaly of controller.anomalies) {
     controller.load(anomaly);
     let view = LOOK_PRESETS[anomaly.lookDirection ?? (anomaly.gaze ? 'left' : 'front')];
@@ -411,6 +423,30 @@ test('the reverse clock pauses between visible backward ticks and restores all t
   assert.ok(stage.hands[1].rotation.z > original[1]);
   controller.load(null);
   assert.deepEqual(stage.hands.map(hand => hand.rotation.z), original);
+});
+
+test('the recorded view only catches up after the delay and keeps pending turns across comparison', () => {
+  const playback = createViewPlayback();
+  const pose = { ...LOOK_PRESETS.right };
+  playback.record(pose);
+  pose.yaw = LOOK_PRESETS.left.yaw;
+  playback.advance(0.25);
+  playback.record(pose);
+  playback.record(LOOK_PRESETS.up);
+  assert.equal(playback.capture().samples.length, 2);
+  assert.equal(playback.advance(VIEW_DELAY - 0.01), false);
+  assert.deepEqual(playback.displayed, LOOK_PRESETS.front);
+  assert.equal(playback.advance(VIEW_DELAY), true);
+  assert.deepEqual(playback.displayed, LOOK_PRESETS.right);
+  const compared = playback.capture();
+  playback.reset();
+  assert.equal(playback.pending, false);
+  playback.restore(compared);
+  assert.deepEqual(playback.displayed, LOOK_PRESETS.right);
+  assert.equal(playback.advance(VIEW_DELAY + 0.24), false);
+  assert.equal(playback.advance(VIEW_DELAY + 0.25), true);
+  assert.deepEqual(playback.displayed, LOOK_PRESETS.up);
+  assert.equal(playback.pending, false);
 });
 
 test('a returned glance moves the approaching figure once and resetting removes that progress', () => {

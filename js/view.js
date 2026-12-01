@@ -1,4 +1,5 @@
 export const OBSERVER_POSITION = { height: 1.65, depth: 2.87 };
+export const OBSERVER_LOOK = { yaw: 35 * (Math.PI / 180), pitch: 20 * (Math.PI / 180), lean: 0.40, level: -0.004 };
 
 export const LOOK_PRESETS = {
   left: { yaw: 0.53, pitch: 0 },

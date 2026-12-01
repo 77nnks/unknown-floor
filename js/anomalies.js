@@ -34,7 +34,7 @@ export function createAnomalyController(stage) {
     hall, clock, hands, clockPieces, extinguisher, plant, missingDoor, movingDoor, ajarDoor, serviceRoom, showMaintenanceRoom, roof, roofCover, poster,
     rightOpening, wallSplit, undergroundPlatform, anglePoster,
     exitSign, abnormalExitSign, exitFacade, endWall, distantLift, crossingLift, fixtures, extendHall, figure, walker, extraPlants, height,
-    clues, glassFigure, observationPortal, glassCondensation, serviceHatch, escapeMap, ventEye, ventFasteners, climbingShadow,
+    clues, glassFigure, observationPortal, glassCondensation, delayedPane, serviceHatch, escapeMap, ventEye, ventFasteners, climbingShadow,
     water, hanging, shadow, mist, loopPassage, cart, cabinFloor, shaft, rain,
     overlappingSign, vines, passing, papers, trackingLight, twistedHall, surveillance, cabinCeiling, overheadStairs, invertedCabin,
     mirrorFloor, floor, floorGlints, floatingTiles, wallPhone, glassPartition, breathingDoor, umbrella,
@@ -918,6 +918,25 @@ export function createAnomalyController(stage) {
         const revealed = clueOpacity(view, 'right') > threshold;
         showRightOpening(undergroundPlatform.group, revealed);
         undergroundPlatform.setSignal(revealed ? clueOpacity(view, 'down') : 0);
+      },
+    },
+    {
+      id: 'a74', name: '少し前の視点を映すガラス', description: '右のガラスに、少し前に自分が向いていた方向の景色が映る。視点を動かすと、映像はあとから追いつく。',
+      category: 'paranormal', difficulty: 2, lookDirection: 'right',
+      reset() {
+        delayedPane.playback.reset();
+        delayedPane.setCoverage(0);
+      },
+      snapshot: delayedPane.playback.capture,
+      restore: delayedPane.playback.restore,
+      gaze(view) {
+        delayedPane.setCoverage(clueOpacity(view, 'right'));
+        delayedPane.playback.record(view);
+      },
+      shouldAnimate() { return delayedPane.playback.pending; },
+      update(time) {
+        const changed = delayedPane.playback.advance(time);
+        return changed && delayedPane.pane.visible;
       },
     },
   ];

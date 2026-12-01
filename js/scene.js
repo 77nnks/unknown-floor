@@ -2,16 +2,13 @@ import * as THREE from '../vendor/three/three.module.js';
 import { buildElevator } from './elevator.js';
 import { buildHall } from './stage.js';
 import { buildCabinDetails, buildShaft } from './cabin-details.js';
-import { LOOK_PRESETS, OBSERVER_POSITION } from './view.js';
+import { LOOK_PRESETS, OBSERVER_LOOK, OBSERVER_POSITION } from './view.js';
 import { buildOverlappingSign } from './parallax-sign.js';
 import { MONITOR_LAYER } from './surveillance.js';
 import { buildOverheadStairs } from './overhead-stairs.js';
 import { buildInvertedCabin } from './inverted-cabin.js';
 
-const LEVEL_PITCH = -0.004;
-const YAW_LIMIT = THREE.MathUtils.degToRad(35);
-const LEAN_RANGE = 0.40;
-const PITCH_LIMIT = THREE.MathUtils.degToRad(20);
+const { yaw: YAW_LIMIT, pitch: PITCH_LIMIT, lean: LEAN_RANGE, level: LEVEL_PITCH } = OBSERVER_LOOK;
 const BASE_FOV = 65;
 const DETAIL_FOV = 46;
 const BASE_LOOK_SENSITIVITY = 0.0021;
@@ -165,6 +162,7 @@ export function createScene(canvas) {
       if (stage.floorScene.visible && stage.glassLens.mesh.visible) stage.glassLens.render(renderer, scene, camera);
       if (stage.floorScene.visible && stage.corridorProjection.group.visible) stage.corridorProjection.render(renderer, scene);
       if (stage.observationPortal.pane.visible) stage.observationPortal.render(renderer, camera);
+      if (stage.delayedPane.pane.visible) stage.delayedPane.render(renderer, scene);
       renderer.render(scene, camera);
     },
   };

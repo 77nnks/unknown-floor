@@ -32,7 +32,7 @@ export function createAnomalyController(stage) {
     hall, clock, hands, clockPieces, extinguisher, plant, missingDoor, movingDoor, ajarDoor, serviceRoom, roof, roofCover, poster,
     rightOpening, wallSplit, anglePoster,
     exitSign, abnormalExitSign, exitFacade, endWall, distantLift, crossingLift, fixtures, extendHall, figure, walker, extraPlants, height,
-    clues, glassFigure, observationPortal, serviceHatch, ventEye, ventFasteners, climbingShadow,
+    clues, glassFigure, observationPortal, serviceHatch, escapeMap, ventEye, ventFasteners, climbingShadow,
     water, hanging, shadow, mist, loopPassage, cart, cabinFloor, shaft, rain,
     overlappingSign, vines, passing, papers, trackingLight, twistedHall, surveillance, cabinCeiling, overheadStairs,
     mirrorFloor, floor, floorGlints, floatingTiles, wallPhone, glassPartition, breathingDoor, umbrella,
@@ -822,6 +822,12 @@ export function createAnomalyController(stage) {
         crossingLift.setTime(0);
       },
       update: crossingLift.setTime,
+    },
+    {
+      id: 'a66', name: '壁からせり出す避難経路図', description: '左の点検口を斜めから見ると、避難経路図がせり出す。地図の廊下の奥には、実際の廊下にはない上り階段がある。',
+      category: 'spatial', difficulty: 3, hardOnly: true, lookDirection: 'left',
+      reset() { escapeMap.setReveal(0); },
+      gaze(view) { escapeMap.setReveal(clueOpacity(view, 'left')); },
     },
   ];
 

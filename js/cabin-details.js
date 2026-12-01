@@ -3,6 +3,7 @@ import { beveledBox, box, place, plane, standard } from './geometry.js';
 import { canvasTexture, floorTexture, radialTexture, signTexture } from './textures.js';
 import { buildVentFasteners } from './vent-fasteners.js';
 import { buildObservationPortal } from './observation-portal.js';
+import { buildEscapeMap } from './escape-map.js';
 import { buildClimbingShadow } from './climbing-shadow.js';
 
 function silhouetteTexture(draw) {
@@ -222,7 +223,7 @@ export function buildCabinDetails(scene, ceiling) {
   const down = clue(scene, printsTexture(), 1.22, 1.32, -0.91, 0.005, 0.98);
   down.rotation.x = -Math.PI / 2;
   return {
-    clues: { left, down }, glassFigure, observationPortal, serviceHatch, ventEye, ventFasteners,
+    clues: { left, down }, glassFigure, observationPortal, serviceHatch, ventEye, ventFasteners, escapeMap: buildEscapeMap(service),
     climbingShadow: buildClimbingShadow(scene),
   };
 }

@@ -73,6 +73,10 @@ function fixture() {
       progress: 0,
       setOpen(progress) { this.progress = progress; },
     },
+    escapeMap: {
+      amount: 0,
+      setReveal(amount) { this.amount = amount; },
+    },
     ventEye: {
       pose: [0, 0, 0],
       setPose(...pose) { this.pose = pose; },
@@ -308,6 +312,7 @@ function snapshot(stage) {
     observationCoverage: stage.observationPortal.coverage,
     climbingShadowTime: stage.climbingShadow.time,
     serviceHatch: stage.serviceHatch.progress,
+    relief: stage.escapeMap.amount,
     ventEye: stage.ventEye.pose,
     clues: Object.values(stage.clues).map(clue => [clue.visible, clue.material.opacity]),
     lamps: stage.fixtures.map(({ tube, light, reflection }) => [
@@ -322,7 +327,7 @@ test('each anomaly can be compared to the baseline and restored at the same mome
   const stage = fixture();
   const controller = createAnomalyController(stage);
   const normal = snapshot(stage);
-  assert.equal(new Set(controller.anomalies.map(({ id }) => id)).size, 65);
+  assert.equal(new Set(controller.anomalies.map(({ id }) => id)).size, 66);
   for (const anomaly of controller.anomalies) {
     controller.load(anomaly);
     let view = LOOK_PRESETS[anomaly.lookDirection ?? (anomaly.gaze ? 'left' : 'front')];

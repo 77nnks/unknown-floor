@@ -16,6 +16,7 @@ import { buildMirrorFloor } from './mirror-floor.js';
 import { buildFloatingTiles } from './floating-tiles.js';
 import { buildWallPhone } from './wall-phone.js';
 import { buildClockPieces } from './clock-pieces.js';
+import { buildSplitWall } from './split-wall.js';
 import {
   brushedMetal, canvasTexture, clockTexture, fixtureReflection, floorTexture, officePoster, plaster, radialTexture,
   seededRandom, signTexture, terrazzo, wallShadow,
@@ -37,8 +38,8 @@ function floorMark(parent, material, width, depth, x, z) {
 
 function putWalls(hall, trim) {
   const roofCover = place(hall, new THREE.Group(), 0, 0, 0);
-  const roof = place(hall, new THREE.Group(), 0, 0, 0);
-  roof.visible = false;
+  const rightOpening = place(hall, new THREE.Group(), 0, 0, 0);
+  rightOpening.visible = false;
   const plasterMaterial = standard(0xffffff, { map: plaster() });
   const wallGuard = standard(0x66786c);
   const lining = standard(0x5b635a);
@@ -72,7 +73,7 @@ function putWalls(hall, trim) {
     const farEdge = recessZ - recessWidth / 2;
     const spans = side === 1 ? [
       [roofCover, -HALL_DEPTH, farEdge], [roofCover, nearEdge, 0],
-      [roof, -HALL_DEPTH, ROOF_OPENING.far], [roof, ROOF_OPENING.near, 0],
+      [rightOpening, -HALL_DEPTH, ROOF_OPENING.far], [rightOpening, ROOF_OPENING.near, 0],
     ] : [[hall, -HALL_DEPTH, 0]];
     for (const [parent, start, end] of spans) {
       const middle = (start + end) / 2;
@@ -97,7 +98,7 @@ function putWalls(hall, trim) {
   for (let index = 1; index <= 14; index += 1) {
     box(hall, lining, HALL_WIDTH, 0.013, 0.012, 0, 2.799, -1.25 * index);
   }
-  return { roofCover, roof, floor, plasterMaterial };
+  return { roofCover, rightOpening, floor, plasterMaterial };
 }
 
 function makeOfficeDoor(hall, x, z, turn, number, materials, { backed = true } = {}) {
@@ -370,11 +371,12 @@ export function buildHall(parent) {
   const door = standard(0x8b9b8c, { map: brushedMetal(), metalness: 0.21, roughness: 0.59 });
   const officeSign = standard(0xffffff, { map: signTexture('事務室', 'STAFF ONLY', '#383e32', '#bebca5') });
   const materials = { trim, dark, door, handle, officeSign };
-  const { roofCover, roof, floor, plasterMaterial } = putWalls(hall, trim);
+  const { roofCover, rightOpening, floor, plasterMaterial } = putWalls(hall, trim);
   const { opening: missingDoor, hinge: movingDoor } = makeOfficeDoor(hall, -1.693, -3.306, HALF_PI, 'A-01', materials);
   const ajarDoor = makeOfficeDoor(roofCover, 1.693, SERVICE_ROOM.z, -HALF_PI, 'B-01', materials, { backed: false }).hinge;
   const serviceRoom = buildServiceRoom(hall, HALL_WIDTH / 2);
-  buildRoof(roof, HALL_WIDTH / 2, SERVICE_ROOM.z, ROOF_OPENING);
+  const roof = buildRoof(rightOpening, HALL_WIDTH / 2, SERVICE_ROOM.z, ROOF_OPENING);
+  const wallSplit = buildSplitWall(rightOpening, HALL_WIDTH / 2, ROOF_OPENING, plasterMaterial);
   makeOfficeDoor(hall, -1.693, -7.917, HALF_PI, 'A-02', materials);
   makeOfficeDoor(hall, 1.693, -8.538, -HALF_PI, 'B-02', materials);
   makeOfficeDoor(hall, -1.693, -12.528, HALF_PI, 'A-03', materials);
@@ -439,7 +441,7 @@ export function buildHall(parent) {
   const walker = makeFigure(hall);
   return {
     floorScene, hall, clock, hands, clockPieces, extinguisher, plant, missingDoor, movingDoor, ajarDoor, serviceRoom,
-    roof, roofCover, poster,
+    roof, roofCover, rightOpening, wallSplit, poster,
     exitSign, abnormalExitSign, exitFacade, exitDoor, distantLift, exitGlow, exitLight, loopPassage, fixtures,
     figure: walker.figure, passing: buildPassingFigure(hall, walker), extraPlants,
     water, hanging, shadow: makeWanderingShadow(hall), mist: makeMist(hall),

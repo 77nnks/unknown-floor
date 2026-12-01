@@ -5,6 +5,7 @@ import { CROSSING_END } from './passing-figure.js';
 import { PAPER_DRIFT_SECONDS } from './papers.js';
 import { TWIST_SECONDS } from './twisted-hall.js';
 import { PHONE_SECONDS } from './wall-phone.js';
+import { WALL_OPEN_SECONDS } from './split-wall.js';
 
 function ease(time, duration) {
   const t = Math.max(0, Math.min(1, time / duration));
@@ -20,6 +21,7 @@ function revealBehindPanel(view, direction, panel, space) {
 export function createAnomalyController(stage) {
   const {
     hall, clock, hands, clockPieces, extinguisher, plant, missingDoor, movingDoor, ajarDoor, serviceRoom, roof, roofCover, poster,
+    rightOpening, wallSplit,
     exitSign, abnormalExitSign, exitFacade, distantLift, fixtures, figure, extraPlants, height,
     clues, glassFigure, serviceHatch, ventEye, water, hanging, shadow, mist, loopPassage, cart, cabinFloor, shaft, rain,
     overlappingSign, vines, passing, papers, trackingLight, twistedHall, surveillance, cabinCeiling, overheadStairs,
@@ -74,6 +76,14 @@ export function createAnomalyController(stage) {
   let watchingHatch = false;
   let hatchTime = 0;
   let papersDrifting = false;
+  let lastWallLook = 0;
+  let wallOpening = false;
+
+  function showRightOpening(section, visible) {
+    roofCover.visible = !visible;
+    rightOpening.visible = visible;
+    section.visible = visible;
+  }
 
   function dimFixture(index, amount) {
     const { tube, light, reflection } = fixtures[index];
@@ -448,14 +458,8 @@ export function createAnomalyController(stage) {
     {
       id: 'a39', name: '壁の向こうの屋上', description: '廊下の右側の壁が途切れ、その先に夜の屋上と遠くのビルが広がる。',
       category: 'spatial', difficulty: 2,
-      apply() {
-        roofCover.visible = false;
-        roof.visible = true;
-      },
-      reset() {
-        roofCover.visible = true;
-        roof.visible = false;
-      },
+      apply() { showRightOpening(roof, true); },
+      reset() { showRightOpening(roof, false); },
     },
     {
       id: 'a40', name: '点検口の0階表示', description: '左の点検口をしばらく見ていると蓋が開き、存在しない0階の表示が現れる。',
@@ -576,6 +580,27 @@ export function createAnomalyController(stage) {
       category: 'subtle', difficulty: 2, lookDirection: 'left',
       reset() { clockPieces.setSpread(0); },
       gaze(view) { clockPieces.setSpread(clueOpacity(view, 'left')); },
+    },
+    {
+      id: 'a50', name: '見比べると割れる壁', description: '左右の両方へ視点を振ると、廊下の右壁が割れて配管と灯りが見える。',
+      category: 'spatial', difficulty: 3, hardOnly: true, duration: WALL_OPEN_SECONDS,
+      reset() {
+        lastWallLook = 0;
+        wallOpening = false;
+        showRightOpening(wallSplit.group, false);
+        wallSplit.setGap(0);
+      },
+      gaze({ yaw }) {
+        if (wallOpening || Math.abs(yaw) < 0.37) return;
+        const side = Math.sign(yaw);
+        if (lastWallLook && side !== lastWallLook) wallOpening = true;
+        lastWallLook = side;
+      },
+      shouldAnimate() { return wallOpening; },
+      update(time) {
+        showRightOpening(wallSplit.group, true);
+        wallSplit.setGap(ease(time, WALL_OPEN_SECONDS));
+      },
     },
   ];
 

@@ -21,6 +21,12 @@ function fixture() {
     serviceRoom: new Group(),
     roof: new Group(),
     roofCover: new Group(),
+    rightOpening: new Group(),
+    wallSplit: {
+      group: new Group(),
+      gap: 0,
+      setGap(gap) { this.gap = gap; },
+    },
     poster: new Group(),
     exitSign: { material: new MeshBasicMaterial({ map: new Texture() }) },
     abnormalExitSign: new Texture(),
@@ -137,6 +143,8 @@ function fixture() {
   stage.extraPlants.visible = false;
   stage.serviceRoom.visible = false;
   stage.roof.visible = false;
+  stage.rightOpening.visible = false;
+  stage.wallSplit.group.visible = false;
   stage.distantLift.visible = false;
   stage.water.group.visible = false;
   stage.shadow.visible = false;
@@ -164,6 +172,7 @@ function snapshot(stage) {
   const nodes = [
     stage.hall, stage.clock, ...stage.hands, stage.extinguisher, stage.plant,
     stage.missingDoor, stage.movingDoor, stage.ajarDoor, stage.serviceRoom, stage.roof, stage.roofCover,
+    stage.rightOpening, stage.wallSplit.group,
     stage.poster, stage.figure, stage.extraPlants,
     stage.exitFacade, stage.distantLift,
     stage.water.group, stage.shadow, stage.mist, stage.loopPassage, stage.hanging.wires,
@@ -177,6 +186,7 @@ function snapshot(stage) {
     nodes: nodes.map(node => [node.position.toArray(), node.scale.toArray(), node.rotation.toArray(), node.visible]),
     sign: stage.exitSign.material.map,
     clockSpread: stage.clockPieces.spread,
+    wallGap: stage.wallSplit.gap,
     waterTime: stage.water.time,
     rainTime: stage.rain.time,
     vineTime: stage.vines.time,
@@ -200,15 +210,18 @@ function snapshot(stage) {
   };
 }
 
-test('each of the forty-nine anomalies changes the stage and restores its baseline', () => {
+test('each of the fifty anomalies changes the stage and restores its baseline', () => {
   const stage = fixture();
   const controller = createAnomalyController(stage);
   const normal = snapshot(stage);
-  assert.equal(new Set(controller.anomalies.map(({ id }) => id)).size, 49);
+  assert.equal(new Set(controller.anomalies.map(({ id }) => id)).size, 50);
   for (const anomaly of controller.anomalies) {
     controller.load(anomaly);
     controller.face(LOOK_PRESETS[anomaly.lookDirection ?? (anomaly.gaze ? 'left' : 'front')]);
-    if (anomaly.gaze && !anomaly.lookDirection) controller.face(LOOK_PRESETS.front);
+    if (anomaly.gaze && !anomaly.lookDirection) {
+      controller.face(LOOK_PRESETS.right);
+      controller.face(LOOK_PRESETS.front);
+    }
     controller.advance(1.25);
     assert.notDeepEqual(snapshot(stage), normal, anomaly.name);
     controller.load(null);
@@ -460,6 +473,32 @@ test('the tracking light replaces the near fixture and receives the latest view'
   assert.equal(stage.trackingLight.group.visible, false);
   assert.equal(stage.fixtures[0].mount.visible, true);
   assert.equal(stage.fixtures[0].light.intensity, 18);
+});
+
+test('a horizontal sweep activates the wall opening once and leaves it visible from the front', () => {
+  const stage = fixture();
+  const controller = createAnomalyController(stage);
+  const split = controller.anomalies.find(({ id }) => id === 'a50');
+  controller.load(split);
+  controller.face(LOOK_PRESETS.left);
+  controller.face(LOOK_PRESETS.front);
+  controller.face(LOOK_PRESETS.left);
+  assert.equal(controller.advance(5), false);
+  assert.equal(stage.roofCover.visible, true);
+  controller.face(LOOK_PRESETS.right);
+  controller.face(LOOK_PRESETS.front);
+  assert.equal(controller.advance(0.8), true);
+  assert.equal(stage.roofCover.visible, false);
+  assert.equal(stage.rightOpening.visible, true);
+  assert.ok(stage.wallSplit.gap > 0 && stage.wallSplit.gap < 1);
+  controller.advance(split.duration);
+  assert.equal(stage.wallSplit.gap, 1);
+  assert.equal(controller.animating, false);
+  assert.equal(stage.roof.visible, false);
+  controller.load(null);
+  assert.equal(stage.wallSplit.group.visible, false);
+  assert.equal(stage.rightOpening.visible, false);
+  assert.equal(stage.roofCover.visible, true);
 });
 
 test('replacing a dynamic anomaly resets its progress before the new one starts', () => {

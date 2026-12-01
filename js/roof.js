@@ -87,4 +87,6 @@ export function buildRoof(hall, wallX, doorZ, opening) {
     roof.add(lights);
   }
   place(roof, new THREE.PointLight(0x779fcc, 11.4, 4.9, 2), 0.51, 1.97, -0.65);
+  roof.visible = false;
+  return roof;
 }

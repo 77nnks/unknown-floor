@@ -9,6 +9,7 @@ import { WALL_OPEN_SECONDS } from './split-wall.js';
 import { DOOR_PRESS_SECONDS } from './breathing-door.js';
 import { UMBRELLA_SECONDS } from './umbrella.js';
 import { WINDOW_LIGHT_SECONDS } from './window-light.js';
+import { FASTENER_SECONDS } from './vent-fasteners.js';
 
 function ease(time, duration) {
   const t = Math.max(0, Math.min(1, time / duration));
@@ -26,7 +27,7 @@ export function createAnomalyController(stage) {
     hall, clock, hands, clockPieces, extinguisher, plant, missingDoor, movingDoor, ajarDoor, serviceRoom, roof, roofCover, poster,
     rightOpening, wallSplit, anglePoster,
     exitSign, abnormalExitSign, exitFacade, distantLift, fixtures, figure, extraPlants, height,
-    clues, glassFigure, serviceHatch, ventEye, water, hanging, shadow, mist, loopPassage, cart, cabinFloor, shaft, rain,
+    clues, glassFigure, serviceHatch, ventEye, ventFasteners, water, hanging, shadow, mist, loopPassage, cart, cabinFloor, shaft, rain,
     overlappingSign, vines, passing, papers, trackingLight, twistedHall, surveillance, cabinCeiling, overheadStairs,
     mirrorFloor, floor, floatingTiles, wallPhone, glassPartition, breathingDoor, umbrella, windowLight,
   } = stage;
@@ -82,6 +83,7 @@ export function createAnomalyController(stage) {
   let lastWallLook = 0;
   let wallOpening = false;
   let doorPressing = false;
+  let unscrewing = false;
 
   function showRightOpening(section, visible) {
     roofCover.visible = !visible;
@@ -652,6 +654,17 @@ export function createAnomalyController(stage) {
         windowLight.setTime(0);
       },
       update: windowLight.setTime,
+    },
+    {
+      id: 'a56', name: '抜け落ちる通気口のネジ', description: '見上げると、天井の通気口のネジがひとりでに回り、外れて宙に浮く。',
+      category: 'subtle', difficulty: 3, hardOnly: true, lookDirection: 'up', duration: FASTENER_SECONDS,
+      reset() {
+        unscrewing = false;
+        ventFasteners.setTime(0);
+      },
+      gaze(view) { unscrewing ||= clueOpacity(view, 'up') > 0.58; },
+      shouldAnimate() { return unscrewing; },
+      update: ventFasteners.setTime,
     },
   ];
 

@@ -5,6 +5,7 @@ import { createAnomalyController } from '../js/anomalies.js';
 import { buildGlassPartition } from '../js/glass-partition.js';
 import { buildBreathingDoor } from '../js/breathing-door.js';
 import { box } from '../js/geometry.js';
+import { buildVentFasteners } from '../js/vent-fasteners.js';
 import { LOOK_PRESETS, clueOpacity } from '../js/view.js';
 
 function fixture() {
@@ -58,6 +59,7 @@ function fixture() {
       pose: [0, 0, 0],
       setPose(...pose) { this.pose = pose; },
     },
+    ventFasteners: buildVentFasteners(new Group()),
     water: {
       group: new Group(),
       time: 0,
@@ -205,6 +207,7 @@ function snapshot(stage) {
     stage.vines.group, stage.papers.group, stage.trackingLight.group, stage.twistedHall.group, stage.surveillance.group,
     stage.mirrorFloor.mesh, stage.floor, stage.floatingTiles.group, stage.wallPhone.group,
     stage.glassPartition.group, ...stage.glassPartition.group.children, stage.umbrella.group, stage.windowLight.group,
+    ...stage.ventFasteners.holder.children,
     ...stage.fixtures.map(fixture => fixture.mount),
   ];
   return {
@@ -242,7 +245,7 @@ test('each anomaly changes the stage and restores its baseline', () => {
   const stage = fixture();
   const controller = createAnomalyController(stage);
   const normal = snapshot(stage);
-  assert.equal(new Set(controller.anomalies.map(({ id }) => id)).size, 55);
+  assert.equal(new Set(controller.anomalies.map(({ id }) => id)).size, 56);
   for (const anomaly of controller.anomalies) {
     controller.load(anomaly);
     controller.face(LOOK_PRESETS[anomaly.lookDirection ?? (anomaly.gaze ? 'left' : 'front')]);
@@ -579,6 +582,28 @@ test('the door deforms only after a leftward glance, leaving its frame anchored 
   assert.equal(flat.visible, true);
   assert.equal(bent.visible, false);
   assert.ok(handle.position.equals(rest));
+});
+
+test('looking up unscrews two fasteners from the vent while their neighbors stay fixed', () => {
+  const stage = fixture();
+  const controller = createAnomalyController(stage);
+  const fasteners = controller.anomalies.find(({ id }) => id === 'a56');
+  const screws = stage.ventFasteners.holder.children.filter(child => child.isGroup);
+  const depth = screws.map(screw => screw.position.z);
+  controller.load(fasteners);
+  controller.face(LOOK_PRESETS.down);
+  assert.equal(controller.advance(4), false);
+  assert.deepEqual(screws.map(screw => screw.position.z), depth);
+  controller.face(LOOK_PRESETS.up);
+  controller.advance(1.2);
+  assert.ok(screws[0].position.z > depth[0]);
+  assert.ok(Math.abs(screws[0].rotation.z) > 2 * Math.PI);
+  controller.advance(5);
+  assert.ok(screws[0].position.z - depth[0] > 0.4 && screws[3].position.z - depth[3] > 0.4);
+  assert.equal(screws[1].position.z, depth[1]);
+  assert.equal(screws[2].position.z, depth[2]);
+  controller.load(null);
+  assert.deepEqual(screws.map(screw => screw.position.z), depth);
 });
 
 test('replacing a dynamic anomaly resets its progress before the new one starts', () => {

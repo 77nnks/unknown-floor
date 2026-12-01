@@ -1,6 +1,7 @@
 import * as THREE from '../vendor/three/three.module.js';
 import { box, place, plane, standard } from './geometry.js';
 import { canvasTexture, floorTexture, radialTexture, signTexture } from './textures.js';
+import { buildVentFasteners } from './vent-fasteners.js';
 
 function silhouetteTexture(draw) {
   return canvasTexture(256, 256, ctx => {
@@ -213,10 +214,11 @@ export function buildCabinDetails(scene, ceiling) {
   for (const position of [-0.155, -0.095, 0.095, 0.155]) {
     box(vent, trim, 0.888, 0.011, 0.014, 0, position, 0.073);
   }
+  const ventFasteners = buildVentFasteners(vent);
 
   const down = clue(scene, printsTexture(), 1.22, 1.32, -0.91, 0.005, 0.98);
   down.rotation.x = -Math.PI / 2;
-  return { clues: { left, down }, glassFigure, serviceHatch, ventEye };
+  return { clues: { left, down }, glassFigure, serviceHatch, ventEye, ventFasteners };
 }
 
 export function buildShaft(scene) {

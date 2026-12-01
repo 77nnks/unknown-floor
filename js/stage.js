@@ -15,6 +15,7 @@ import { buildSurveillance } from './surveillance.js';
 import { buildMirrorFloor } from './mirror-floor.js';
 import { buildFloatingTiles } from './floating-tiles.js';
 import { buildWallPhone } from './wall-phone.js';
+import { buildClockPieces } from './clock-pieces.js';
 import {
   brushedMetal, canvasTexture, clockTexture, fixtureReflection, floorTexture, officePoster, plaster, radialTexture,
   seededRandom, signTexture, terrazzo, wallShadow,
@@ -124,14 +125,15 @@ function makeOfficeDoor(hall, x, z, turn, number, materials, { backed = true } =
 function makeClock(hall, trim) {
   const clock = place(hall, new THREE.Group(), -1.617, 2.236, -1.314);
   clock.rotation.y = 1.38;
-  const frame = place(clock, new THREE.Mesh(new THREE.CylinderGeometry(0.262, 0.265, 0.072, 40), trim), 0, 0, 0);
+  const assembled = place(clock, new THREE.Group(), 0, 0, 0);
+  const frame = place(assembled, new THREE.Mesh(new THREE.CylinderGeometry(0.262, 0.265, 0.072, 40), trim), 0, 0, 0);
   frame.rotation.x = HALF_PI;
   const face = standard(0xffffff, { map: clockTexture(), roughness: 0.69 });
-  place(clock, new THREE.Mesh(new THREE.CircleGeometry(0.237, 48), face), 0, 0, 0.037);
+  place(assembled, new THREE.Mesh(new THREE.CircleGeometry(0.237, 48), face), 0, 0, 0.037);
   const darkHand = standard(0x242f27);
   const redHand = standard(0x993422);
   function hand(angle, length, width, material, z) {
-    const pivot = place(clock, new THREE.Group(), 0, 0, z);
+    const pivot = place(assembled, new THREE.Group(), 0, 0, z);
     pivot.rotation.z = angle;
     box(pivot, material, width, length, 0.010, 0, length / 2 - 0.018, 0);
     return pivot;
@@ -141,8 +143,8 @@ function makeClock(hall, trim) {
     hand(-1.04, 0.189, 0.016, darkHand, 0.059),
     hand(-2.48, 0.218, 0.011, redHand, 0.069),
   ];
-  place(clock, new THREE.Mesh(new THREE.CircleGeometry(0.021, 16), darkHand), 0, 0, 0.076);
-  return { clock, hands };
+  place(assembled, new THREE.Mesh(new THREE.CircleGeometry(0.021, 16), darkHand), 0, 0, 0.076);
+  return { clock, hands, clockPieces: buildClockPieces(clock, assembled, hands, trim) };
 }
 
 function makeExtinguisher(hall, dark, handle) {
@@ -401,7 +403,7 @@ export function buildHall(parent) {
   box(poster, trim, 0.645, 0.907, 0.039, 0, 0, 0);
   plane(poster, standard(0xffffff, { map: officePoster() }), 0.599, 0.861, 0, 0, 0.021);
 
-  const { clock, hands } = makeClock(hall, trim);
+  const { clock, hands, clockPieces } = makeClock(hall, trim);
   const extinguisher = makeExtinguisher(hall, dark, handle);
   const plantModel = makePlant({
     pot: standard(0x817762), soil: standard(0x363326), leaf: standard(0x38573b),
@@ -436,7 +438,8 @@ export function buildHall(parent) {
   hanging.wires = makeHangingWires(hall, fixtures[0].mount, hanging.drop, hanging.tilt);
   const walker = makeFigure(hall);
   return {
-    floorScene, hall, clock, hands, extinguisher, plant, missingDoor, movingDoor, ajarDoor, serviceRoom, roof, roofCover, poster,
+    floorScene, hall, clock, hands, clockPieces, extinguisher, plant, missingDoor, movingDoor, ajarDoor, serviceRoom,
+    roof, roofCover, poster,
     exitSign, abnormalExitSign, exitFacade, exitDoor, distantLift, exitGlow, exitLight, loopPassage, fixtures,
     figure: walker.figure, passing: buildPassingFigure(hall, walker), extraPlants,
     water, hanging, shadow: makeWanderingShadow(hall), mist: makeMist(hall),

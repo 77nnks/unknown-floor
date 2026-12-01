@@ -8,6 +8,10 @@ function fixture() {
   const stage = {
     hall: new Group(),
     clock: new Group(),
+    clockPieces: {
+      spread: 0,
+      setSpread(spread) { this.spread = spread; },
+    },
     hands: [new Group(), new Group(), new Group()],
     extinguisher: new Group(),
     plant: new Group(),
@@ -172,6 +176,7 @@ function snapshot(stage) {
   return {
     nodes: nodes.map(node => [node.position.toArray(), node.scale.toArray(), node.rotation.toArray(), node.visible]),
     sign: stage.exitSign.material.map,
+    clockSpread: stage.clockPieces.spread,
     waterTime: stage.water.time,
     rainTime: stage.rain.time,
     vineTime: stage.vines.time,
@@ -195,11 +200,11 @@ function snapshot(stage) {
   };
 }
 
-test('each of the forty-eight anomalies changes the stage and restores its baseline', () => {
+test('each of the forty-nine anomalies changes the stage and restores its baseline', () => {
   const stage = fixture();
   const controller = createAnomalyController(stage);
   const normal = snapshot(stage);
-  assert.equal(new Set(controller.anomalies.map(({ id }) => id)).size, 48);
+  assert.equal(new Set(controller.anomalies.map(({ id }) => id)).size, 49);
   for (const anomaly of controller.anomalies) {
     controller.load(anomaly);
     controller.face(LOOK_PRESETS[anomaly.lookDirection ?? (anomaly.gaze ? 'left' : 'front')]);

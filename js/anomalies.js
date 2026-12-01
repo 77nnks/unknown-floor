@@ -19,7 +19,7 @@ function revealBehindPanel(view, direction, panel, space) {
 }
 export function createAnomalyController(stage) {
   const {
-    hall, clock, hands, extinguisher, plant, missingDoor, movingDoor, ajarDoor, serviceRoom, roof, roofCover, poster,
+    hall, clock, hands, clockPieces, extinguisher, plant, missingDoor, movingDoor, ajarDoor, serviceRoom, roof, roofCover, poster,
     exitSign, abnormalExitSign, exitFacade, distantLift, fixtures, figure, extraPlants, height,
     clues, glassFigure, serviceHatch, ventEye, water, hanging, shadow, mist, loopPassage, cart, cabinFloor, shaft, rain,
     overlappingSign, vines, passing, papers, trackingLight, twistedHall, surveillance, cabinCeiling, overheadStairs,
@@ -570,6 +570,12 @@ export function createAnomalyController(stage) {
         wallPhone.setTime(0);
       },
       update: wallPhone.setTime,
+    },
+    {
+      id: 'a49', name: 'ほどける時計', description: '左を向くと、壁時計の数字と針が文字盤から外れて空中に広がる。',
+      category: 'subtle', difficulty: 2, lookDirection: 'left',
+      reset() { clockPieces.setSpread(0); },
+      gaze(view) { clockPieces.setSpread(clueOpacity(view, 'left')); },
     },
   ];
 

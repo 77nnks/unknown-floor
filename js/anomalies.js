@@ -36,7 +36,7 @@ export function createAnomalyController(stage) {
     water, hanging, shadow, mist, loopPassage, cart, cabinFloor, shaft, rain,
     overlappingSign, vines, passing, papers, trackingLight, twistedHall, surveillance, cabinCeiling, overheadStairs,
     mirrorFloor, floor, floorGlints, floatingTiles, wallPhone, glassPartition, breathingDoor, umbrella,
-    windowLight, rollingShutter, slidingDrawers, glassLens, thresholdGears, wallMarble,
+    windowLight, rollingShutter, slidingDrawers, glassLens, thresholdGears, wallMarble, corridorProjection,
   } = stage;
   const clockPosition = clock.position.clone();
   const clockScale = clock.scale.clone();
@@ -828,6 +828,15 @@ export function createAnomalyController(stage) {
       category: 'spatial', difficulty: 3, hardOnly: true, lookDirection: 'left',
       reset() { escapeMap.setReveal(0); },
       gaze(view) { escapeMap.setReveal(clueOpacity(view, 'left')); },
+    },
+    {
+      id: 'a67', name: '投影された逆さの廊下', description: '見下ろすと、床から左の壁にかけて廊下の像が逆さに映る。見下ろしたまま左右に視点をずらすと、投影の中の見え方も変わる。',
+      category: 'spatial', difficulty: 2, lookDirection: 'down',
+      reset() { corridorProjection.setView(0, 0); },
+      gaze(view) {
+        const amount = clueOpacity(view, 'down');
+        corridorProjection.setView(amount, amount > 0 ? view.yaw : 0);
+      },
     },
   ];
 

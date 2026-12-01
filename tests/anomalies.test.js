@@ -194,6 +194,10 @@ function fixture() {
       motion: [0, 1],
       setTime(...motion) { this.motion = motion; },
     },
+    corridorProjection: {
+      view: [0, 0],
+      setView(...view) { this.view = view; },
+    },
     passing: {
       time: 0,
       apply() { stage.passing.time = 0; },
@@ -306,6 +310,7 @@ function snapshot(stage) {
     drawerYaw: stage.slidingDrawers.yaw,
     lensCoverage: stage.glassLens.coverage,
     marbleMotion: stage.wallMarble.motion,
+    projectedView: stage.corridorProjection.view,
     passingTime: stage.passing.time,
     crossingLiftTime: stage.crossingLift.time,
     glassFigure: stage.glassFigure.pose,
@@ -327,7 +332,7 @@ test('each anomaly can be compared to the baseline and restored at the same mome
   const stage = fixture();
   const controller = createAnomalyController(stage);
   const normal = snapshot(stage);
-  assert.equal(new Set(controller.anomalies.map(({ id }) => id)).size, 66);
+  assert.equal(new Set(controller.anomalies.map(({ id }) => id)).size, 67);
   for (const anomaly of controller.anomalies) {
     controller.load(anomaly);
     let view = LOOK_PRESETS[anomaly.lookDirection ?? (anomaly.gaze ? 'left' : 'front')];

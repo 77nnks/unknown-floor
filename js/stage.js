@@ -31,6 +31,7 @@ import { leafBlade } from './leaf-blade.js';
 import { buildGlassLens } from './glass-lens.js';
 import { buildWallMarble } from './wall-marble.js';
 import { buildCrossingLift } from './crossing-lift.js';
+import { buildCorridorProjection } from './corridor-projection.js';
 import {
   brushedMetal, canvasTexture, clockTexture, fixtureReflection, floorTexture, officePoster, plaster, radialTexture,
   seededRandom, signTexture, terrazzo, wallShadow,
@@ -533,6 +534,7 @@ export function buildHall(parent) {
     glassLens: buildGlassLens(hall),
     wallMarble: buildWallMarble(hall, HALL_WIDTH, HALL_HEIGHT),
     crossingLift: buildCrossingLift(hall, -HALL_DEPTH, HALL_WIDTH, HALL_HEIGHT, door.map),
+    corridorProjection: buildCorridorProjection(hall),
     height: HALL_HEIGHT,
   };
 }

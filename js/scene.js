@@ -163,6 +163,7 @@ export function createScene(canvas) {
       if (stage.floorScene.visible && stage.surveillance.group.visible) stage.surveillance.render(renderer, scene);
       if (stage.floorScene.visible && stage.mirrorFloor.mesh.visible) stage.mirrorFloor.render(renderer, scene, camera);
       if (stage.floorScene.visible && stage.glassLens.mesh.visible) stage.glassLens.render(renderer, scene, camera);
+      if (stage.floorScene.visible && stage.corridorProjection.group.visible) stage.corridorProjection.render(renderer, scene);
       if (stage.observationPortal.pane.visible) stage.observationPortal.render(renderer, camera);
       renderer.render(scene, camera);
     },

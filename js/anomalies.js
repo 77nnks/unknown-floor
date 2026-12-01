@@ -37,7 +37,7 @@ export function createAnomalyController(stage) {
     water, hanging, shadow, mist, loopPassage, cart, cabinFloor, shaft, rain,
     overlappingSign, vines, passing, papers, trackingLight, twistedHall, surveillance, cabinCeiling, overheadStairs, invertedCabin,
     mirrorFloor, floor, floorGlints, floatingTiles, wallPhone, glassPartition, breathingDoor, umbrella,
-    windowLight, rollingShutter, slidingDrawers, glassLens, thresholdGears, wallMarble, corridorProjection, splitTriangle,
+    windowLight, rollingShutter, slidingDrawers, glassLens, thresholdGears, wallMarble, corridorProjection, splitTriangle, peelingWall,
   } = stage;
   const clockPosition = clock.position.clone();
   const clockScale = clock.scale.clone();
@@ -877,6 +877,12 @@ export function createAnomalyController(stage) {
       },
       shouldAnimate() { return fogCoverage > 0.55; },
       update: glassCondensation.setTime,
+    },
+    {
+      id: 'a71', name: 'めくれる壁紙', description: '左の壁へ視点を向けるほど、壁紙が手前に巻き上がる。下から古い「閉鎖区画」の表示が現れる。',
+      category: 'paranormal', difficulty: 2, lookDirection: 'left',
+      reset() { peelingWall.setCurl(0); },
+      gaze(view) { peelingWall.setCurl(clueOpacity(view, 'left')); },
     },
   ];
 

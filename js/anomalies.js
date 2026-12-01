@@ -32,7 +32,7 @@ export function createAnomalyController(stage) {
     clues, glassFigure, observationPortal, serviceHatch, ventEye, ventFasteners, climbingShadow,
     water, hanging, shadow, mist, loopPassage, cart, cabinFloor, shaft, rain,
     overlappingSign, vines, passing, papers, trackingLight, twistedHall, surveillance, cabinCeiling, overheadStairs,
-    mirrorFloor, floor, floatingTiles, wallPhone, glassPartition, breathingDoor, umbrella, windowLight, rollingShutter,
+    mirrorFloor, floor, floatingTiles, wallPhone, glassPartition, breathingDoor, umbrella, windowLight, rollingShutter, slidingDrawers,
   } = stage;
   const clockPosition = clock.position.clone();
   const clockScale = clock.scale.clone();
@@ -712,6 +712,16 @@ export function createAnomalyController(stage) {
         rollingShutter.setTime(0);
       },
       update: rollingShutter.setTime,
+    },
+    {
+      id: 'a60', name: '横に滑る引き出し', description: '廊下の書類棚を左右から見ると、それぞれ別の引き出しが横へ滑り出す。正面に戻すと全部閉じる。',
+      category: 'paranormal', difficulty: 1,
+      apply() { slidingDrawers.group.visible = true; },
+      reset() {
+        slidingDrawers.group.visible = false;
+        slidingDrawers.aim({ yaw: 0 });
+      },
+      gaze: slidingDrawers.aim,
     },
   ];
 

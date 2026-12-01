@@ -284,6 +284,11 @@ function startGame(world) {
   }
   window.addEventListener('resize', resize);
   document.addEventListener('fullscreenchange', resize);
+  document.addEventListener('visibilitychange', () => {
+    if (game.state !== State.CATALOG || document.hidden) return;
+    previousTime = performance.now();
+    invalidate();
+  });
   resize();
 
   canvas.addEventListener('webglcontextlost', event => {
@@ -304,7 +309,7 @@ function startGame(world) {
     previousTime = time;
     const previousState = game.state;
     game.advance(delta);
-    const canAnimate = !contextLost && previousState === game.state
+    const canAnimate = !contextLost && !document.hidden && previousState === game.state
       && (game.state === State.OBSERVING || game.state === State.CATALOG);
     if (canAnimate && anomalies.advance(delta)) {
       dirty = true;
@@ -316,7 +321,7 @@ function startGame(world) {
       dirty = false;
     }
     const runInProgress = game.state !== State.PAUSED && (game.clockRunning || moving);
-    const animatingPreview = game.state === State.CATALOG && anomalies.animating;
+    const animatingPreview = game.state === State.CATALOG && !document.hidden && anomalies.animating;
     if (!contextLost && (runInProgress || animatingPreview)) queueFrame();
   }
 }

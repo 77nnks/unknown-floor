@@ -8,6 +8,7 @@ import { PHONE_SECONDS } from './wall-phone.js';
 import { WALL_OPEN_SECONDS } from './split-wall.js';
 import { DOOR_PRESS_SECONDS } from './breathing-door.js';
 import { UMBRELLA_SECONDS } from './umbrella.js';
+import { WINDOW_LIGHT_SECONDS } from './window-light.js';
 
 function ease(time, duration) {
   const t = Math.max(0, Math.min(1, time / duration));
@@ -27,7 +28,7 @@ export function createAnomalyController(stage) {
     exitSign, abnormalExitSign, exitFacade, distantLift, fixtures, figure, extraPlants, height,
     clues, glassFigure, serviceHatch, ventEye, water, hanging, shadow, mist, loopPassage, cart, cabinFloor, shaft, rain,
     overlappingSign, vines, passing, papers, trackingLight, twistedHall, surveillance, cabinCeiling, overheadStairs,
-    mirrorFloor, floor, floatingTiles, wallPhone, glassPartition, breathingDoor, umbrella,
+    mirrorFloor, floor, floatingTiles, wallPhone, glassPartition, breathingDoor, umbrella, windowLight,
   } = stage;
   const clockPosition = clock.position.clone();
   const clockScale = clock.scale.clone();
@@ -641,6 +642,16 @@ export function createAnomalyController(stage) {
       category: 'subtle', difficulty: 2, lookDirection: 'right',
       gaze: anglePoster.aim,
       reset() { anglePoster.aim({ yaw: 0 }); },
+    },
+    {
+      id: 'a55', name: '窓のない壁から差す光', description: '廊下の左壁と床に、四つの窓ガラスを通ったような光が差し込む。光が来る右の壁に窓はない。',
+      category: 'paranormal', difficulty: 2, duration: WINDOW_LIGHT_SECONDS,
+      apply() { windowLight.group.visible = true; },
+      reset() {
+        windowLight.group.visible = false;
+        windowLight.setTime(0);
+      },
+      update: windowLight.setTime,
     },
   ];
 

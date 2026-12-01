@@ -128,6 +128,11 @@ function fixture() {
       time: 0,
       setTime(time) { stage.umbrella.time = time; },
     },
+    windowLight: {
+      group: new Group(),
+      time: 0,
+      setTime(time) { stage.windowLight.time = time; },
+    },
     passing: {
       time: 0,
       apply() { stage.passing.time = 0; },
@@ -181,6 +186,7 @@ function fixture() {
   stage.floatingTiles.group.visible = false;
   stage.wallPhone.group.visible = false;
   stage.umbrella.group.visible = false;
+  stage.windowLight.group.visible = false;
   stage.cart.frame.position.set(1.04, 0, -11.55);
   stage.hanging.wires.visible = false;
   return stage;
@@ -198,7 +204,7 @@ function snapshot(stage) {
     stage.rain.group, stage.overlappingSign,
     stage.vines.group, stage.papers.group, stage.trackingLight.group, stage.twistedHall.group, stage.surveillance.group,
     stage.mirrorFloor.mesh, stage.floor, stage.floatingTiles.group, stage.wallPhone.group,
-    stage.glassPartition.group, ...stage.glassPartition.group.children, stage.umbrella.group,
+    stage.glassPartition.group, ...stage.glassPartition.group.children, stage.umbrella.group, stage.windowLight.group,
     ...stage.fixtures.map(fixture => fixture.mount),
   ];
   return {
@@ -218,6 +224,7 @@ function snapshot(stage) {
     tileView: stage.floatingTiles.view,
     phoneTime: stage.wallPhone.time,
     umbrellaTime: stage.umbrella.time,
+    windowLightTime: stage.windowLight.time,
     passingTime: stage.passing.time,
     glassFigure: stage.glassFigure.pose,
     serviceHatch: stage.serviceHatch.progress,
@@ -235,7 +242,7 @@ test('each anomaly changes the stage and restores its baseline', () => {
   const stage = fixture();
   const controller = createAnomalyController(stage);
   const normal = snapshot(stage);
-  assert.equal(new Set(controller.anomalies.map(({ id }) => id)).size, 54);
+  assert.equal(new Set(controller.anomalies.map(({ id }) => id)).size, 55);
   for (const anomaly of controller.anomalies) {
     controller.load(anomaly);
     controller.face(LOOK_PRESETS[anomaly.lookDirection ?? (anomaly.gaze ? 'left' : 'front')]);

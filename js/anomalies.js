@@ -7,9 +7,9 @@ function ease(time, duration) {
 }
 export function createAnomalyController(stage) {
   const {
-    hall, clock, hands, extinguisher, plant, missingDoor, movingDoor, ajarDoor, poster,
+    hall, clock, hands, extinguisher, plant, missingDoor, movingDoor, ajarDoor, serviceRoom, poster,
     exitSign, abnormalExitSign, exitFacade, distantLift, fixtures, figure, extraPlants, height,
-    clues, water, rippleMap, hanging, shadow, mist, loopPassage, cart,
+    clues, water, rippleMap, hanging, shadow, mist, loopPassage, cart, cabinFloor, shaft,
   } = stage;
   const clockPosition = clock.position.clone();
   const clockScale = clock.scale.clone();
@@ -153,8 +153,14 @@ export function createAnomalyController(stage) {
     },
     {
       id: 'a10', name: '開いているドア', description: '右手前の事務室の扉が少し開く。', category: 'subtle', difficulty: 3,
-      apply() { ajarDoor.rotation.y = doorAngle - 0.43; },
-      reset() { ajarDoor.rotation.y = doorAngle; },
+      apply() {
+        ajarDoor.rotation.y = doorAngle - 0.43;
+        serviceRoom.visible = true;
+      },
+      reset() {
+        ajarDoor.rotation.y = doorAngle;
+        serviceRoom.visible = false;
+      },
     },
     {
       id: 'a11', name: '天井の消火器', description: '消火器が天井から逆さまに下がる。', category: 'paranormal', difficulty: 2,
@@ -369,6 +375,19 @@ export function createAnomalyController(stage) {
         for (const wheel of cart.wheels) wheel.rotation.x = roll;
       },
     },
+    {
+      id: 'a34', name: '足元の昇降路', description: '足元を見下ろすと床が透け、ケーブルと灯りが下の階へ続いている。',
+      category: 'spatial', difficulty: 3, hardOnly: true, lookDirection: 'down',
+      reset() {
+        cabinFloor.visible = true;
+        shaft.visible = false;
+      },
+      gaze(view) {
+        const exposed = clueOpacity(view, 'down') > 0.35;
+        cabinFloor.visible = !exposed;
+        shaft.visible = exposed;
+      },
+    },
   ];
 
   let active = null;
@@ -379,7 +398,7 @@ export function createAnomalyController(stage) {
       return Boolean(active?.update && time < (active.duration ?? Infinity));
     },
     load(encounter) {
-      if (active?.lookDirection) {
+      if (active?.lookDirection && !active.gaze) {
         const clue = clues[active.lookDirection];
         clue.visible = false;
         clue.material.opacity = 0;
@@ -390,7 +409,10 @@ export function createAnomalyController(stage) {
       active?.apply?.();
     },
     face(view) {
-      active?.gaze?.(view);
+      if (active?.gaze) {
+        active.gaze(view);
+        return;
+      }
       const direction = active?.lookDirection;
       if (!direction) return;
       const clue = clues[direction];

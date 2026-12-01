@@ -47,7 +47,7 @@ export function buildElevator(parent) {
   const dark = standard(0x171b19, { roughness: 0.64 });
   const floor = standard(0x4d544c, { map: metal.map, roughness: 0.58, metalness: 0.26 });
 
-  box(cabin, floor, 4.48, 0.12, 3.43, 0, -0.065, 1.70);
+  const floorPanel = box(cabin, floor, 4.48, 0.12, 3.43, 0, -0.065, 1.70);
   box(cabin, edge, 4.48, 0.11, 3.42, 0, 3.175, 1.70);
   box(cabin, metal, 4.48, 3.22, 0.16, 0, 1.58, 3.40);
   for (const side of [-1, 1]) {
@@ -101,6 +101,7 @@ export function buildElevator(parent) {
   let doorFraction = -1;
   return {
     hitAreas,
+    floorPanel,
     setDoor(fraction) {
       if (doorFraction === fraction) return;
       doorFraction = fraction;

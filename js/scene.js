@@ -1,7 +1,7 @@
 import * as THREE from '../vendor/three/three.module.js';
 import { buildElevator } from './elevator.js';
 import { buildHall } from './stage.js';
-import { buildCabinDetails } from './cabin-details.js';
+import { buildCabinDetails, buildShaft } from './cabin-details.js';
 import { LOOK_PRESETS } from './view.js';
 
 const EYE_HEIGHT = 1.65;
@@ -34,6 +34,8 @@ export function createScene(canvas) {
   const stage = buildHall(scene);
   const elevator = buildElevator(scene);
   stage.clues = buildCabinDetails(scene);
+  stage.cabinFloor = elevator.floorPanel;
+  stage.shaft = buildShaft(scene);
   const ray = new THREE.Raycaster();
   const mouse = new THREE.Vector2();
   const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');

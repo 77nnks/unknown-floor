@@ -2,6 +2,7 @@ import * as THREE from '../vendor/three/three.module.js';
 import { buildCleaningCart } from './cart.js';
 import { box, place, plane, standard } from './geometry.js';
 import { buildExitPassages, EXIT_OPENING } from './passage.js';
+import { buildServiceRoom, SERVICE_ROOM } from './service-room.js';
 import {
   brushedMetal, canvasTexture, clockTexture, fixtureReflection, floorTexture, officePoster, plaster, radialTexture,
   seededRandom, signTexture, terrazzo, wallShadow,
@@ -30,16 +31,42 @@ function putWalls(hall, trim) {
   box(hall, plasterMaterial, EXIT_OPENING.width, lintelHeight, 0.13, 0, HALL_HEIGHT - lintelHeight / 2, -18.06);
   const shadow = new THREE.MeshBasicMaterial({ map: wallShadow(), transparent: true, depthWrite: false, opacity: 0.58 });
 
+  function rightWallMaterial(start, end, bottom = 0) {
+    const material = plasterMaterial.clone();
+    const map = plasterMaterial.map.clone();
+    const repeat = plasterMaterial.map.repeat.x;
+    map.repeat.set(repeat * (end - start) / HALL_DEPTH, 1 - bottom / HALL_HEIGHT);
+    map.offset.set(repeat * (start + HALL_DEPTH) / HALL_DEPTH, bottom / HALL_HEIGHT);
+    map.needsUpdate = true;
+    material.map = map;
+    return material;
+  }
+
   for (const side of [-1, 1]) {
     box(hall, plasterMaterial, sideWidth, HALL_HEIGHT, 0.13,
       side * (HALL_WIDTH - sideWidth) / 2, HALL_HEIGHT / 2, -18.06);
-    plane(hall, plasterMaterial, HALL_DEPTH, HALL_HEIGHT, side * HALL_WIDTH / 2, 1.4, -9).rotation.y = -side * HALF_PI;
+    const wallX = side * HALL_WIDTH / 2;
+    const { width: recessWidth, height: recessHeight, z: recessZ } = SERVICE_ROOM;
+    const nearEdge = recessZ + recessWidth / 2;
+    const farEdge = recessZ - recessWidth / 2;
+    const spans = side === 1 ? [[-HALL_DEPTH, farEdge], [nearEdge, 0]] : [[-HALL_DEPTH, 0]];
+    for (const [start, end] of spans) {
+      const middle = (start + end) / 2;
+      const length = end - start;
+      const material = side === 1 ? rightWallMaterial(start, end) : plasterMaterial;
+      plane(hall, material, length, HALL_HEIGHT, wallX, 1.4, middle).rotation.y = -side * HALF_PI;
+      box(hall, trim, 0.040, 0.129, length, side * 1.682, 0.065, middle);
+      box(hall, wallGuard, 0.025, 0.039, length, side * 1.691, 0.88, middle);
+    }
+    if (side === 1) {
+      const top = HALL_HEIGHT - recessHeight;
+      plane(hall, rightWallMaterial(farEdge, nearEdge, recessHeight),
+        recessWidth, top, wallX, HALL_HEIGHT - top / 2, recessZ).rotation.y = -HALF_PI;
+    }
     box(hall, trim, 0.49, HALL_HEIGHT, 0.076, side * 1.943, 1.4, -0.041);
     const floorShadow = floorMark(hall, shadow, 0.44, HALL_DEPTH, side * 1.48, -9);
     floorShadow.position.y = 0.004;
     floorShadow.rotateZ(side === 1 ? Math.PI : 0);
-    box(hall, trim, 0.040, 0.129, HALL_DEPTH, side * 1.682, 0.065, -9);
-    box(hall, wallGuard, 0.025, 0.039, HALL_DEPTH, side * 1.691, 0.88, -9);
     box(hall, lining, 0.076, 0.044, HALL_DEPTH, side * 1.652, 2.767, -9);
     box(hall, lining, 0.017, 0.024, HALL_DEPTH, side * 0.873, 2.786, -9);
   }
@@ -48,11 +75,11 @@ function putWalls(hall, trim) {
   }
 }
 
-function makeOfficeDoor(hall, x, z, turn, number, materials) {
+function makeOfficeDoor(hall, x, z, turn, number, materials, { backed = true } = {}) {
   const { trim, dark, door, handle, officeSign } = materials;
   const opening = place(hall, new THREE.Group(), x, 0, z);
   opening.rotation.y = turn;
-  box(opening, dark, 1.113, 2.218, 0.018, 0, 1.105, 0.008);
+  if (backed) box(opening, dark, 1.113, 2.218, 0.018, 0, 1.105, 0.008);
   for (const side of [-1, 1]) {
     box(opening, trim, 0.068, 2.215, 0.074, side * 0.555, 1.107, 0.041);
   }
@@ -334,7 +361,8 @@ export function buildHall(parent) {
   const materials = { trim, dark, door, handle, officeSign };
   putWalls(hall, trim);
   const { opening: missingDoor, hinge: movingDoor } = makeOfficeDoor(hall, -1.693, -3.306, HALF_PI, 'A-01', materials);
-  const ajarDoor = makeOfficeDoor(hall, 1.693, -3.939, -HALF_PI, 'B-01', materials).hinge;
+  const ajarDoor = makeOfficeDoor(hall, 1.693, SERVICE_ROOM.z, -HALF_PI, 'B-01', materials, { backed: false }).hinge;
+  const serviceRoom = buildServiceRoom(hall, HALL_WIDTH / 2);
   makeOfficeDoor(hall, -1.693, -7.917, HALF_PI, 'A-02', materials);
   makeOfficeDoor(hall, 1.693, -8.538, -HALF_PI, 'B-02', materials);
   makeOfficeDoor(hall, -1.693, -12.528, HALF_PI, 'A-03', materials);
@@ -392,7 +420,7 @@ export function buildHall(parent) {
   hanging.wires = makeHangingWires(hall, fixtures[0].mount, hanging.drop, hanging.tilt);
   const figure = makeFigure(hall);
   return {
-    hall, clock, hands, extinguisher, plant, missingDoor, movingDoor, ajarDoor, poster,
+    hall, clock, hands, extinguisher, plant, missingDoor, movingDoor, ajarDoor, serviceRoom, poster,
     exitSign, abnormalExitSign, exitFacade, exitDoor, distantLift, exitGlow, exitLight, loopPassage, fixtures, figure, extraPlants,
     water, rippleMap, hanging, shadow: makeWanderingShadow(hall), mist: makeMist(hall),
     cart: buildCleaningCart(hall), height: HALL_HEIGHT,

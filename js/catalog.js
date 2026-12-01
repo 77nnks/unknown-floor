@@ -20,7 +20,8 @@ export function createCatalog(section, anomalies, { onPreview, onLook, onZoom })
   function preview(compareNormal) {
     normal.setAttribute('aria-pressed', String(compareNormal));
     anomalous.setAttribute('aria-pressed', String(!compareNormal));
-    replay.hidden = compareNormal || !(selected?.update || selected?.gaze);
+    const canReplay = selected?.update || (selected?.gaze && !selected.lookDirection);
+    replay.hidden = compareNormal || !canReplay;
     onPreview(compareNormal ? null : selected);
   }
 

@@ -144,3 +144,35 @@ export function buildCabinDetails(scene) {
   down.rotation.x = -Math.PI / 2;
   return { left, right, up, down };
 }
+
+export function buildShaft(scene) {
+  const shaft = place(scene, new THREE.Group(), 0, 0, 1.70);
+  const wall = standard(0x2a3a36, { emissive: 0x172723, emissiveIntensity: 0.62 });
+  const beam = standard(0x595c50, { metalness: 0.49, roughness: 0.45, emissive: 0x404339, emissiveIntensity: 0.25 });
+  const cable = standard(0x192521, { roughness: 0.66 });
+  const upperLamp = new THREE.MeshBasicMaterial({ color: 0xe6a866, toneMapped: false });
+  const lowerLamp = new THREE.MeshBasicMaterial({ color: 0x7fa99a, toneMapped: false });
+  box(shaft, wall, 4.40, 4.5, 0.11, 0, -2.26, -1.68);
+  box(shaft, wall, 4.40, 4.5, 0.11, 0, -2.26, 1.68);
+  box(shaft, wall, 4.40, 0.14, 3.48, 0, -4.46, 0);
+  for (const side of [-1, 1]) {
+    box(shaft, wall, 0.11, 4.5, 3.43, side * 2.18, -2.26, 0);
+    box(shaft, beam, 0.135, 0.061, 3.40, side * 2.075, -0.025, 0);
+    box(shaft, beam, 0.10, 4.3, 0.085, side * 1.87, -2.19, -1.54);
+    for (const x of [0.62, 0.70]) box(shaft, cable, 0.023, 4.32, 0.027, side * x, -2.19, -0.71);
+  }
+  box(shaft, beam, 4.21, 0.071, 0.124, 0, -0.027, -1.62);
+  box(shaft, beam, 4.21, 0.071, 0.124, 0, -0.027, 1.62);
+  for (let level = 0; level < 4; level += 1) {
+    const y = -0.30 - 0.63 * level;
+    const z = -1.52 + level * 0.08;
+    box(shaft, beam, 3.55, 0.046, 0.104, 0, y, z);
+    for (const side of [-1, 1]) {
+      box(shaft, level === 0 ? upperLamp : lowerLamp, 0.42, 0.038, 0.026, side * 1.21, y - 0.074, z + 0.056);
+    }
+  }
+  const pane = new THREE.MeshBasicMaterial({ color: 0x3c655a, opacity: 0.19, transparent: true, depthWrite: false });
+  plane(shaft, pane, 4.14, 3.18, 0, 0.002, 0).rotation.x = -Math.PI / 2;
+  shaft.visible = false;
+  return shaft;
+}

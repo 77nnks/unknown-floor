@@ -14,6 +14,7 @@ function fixture() {
     missingDoor: new Group(),
     movingDoor: new Group(),
     ajarDoor: new Group(),
+    serviceRoom: new Group(),
     poster: new Group(),
     exitSign: { material: new MeshBasicMaterial({ map: new Texture() }) },
     abnormalExitSign: new Texture(),
@@ -31,6 +32,8 @@ function fixture() {
     mist: new Group(),
     loopPassage: new Group(),
     cart: { frame: new Group(), wheels: Array.from({ length: 4 }, () => new Group()) },
+    cabinFloor: new Group(),
+    shaft: new Group(),
     rippleMap: new Texture(),
     hanging: { drop: 0.64, tilt: -0.36, wires: new Group() },
     height: 2.8,
@@ -49,12 +52,14 @@ function fixture() {
   stage.figure.position.z = -13.75;
   stage.figure.visible = false;
   stage.extraPlants.visible = false;
+  stage.serviceRoom.visible = false;
   stage.distantLift.visible = false;
   stage.water.visible = false;
   stage.shadow.visible = false;
   stage.mist.visible = false;
   stage.loopPassage.visible = false;
   stage.cart.frame.visible = false;
+  stage.shaft.visible = false;
   stage.cart.frame.position.set(1.04, 0, -11.55);
   stage.hanging.wires.visible = false;
   return stage;
@@ -63,10 +68,10 @@ function fixture() {
 function snapshot(stage) {
   const nodes = [
     stage.hall, stage.clock, ...stage.hands, stage.extinguisher, stage.plant,
-    stage.missingDoor, stage.movingDoor, stage.ajarDoor, stage.poster, stage.figure, stage.extraPlants,
+    stage.missingDoor, stage.movingDoor, stage.ajarDoor, stage.serviceRoom, stage.poster, stage.figure, stage.extraPlants,
     stage.exitFacade, stage.distantLift,
     stage.water, stage.shadow, stage.mist, stage.loopPassage, stage.hanging.wires,
-    stage.cart.frame, ...stage.cart.wheels, ...stage.fixtures.map(fixture => fixture.mount),
+    stage.cart.frame, ...stage.cart.wheels, stage.cabinFloor, stage.shaft, ...stage.fixtures.map(fixture => fixture.mount),
   ];
   return {
     nodes: nodes.map(node => [node.position.toArray(), node.scale.toArray(), node.rotation.toArray(), node.visible]),
@@ -81,15 +86,15 @@ function snapshot(stage) {
   };
 }
 
-test('each of the thirty-three anomalies changes the stage and restores its baseline', () => {
+test('each of the thirty-four anomalies changes the stage and restores its baseline', () => {
   const stage = fixture();
   const controller = createAnomalyController(stage);
   const normal = snapshot(stage);
-  assert.equal(new Set(controller.anomalies.map(({ id }) => id)).size, 33);
+  assert.equal(new Set(controller.anomalies.map(({ id }) => id)).size, 34);
   for (const anomaly of controller.anomalies) {
     controller.load(anomaly);
     controller.face(LOOK_PRESETS[anomaly.lookDirection ?? (anomaly.gaze ? 'left' : 'front')]);
-    if (anomaly.gaze) controller.face(LOOK_PRESETS.front);
+    if (anomaly.gaze && !anomaly.lookDirection) controller.face(LOOK_PRESETS.front);
     controller.advance(1.25);
     assert.notDeepEqual(snapshot(stage), normal, anomaly.name);
     controller.load(null);
@@ -163,7 +168,7 @@ test('the cleaning cart rolls, comes to a stop, and returns to its starting pose
 test('directional clues only appear in their own direction and clear when the player looks away', () => {
   const stage = fixture();
   const controller = createAnomalyController(stage);
-  const lookout = controller.anomalies.filter(anomaly => anomaly.lookDirection);
+  const lookout = controller.anomalies.filter(anomaly => anomaly.lookDirection && !anomaly.gaze);
   assert.equal(lookout.length, 4);
   for (const anomaly of lookout) {
     controller.load(anomaly);
@@ -177,6 +182,24 @@ test('directional clues only appear in their own direction and clear when the pl
     assert.equal(clue.visible, false);
     assert.equal(clue.material.opacity, 0);
   }
+});
+
+test('the shaft replaces the cabin floor only while looking down and returns the regular floor on reset', () => {
+  const stage = fixture();
+  const controller = createAnomalyController(stage);
+  controller.load(controller.anomalies.find(({ id }) => id === 'a34'));
+  controller.face(LOOK_PRESETS.front);
+  assert.equal(stage.cabinFloor.visible, true);
+  assert.equal(stage.shaft.visible, false);
+  controller.face(LOOK_PRESETS.down);
+  assert.equal(stage.cabinFloor.visible, false);
+  assert.equal(stage.shaft.visible, true);
+  controller.face(LOOK_PRESETS.up);
+  assert.equal(stage.cabinFloor.visible, true);
+  controller.face(LOOK_PRESETS.down);
+  controller.load(null);
+  assert.equal(stage.cabinFloor.visible, true);
+  assert.equal(stage.shaft.visible, false);
 });
 
 test('a partially turned view reveals a partial clue', () => {

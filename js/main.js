@@ -354,6 +354,7 @@ function startGame(world) {
     if (!contextLost && (dirty || moving)) {
       inspectView();
       world.render(game, game.effectiveState === State.TRAVELING, fault);
+      audio.listen(game.doorOpen, world.view.yaw, world.stage.fixtures[0].light.intensity / 19);
       dirty = false;
     }
     const animating = (game.state === State.OBSERVING || game.state === State.CATALOG)

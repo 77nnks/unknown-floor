@@ -5,6 +5,9 @@ export function createAudio() {
   let humGain;
   let motorGain;
   let motor;
+  let hall;
+  let hallActive = false;
+  const hallView = { openness: 0, yaw: 0, light: 1 };
   let mix = { volume: 0.45, muted: false };
 
   function setMix(settings) {
@@ -18,6 +21,63 @@ export function createAudio() {
     source.frequency.value = frequency;
     source.connect(output);
     return source;
+  }
+
+  function corridorAmbience() {
+    const mixer = context.createGain();
+    mixer.gain.value = 0;
+    const filter = context.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.value = 220;
+    filter.Q.value = 0.52;
+    mixer.connect(filter);
+    const panner = context.createPanner?.();
+    if (panner) {
+      panner.rolloffFactor = 0;
+      if (panner.positionZ) panner.positionZ.value = -1.65;
+      else panner.setPosition?.(0, 0, -1.65);
+      filter.connect(panner);
+      panner.connect(master);
+    } else filter.connect(master);
+
+    const samples = context.createBuffer(1, Math.round(context.sampleRate * 2.2), context.sampleRate);
+    const noise = samples.getChannelData(0);
+    let random = 52731;
+    let low = 0;
+    const taperSamples = context.sampleRate * 0.012;
+    for (let index = 0; index < noise.length; index += 1) {
+      random = (Math.imul(random, 1664525) + 1013904223) >>> 0;
+      low = low * 0.86 + (random / 2147483648 - 1) * 0.14;
+      const taper = Math.min(1, index / taperSamples, (noise.length - 1 - index) / taperSamples);
+      noise[index] = low * 1.48 * taper;
+    }
+    const air = context.createBufferSource();
+    air.buffer = samples;
+    air.loop = true;
+    air.connect(mixer);
+    air.start();
+
+    const vibration = context.createGain();
+    vibration.gain.value = 0;
+    vibration.connect(mixer);
+    oscillator('triangle', 119.6, vibration).start();
+    const last = { openness: -1, yaw: null, light: -1, active: null };
+    return (openness, yaw, light, active) => {
+      if (last.openness === openness && last.yaw === yaw && last.light === light && last.active === active) return;
+      Object.assign(last, { openness, yaw, light, active });
+      const now = context.currentTime;
+      const amount = openness * openness;
+      mixer.gain.setTargetAtTime(active ? 0.008 + 0.103 * amount : 0, now, 0.085);
+      filter.frequency.setTargetAtTime(220 + 2180 * amount, now, 0.075);
+      vibration.gain.setTargetAtTime(0.18 * light, now, 0.11);
+      const x = 1.65 * Math.sin(yaw);
+      if (panner?.positionX) panner.positionX.setTargetAtTime(x, now, 0.072);
+      else panner?.setPosition?.(x, 0, -1.65);
+    };
+  }
+
+  function updateHall() {
+    hall?.(hallView.openness, hallView.yaw, hallView.light, hallActive);
   }
 
   function start() {
@@ -49,6 +109,8 @@ export function createAudio() {
       oscillator('triangle', 118.8, harmonics).start();
       motor = oscillator('triangle', 42, motorGain);
       motor.start();
+      hall = corridorAmbience();
+      updateHall();
     }
     if (context.state === 'suspended') context.resume().catch(() => {});
   }
@@ -82,7 +144,15 @@ export function createAudio() {
   return {
     start,
     setMix,
+    listen(openness, yaw, light) {
+      hallView.openness = openness;
+      hallView.yaw = yaw;
+      hallView.light = Math.min(1, Math.max(0, light));
+      updateHall();
+    },
     atmosphere(active, traveling, direction, cleared) {
+      hallActive = active;
+      updateHall();
       if (!context) return;
       const now = context.currentTime;
       humGain.gain.setTargetAtTime(active ? 0.094 : 0, now, 0.085);

@@ -91,13 +91,16 @@ export function buildObservationPortal(frame) {
   const target = new THREE.WebGLRenderTarget(384, 384, { minFilter: THREE.LinearFilter });
   const glass = new THREE.MeshBasicMaterial({ map: target.texture, transparent: true, depthWrite: false, toneMapped: false });
   const pane = plane(frame, glass, width, height, 0, centerY, glassZ);
+  const spill = place(frame, new THREE.PointLight(0xf0bb81, 0, 1.45, 2), -0.07, -0.14, 0.23);
   pane.visible = false;
+  spill.visible = false;
 
   return {
     pane,
     setCoverage(amount) {
-      pane.visible = amount > 0;
+      pane.visible = spill.visible = amount > 0;
       glass.opacity = amount;
+      spill.intensity = 0.79 * amount * amount;
     },
     render(renderer, camera) {
       frame.worldToLocal(camera.getWorldPosition(eye));

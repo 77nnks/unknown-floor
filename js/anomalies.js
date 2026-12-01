@@ -16,6 +16,7 @@ import { GEAR_SECONDS } from './threshold-gears.js';
 import { MARBLE_SECONDS } from './wall-marble.js';
 import { CROSSING_LIFT_SECONDS } from './crossing-lift.js';
 import { CONDENSATION_SECONDS } from './glass-condensation.js';
+import { BOOTS_SECONDS } from './walking-boots.js';
 
 function ease(time, duration) {
   const t = Math.max(0, Math.min(1, time / duration));
@@ -37,7 +38,7 @@ export function createAnomalyController(stage) {
     water, hanging, shadow, mist, loopPassage, cart, cabinFloor, shaft, rain,
     overlappingSign, vines, passing, papers, trackingLight, twistedHall, surveillance, cabinCeiling, overheadStairs, invertedCabin,
     mirrorFloor, floor, floorGlints, floatingTiles, wallPhone, glassPartition, breathingDoor, umbrella,
-    windowLight, rollingShutter, slidingDrawers, glassLens, thresholdGears, wallMarble, corridorProjection, splitTriangle, peelingWall,
+    windowLight, rollingShutter, slidingDrawers, glassLens, thresholdGears, wallMarble, corridorProjection, splitTriangle, peelingWall, walkingBoots,
   } = stage;
   const clockPosition = clock.position.clone();
   const clockScale = clock.scale.clone();
@@ -96,6 +97,7 @@ export function createAnomalyController(stage) {
   let thresholdOpen = 0;
   let marbleSide = 0;
   let fogCoverage = 0;
+  let bootsStarted = false;
   const closestGlance = Math.ceil((-4.8 - figurePosition.z) / 2.9) + 1;
 
   function showRightOpening(section, visible) {
@@ -883,6 +885,26 @@ export function createAnomalyController(stage) {
       category: 'paranormal', difficulty: 2, lookDirection: 'left',
       reset() { peelingWall.setCurl(0); },
       gaze(view) { peelingWall.setCurl(clueOpacity(view, 'left')); },
+    },
+    {
+      id: 'a72', name: 'ひとりでに歩く作業靴', description: '見下ろすと足元に空の作業靴が現れる。靴は片方ずつ浮き上がり、かかとから廊下の奥へ歩いていく。',
+      category: 'paranormal', difficulty: 2, lookDirection: 'down', duration: BOOTS_SECONDS,
+      reset() {
+        bootsStarted = false;
+        walkingBoots.group.visible = false;
+        walkingBoots.setTime(0);
+      },
+      snapshot() { return bootsStarted; },
+      restore(started) {
+        bootsStarted = started;
+        walkingBoots.group.visible = started;
+      },
+      gaze(view) {
+        bootsStarted ||= clueOpacity(view, 'down') > 0.50;
+        walkingBoots.group.visible = bootsStarted;
+      },
+      shouldAnimate() { return bootsStarted; },
+      update: walkingBoots.setTime,
     },
   ];
 

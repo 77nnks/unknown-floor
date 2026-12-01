@@ -4,6 +4,7 @@ import { GROWTH_SECONDS } from './vines.js';
 import { CROSSING_END } from './passing-figure.js';
 import { PAPER_DRIFT_SECONDS } from './papers.js';
 import { TWIST_SECONDS } from './twisted-hall.js';
+import { PHONE_SECONDS } from './wall-phone.js';
 
 function ease(time, duration) {
   const t = Math.max(0, Math.min(1, time / duration));
@@ -22,7 +23,7 @@ export function createAnomalyController(stage) {
     exitSign, abnormalExitSign, exitFacade, distantLift, fixtures, figure, extraPlants, height,
     clues, glassFigure, serviceHatch, ventEye, water, hanging, shadow, mist, loopPassage, cart, cabinFloor, shaft, rain,
     overlappingSign, vines, passing, papers, trackingLight, twistedHall, surveillance, cabinCeiling, overheadStairs,
-    mirrorFloor, floor, floatingTiles,
+    mirrorFloor, floor, floatingTiles, wallPhone,
   } = stage;
   const clockPosition = clock.position.clone();
   const clockScale = clock.scale.clone();
@@ -560,6 +561,16 @@ export function createAnomalyController(stage) {
       },
       gaze: floatingTiles.aim,
     },
+    {
+      id: 'a48', name: 'ひとりでに鳴る内線電話', description: '左の壁に内線電話が現れる。呼び出しランプが点滅し、受話器が誰も触れないまま浮き上がる。',
+      category: 'paranormal', difficulty: 2, duration: PHONE_SECONDS,
+      apply() { wallPhone.group.visible = true; },
+      reset() {
+        wallPhone.group.visible = false;
+        wallPhone.setTime(0);
+      },
+      update: wallPhone.setTime,
+    },
   ];
 
   let active = null;
@@ -595,13 +606,13 @@ export function createAnomalyController(stage) {
       clue.material.opacity = clueOpacity(view, direction);
       clue.visible = clue.material.opacity > 0;
     },
-    advance(delta, hearStep) {
+    advance(delta, playCue) {
       if (!animating()) return false;
       const next = Math.min(time + delta, active.duration ?? Infinity);
       if (next <= time) return false;
       const previous = time;
       time = next;
-      return active.update(time, previous, hearStep) !== false;
+      return active.update(time, previous, playCue) !== false;
     },
   };
 }

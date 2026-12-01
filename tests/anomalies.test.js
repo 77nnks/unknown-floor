@@ -100,13 +100,18 @@ function fixture() {
       view: LOOK_PRESETS.front,
       aim(view) { stage.floatingTiles.view = view; },
     },
+    wallPhone: {
+      group: new Group(),
+      time: 0,
+      setTime(time) { stage.wallPhone.time = time; },
+    },
     passing: {
       time: 0,
       apply() { stage.passing.time = 0; },
       reset() { stage.passing.time = 0; },
-      setTime(time, previous, hearStep) {
+      setTime(time, previous, playCue) {
         stage.passing.time = time;
-        if (previous < 0.62 && time >= 0.62) hearStep?.(1.48);
+        if (previous < 0.62 && time >= 0.62) playCue?.('footstep', 1.48);
       },
     },
     hanging: { drop: 0.64, tilt: -0.36, wires: new Group() },
@@ -145,6 +150,7 @@ function fixture() {
   stage.surveillance.group.visible = false;
   stage.mirrorFloor.mesh.visible = false;
   stage.floatingTiles.group.visible = false;
+  stage.wallPhone.group.visible = false;
   stage.cart.frame.position.set(1.04, 0, -11.55);
   stage.hanging.wires.visible = false;
   return stage;
@@ -160,7 +166,7 @@ function snapshot(stage) {
     stage.cart.frame, ...stage.cart.wheels, stage.cabinFloor, stage.shaft, stage.cabinCeiling, stage.overheadStairs,
     stage.rain.group, stage.overlappingSign,
     stage.vines.group, stage.papers.group, stage.trackingLight.group, stage.twistedHall.group, stage.surveillance.group,
-    stage.mirrorFloor.mesh, stage.floor, stage.floatingTiles.group,
+    stage.mirrorFloor.mesh, stage.floor, stage.floatingTiles.group, stage.wallPhone.group,
     ...stage.fixtures.map(fixture => fixture.mount),
   ];
   return {
@@ -175,6 +181,7 @@ function snapshot(stage) {
     surveillanceView: stage.surveillance.view,
     mirrorCoverage: stage.mirrorFloor.coverage,
     tileView: stage.floatingTiles.view,
+    phoneTime: stage.wallPhone.time,
     passingTime: stage.passing.time,
     glassFigure: stage.glassFigure.pose,
     serviceHatch: stage.serviceHatch.progress,
@@ -188,11 +195,11 @@ function snapshot(stage) {
   };
 }
 
-test('each of the forty-seven anomalies changes the stage and restores its baseline', () => {
+test('each of the forty-eight anomalies changes the stage and restores its baseline', () => {
   const stage = fixture();
   const controller = createAnomalyController(stage);
   const normal = snapshot(stage);
-  assert.equal(new Set(controller.anomalies.map(({ id }) => id)).size, 47);
+  assert.equal(new Set(controller.anomalies.map(({ id }) => id)).size, 48);
   for (const anomaly of controller.anomalies) {
     controller.load(anomaly);
     controller.face(LOOK_PRESETS[anomaly.lookDirection ?? (anomaly.gaze ? 'left' : 'front')]);
@@ -368,17 +375,17 @@ test('a passing step is delivered only during the frame that crosses its cue tim
   const controller = createAnomalyController(stage);
   const passing = controller.anomalies.find(({ id }) => id === 'a38');
   const cues = [];
-  const hearStep = x => cues.push(x);
+  const playCue = (effect, x) => cues.push([effect, x]);
   controller.load(passing);
-  controller.advance(0.5, hearStep);
+  controller.advance(0.5, playCue);
   assert.deepEqual(cues, []);
-  controller.advance(0.2, hearStep);
-  controller.advance(0.2, hearStep);
-  assert.deepEqual(cues, [1.48]);
+  controller.advance(0.2, playCue);
+  controller.advance(0.2, playCue);
+  assert.deepEqual(cues, [['footstep', 1.48]]);
   controller.load(passing);
   controller.advance(1);
-  controller.advance(1, hearStep);
-  assert.deepEqual(cues, [1.48]);
+  controller.advance(1, playCue);
+  assert.deepEqual(cues, [['footstep', 1.48]]);
 });
 
 test('the service hatch only opens after an uninterrupted look, completes when the player turns away, and resets', () => {

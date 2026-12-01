@@ -98,6 +98,11 @@ export function createAudio() {
       tone(101, 57, 0.17, 0.104, 'triangle', 0, pan);
       tone(337, 137, 0.081, 0.037, 'triangle', 0, pan);
     },
+    phoneRing(pan) {
+      if (mix.muted || mix.volume === 0) return;
+      tone(452, 441, 0.22, 0.070, 'triangle', 0, pan);
+      tone(690, 660, 0.18, 0.032, 'sine', 0.013, pan);
+    },
     fault() {
       tone(111, 62, 0.72, 0.14, 'triangle');
       tone(54, 48, 0.62, 0.054, 'sine');

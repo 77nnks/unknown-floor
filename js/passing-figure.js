@@ -50,7 +50,7 @@ export function buildPassingFigure(hall, { figure, arms, legs }) {
       steps.forEach(({ mark }) => { mark.visible = false; });
       for (const limb of [...arms, ...legs]) limb.rotation.x = 0;
     },
-    setTime(time, previous, hearStep) {
+    setTime(time, previous, playCue) {
       figure.visible = time >= CROSSING_START && time < CROSSING_END;
       if (figure.visible) {
         const phase = (time - steps[0].at) / STEP_SECONDS * Math.PI;
@@ -64,9 +64,9 @@ export function buildPassingFigure(hall, { figure, arms, legs }) {
         }
       }
       for (const { at, mark } of steps) mark.visible = time >= at;
-      if (hearStep) {
+      if (playCue) {
         const step = steps.findLast(({ at }) => at > previous && at <= time);
-        if (step && time - step.at < STEP_SECONDS * 0.75) hearStep(step.x);
+        if (step && time - step.at < STEP_SECONDS * 0.75) playCue('footstep', step.x);
       }
     },
   };

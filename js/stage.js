@@ -14,6 +14,7 @@ import { buildTwistedHall } from './twisted-hall.js';
 import { buildSurveillance } from './surveillance.js';
 import { buildMirrorFloor } from './mirror-floor.js';
 import { buildFloatingTiles } from './floating-tiles.js';
+import { buildWallPhone } from './wall-phone.js';
 import {
   brushedMetal, canvasTexture, clockTexture, fixtureReflection, floorTexture, officePoster, plaster, radialTexture,
   seededRandom, signTexture, terrazzo, wallShadow,
@@ -436,6 +437,7 @@ export function buildHall(parent) {
     surveillance: buildSurveillance(hall, walker.figure),
     mirrorFloor: buildMirrorFloor(hall, HALL_WIDTH, HALL_DEPTH, { exitDoor, exitGlow, exitLight }),
     floor, floatingTiles: buildFloatingTiles(hall, HALL_WIDTH, HALL_DEPTH, floor.material),
+    wallPhone: buildWallPhone(hall),
     height: HALL_HEIGHT,
   };
 }

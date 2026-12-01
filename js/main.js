@@ -62,6 +62,7 @@ function startGame(world) {
   }
 
   function viewChanged() {
+    if (game.state === State.CATALOG && !anomalies.animating) previousTime = performance.now();
     inspectView();
     invalidate();
   }
@@ -79,6 +80,7 @@ function startGame(world) {
   const catalog = createCatalog(element('catalog'), anomalies.anomalies, {
     onPreview(encounter) {
       anomalies.load(encounter);
+      inspectView();
       previousTime = performance.now();
       invalidate();
     },

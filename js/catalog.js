@@ -103,7 +103,7 @@ export function createCatalog(section, anomalies, { onPreview, onLook, onZoom })
   normal.addEventListener('click', () => preview(true));
   anomalous.addEventListener('click', () => preview(false));
   replay.addEventListener('click', () => {
-    if (selected?.gaze) onLook('front');
+    if (selected?.gaze) onLook(selected.lookDirection ?? 'front');
     preview(false);
   });
   for (const button of section.querySelectorAll('[data-look]')) {

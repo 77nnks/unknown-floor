@@ -1,6 +1,6 @@
 import * as THREE from '../vendor/three/three.module.js';
 import { box, place, plane, standard } from './geometry.js';
-import { canvasTexture, radialTexture, signTexture } from './textures.js';
+import { canvasTexture, floorTexture, radialTexture, signTexture } from './textures.js';
 
 function silhouetteTexture(draw) {
   return canvasTexture(256, 256, ctx => {
@@ -126,6 +126,40 @@ function clue(parent, texture, width, height, x, y, z) {
   return image;
 }
 
+function buildServiceHatch(service, shell) {
+  const hinge = place(service, new THREE.Group(), 0.318, -0.041, 0.064);
+  box(hinge, shell, 0.636, 0.596, 0.019, -0.318, 0, 0);
+  const compartment = place(service, new THREE.Group(), 0, -0.041, 0.067);
+  const back = standard(0x181a17, { roughness: 0.76 });
+  const housing = standard(0x646456, { metalness: 0.43, roughness: 0.39 });
+  const cable = standard(0x8a5843, { roughness: 0.84 });
+  box(compartment, back, 0.631, 0.591, 0.023, 0, 0, 0.004);
+  box(compartment, housing, 0.537, 0.249, 0.043, 0.003, 0.082, 0.027);
+  box(compartment, back, 0.487, 0.187, 0.026, 0.003, 0.088, 0.047);
+  const display = floorTexture();
+  display.redraw(0, 'down', true);
+  plane(compartment, new THREE.MeshBasicMaterial({ map: display.texture, toneMapped: false }),
+    0.459, 0.163, 0.003, 0.088, 0.061);
+  for (const x of [-0.214, 0.205]) {
+    box(compartment, housing, 0.094, 0.093, 0.034, x, -0.202, 0.027);
+    const wire = new THREE.QuadraticBezierCurve3(new THREE.Vector3(x * 0.55, -0.045, 0.039),
+      new THREE.Vector3(x * 1.52, -0.082, 0.069), new THREE.Vector3(x, -0.175, 0.047));
+    place(compartment, new THREE.Mesh(new THREE.TubeGeometry(wire, 10, 0.009, 6), cable), 0, 0, 0);
+  }
+  const warningGlow = new THREE.MeshBasicMaterial({
+    map: radialTexture([[0, '#d8714c38'], [0.52, '#d8714c1f'], [1, '#d8714c00']]),
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+  });
+  plane(compartment, warningGlow, 0.54, 0.54, 0, -0.016, 0.063);
+  compartment.visible = false;
+  return {
+    setOpen(progress) {
+      hinge.rotation.y = progress * 1.52;
+      compartment.visible = progress > 0.04;
+    },
+  };
+}
+
 export function buildCabinDetails(scene) {
   const shell = standard(0x38433d, { metalness: 0.31, roughness: 0.46 });
   const glass = standard(0x162925, { metalness: 0.38, roughness: 0.19 });
@@ -135,7 +169,7 @@ export function buildCabinDetails(scene) {
   service.rotation.y = Math.PI / 2;
   box(service, shell, 0.79, 0.76, 0.049, 0, 0, 0.021);
   box(service, trim, 0.67, 0.63, 0.022, 0, -0.041, 0.051);
-  box(service, shell, 0.636, 0.596, 0.019, 0, -0.041, 0.064);
+  const serviceHatch = buildServiceHatch(service, shell);
   const panelLabel = new THREE.MeshBasicMaterial({
     map: signTexture('点 検 口', 'SERVICE', '#b3bcaa', '#343e36'),
   });
@@ -165,7 +199,7 @@ export function buildCabinDetails(scene) {
 
   const down = clue(scene, printsTexture(), 1.22, 1.32, -0.91, 0.005, 0.98);
   down.rotation.x = -Math.PI / 2;
-  return { clues: { left, up, down }, glassFigure };
+  return { clues: { left, up, down }, glassFigure, serviceHatch };
 }
 
 export function buildShaft(scene) {

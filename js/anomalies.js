@@ -11,7 +11,7 @@ export function createAnomalyController(stage) {
   const {
     hall, clock, hands, extinguisher, plant, missingDoor, movingDoor, ajarDoor, serviceRoom, roof, roofCover, poster,
     exitSign, abnormalExitSign, exitFacade, distantLift, fixtures, figure, extraPlants, height,
-    clues, glassFigure, water, hanging, shadow, mist, loopPassage, cart, cabinFloor, shaft, rain,
+    clues, glassFigure, serviceHatch, water, hanging, shadow, mist, loopPassage, cart, cabinFloor, shaft, rain,
     overlappingSign, vines, passing,
   } = stage;
   const clockPosition = clock.position.clone();
@@ -56,8 +56,12 @@ export function createAnomalyController(stage) {
   const cartTravel = { x: -1.91, z: 6.96 };
   const cartDistance = Math.hypot(cartTravel.x, cartTravel.z);
   const cartSeconds = 5.4;
+  const serviceHold = 0.74;
+  const serviceOpen = 0.83;
   let lookedAway = false;
   let glanceCount = 0;
+  let watchingHatch = false;
+  let hatchTime = 0;
 
   function dimFixture(index, amount) {
     const { tube, light, reflection } = fixtures[index];
@@ -442,14 +446,40 @@ export function createAnomalyController(stage) {
         roof.visible = false;
       },
     },
+    {
+      id: 'a40', name: '点検口の0階表示', description: '左の点検口をしばらく見ていると蓋が開き、存在しない0階の表示が現れる。',
+      category: 'paranormal', difficulty: 3, hardOnly: true, lookDirection: 'left',
+      reset() {
+        watchingHatch = false;
+        hatchTime = 0;
+        serviceHatch.setOpen(0);
+      },
+      gaze(view) {
+        watchingHatch = clueOpacity(view, 'left') >= (watchingHatch ? 0.29 : 0.65);
+        if (!watchingHatch && hatchTime < serviceHold) hatchTime = 0;
+      },
+      shouldAnimate() {
+        return hatchTime < serviceHold + serviceOpen && (watchingHatch || hatchTime >= serviceHold);
+      },
+      update(time, previous) {
+        hatchTime = Math.min(serviceHold + serviceOpen, hatchTime + time - previous);
+        if (hatchTime <= serviceHold) return false;
+        serviceHatch.setOpen(ease(hatchTime - serviceHold, serviceOpen));
+        return true;
+      },
+    },
   ];
 
   let active = null;
   let time = 0;
+  function animating() {
+    return Boolean(active?.update && time < (active.duration ?? Infinity) && (active.shouldAnimate?.() ?? true));
+  }
+
   return {
     anomalies,
     get animating() {
-      return Boolean(active?.update && time < (active.duration ?? Infinity));
+      return animating();
     },
     load(encounter) {
       if (active?.lookDirection && !active.gaze) {
@@ -474,13 +504,12 @@ export function createAnomalyController(stage) {
       clue.visible = clue.material.opacity > 0;
     },
     advance(delta, hearStep) {
-      if (!active?.update) return false;
+      if (!animating()) return false;
       const next = Math.min(time + delta, active.duration ?? Infinity);
       if (next <= time) return false;
       const previous = time;
       time = next;
-      active.update(time, previous, hearStep);
-      return true;
+      return active.update(time, previous, hearStep) !== false;
     },
   };
 }

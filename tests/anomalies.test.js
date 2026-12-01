@@ -33,6 +33,10 @@ function fixture() {
       pose: [0, 0, 0],
       setPose(...pose) { this.pose = pose; },
     },
+    serviceHatch: {
+      progress: 0,
+      setOpen(progress) { this.progress = progress; },
+    },
     water: {
       group: new Group(),
       time: 0,
@@ -116,6 +120,7 @@ function snapshot(stage) {
     vineTime: stage.vines.time,
     passingTime: stage.passing.time,
     glassFigure: stage.glassFigure.pose,
+    serviceHatch: stage.serviceHatch.progress,
     clues: Object.values(stage.clues).map(clue => [clue.visible, clue.material.opacity]),
     lamps: stage.fixtures.map(({ tube, light, reflection }) => [
       tube.color.getHex(), tube.emissive.getHex(), tube.emissiveIntensity,
@@ -125,11 +130,11 @@ function snapshot(stage) {
   };
 }
 
-test('each of the thirty-nine anomalies changes the stage and restores its baseline', () => {
+test('each of the forty anomalies changes the stage and restores its baseline', () => {
   const stage = fixture();
   const controller = createAnomalyController(stage);
   const normal = snapshot(stage);
-  assert.equal(new Set(controller.anomalies.map(({ id }) => id)).size, 39);
+  assert.equal(new Set(controller.anomalies.map(({ id }) => id)).size, 40);
   for (const anomaly of controller.anomalies) {
     controller.load(anomaly);
     controller.face(LOOK_PRESETS[anomaly.lookDirection ?? (anomaly.gaze ? 'left' : 'front')]);
@@ -297,6 +302,33 @@ test('a passing step is delivered only during the frame that crosses its cue tim
   controller.advance(1);
   controller.advance(1, hearStep);
   assert.deepEqual(cues, [1.48]);
+});
+
+test('the service hatch only opens after an uninterrupted look, completes when the player turns away, and resets', () => {
+  const stage = fixture();
+  const controller = createAnomalyController(stage);
+  const hatch = controller.anomalies.find(({ id }) => id === 'a40');
+  controller.load(hatch);
+  controller.face(LOOK_PRESETS.front);
+  assert.equal(controller.animating, false);
+  assert.equal(controller.advance(5), false);
+
+  controller.face(LOOK_PRESETS.left);
+  assert.equal(controller.animating, true);
+  assert.equal(controller.advance(0.60), false);
+  controller.face(LOOK_PRESETS.front);
+  controller.face(LOOK_PRESETS.left);
+  assert.equal(controller.advance(0.60), false);
+  assert.equal(stage.serviceHatch.progress, 0);
+  assert.equal(controller.advance(0.17), true);
+  assert.ok(stage.serviceHatch.progress > 0 && stage.serviceHatch.progress < 1);
+  controller.face(LOOK_PRESETS.front);
+  assert.equal(controller.advance(1), true);
+  assert.equal(stage.serviceHatch.progress, 1);
+  assert.equal(controller.animating, false);
+  assert.equal(controller.advance(1), false);
+  controller.load(null);
+  assert.equal(stage.serviceHatch.progress, 0);
 });
 
 test('replacing a dynamic anomaly resets its progress before the new one starts', () => {

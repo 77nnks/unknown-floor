@@ -73,6 +73,11 @@ function fixture() {
       view: LOOK_PRESETS.front,
       aim(view) { stage.trackingLight.view = view; },
     },
+    twistedHall: {
+      group: new Group(),
+      time: 0,
+      setTime(time) { stage.twistedHall.time = time; },
+    },
     passing: {
       time: 0,
       apply() { stage.passing.time = 0; },
@@ -113,6 +118,7 @@ function fixture() {
   stage.vines.group.visible = false;
   stage.papers.group.visible = false;
   stage.trackingLight.group.visible = false;
+  stage.twistedHall.group.visible = false;
   stage.cart.frame.position.set(1.04, 0, -11.55);
   stage.hanging.wires.visible = false;
   return stage;
@@ -126,7 +132,7 @@ function snapshot(stage) {
     stage.exitFacade, stage.distantLift,
     stage.water.group, stage.shadow, stage.mist, stage.loopPassage, stage.hanging.wires,
     stage.cart.frame, ...stage.cart.wheels, stage.cabinFloor, stage.shaft, stage.rain.group, stage.overlappingSign,
-    stage.vines.group, stage.papers.group, stage.trackingLight.group,
+    stage.vines.group, stage.papers.group, stage.trackingLight.group, stage.twistedHall.group,
     ...stage.fixtures.map(fixture => fixture.mount),
   ];
   return {
@@ -137,6 +143,7 @@ function snapshot(stage) {
     vineTime: stage.vines.time,
     paperTime: stage.papers.time,
     trackingView: stage.trackingLight.view,
+    twistTime: stage.twistedHall.time,
     passingTime: stage.passing.time,
     glassFigure: stage.glassFigure.pose,
     serviceHatch: stage.serviceHatch.progress,
@@ -150,11 +157,11 @@ function snapshot(stage) {
   };
 }
 
-test('each of the forty-two anomalies changes the stage and restores its baseline', () => {
+test('each of the forty-three anomalies changes the stage and restores its baseline', () => {
   const stage = fixture();
   const controller = createAnomalyController(stage);
   const normal = snapshot(stage);
-  assert.equal(new Set(controller.anomalies.map(({ id }) => id)).size, 42);
+  assert.equal(new Set(controller.anomalies.map(({ id }) => id)).size, 43);
   for (const anomaly of controller.anomalies) {
     controller.load(anomaly);
     controller.face(LOOK_PRESETS[anomaly.lookDirection ?? (anomaly.gaze ? 'left' : 'front')]);

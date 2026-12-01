@@ -10,6 +10,7 @@ import { buildWaterSurface } from './water.js';
 import { buildRoof } from './roof.js';
 import { buildPaperDrift } from './papers.js';
 import { buildTrackingLight } from './tracking-light.js';
+import { buildTwistedHall } from './twisted-hall.js';
 import {
   brushedMetal, canvasTexture, clockTexture, fixtureReflection, floorTexture, officePoster, plaster, radialTexture,
   seededRandom, signTexture, terrazzo, wallShadow,
@@ -345,7 +346,8 @@ function makeDistantLift(hall, trim, dark, metal, handle) {
 }
 
 export function buildHall(parent) {
-  const hall = place(parent, new THREE.Group(), 0, 0, 0);
+  const floorScene = place(parent, new THREE.Group(), 0, 0, 0);
+  const hall = place(floorScene, new THREE.Group(), 0, 0, 0);
   const trim = standard(0x3c4a40, { metalness: 0.29, roughness: 0.58 });
   const dark = standard(0x202923);
   const handle = standard(0xa5a990, { metalness: 0.44, roughness: 0.40 });
@@ -414,12 +416,13 @@ export function buildHall(parent) {
   hanging.wires = makeHangingWires(hall, fixtures[0].mount, hanging.drop, hanging.tilt);
   const walker = makeFigure(hall);
   return {
-    hall, clock, hands, extinguisher, plant, missingDoor, movingDoor, ajarDoor, serviceRoom, roof, roofCover, poster,
+    floorScene, hall, clock, hands, extinguisher, plant, missingDoor, movingDoor, ajarDoor, serviceRoom, roof, roofCover, poster,
     exitSign, abnormalExitSign, exitFacade, exitDoor, distantLift, exitGlow, exitLight, loopPassage, fixtures,
     figure: walker.figure, passing: buildPassingFigure(hall, walker), extraPlants,
     water, hanging, shadow: makeWanderingShadow(hall), mist: makeMist(hall),
     cart: buildCleaningCart(hall), rain: buildUpwardRain(hall), vines: buildVines(hall, plant), papers: buildPaperDrift(hall),
     trackingLight: buildTrackingLight(hall),
+    twistedHall: buildTwistedHall(floorScene, HALL_WIDTH, HALL_HEIGHT, HALL_DEPTH, trim, door),
     height: HALL_HEIGHT,
   };
 }

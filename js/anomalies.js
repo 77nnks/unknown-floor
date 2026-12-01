@@ -3,6 +3,7 @@ import { WHEEL_RADIUS } from './cart.js';
 import { GROWTH_SECONDS } from './vines.js';
 import { CROSSING_END } from './passing-figure.js';
 import { PAPER_DRIFT_SECONDS } from './papers.js';
+import { TWIST_SECONDS } from './twisted-hall.js';
 
 function ease(time, duration) {
   const t = Math.max(0, Math.min(1, time / duration));
@@ -13,7 +14,7 @@ export function createAnomalyController(stage) {
     hall, clock, hands, extinguisher, plant, missingDoor, movingDoor, ajarDoor, serviceRoom, roof, roofCover, poster,
     exitSign, abnormalExitSign, exitFacade, distantLift, fixtures, figure, extraPlants, height,
     clues, glassFigure, serviceHatch, ventEye, water, hanging, shadow, mist, loopPassage, cart, cabinFloor, shaft, rain,
-    overlappingSign, vines, passing, papers, trackingLight,
+    overlappingSign, vines, passing, papers, trackingLight, twistedHall,
   } = stage;
   const clockPosition = clock.position.clone();
   const clockScale = clock.scale.clone();
@@ -500,6 +501,20 @@ export function createAnomalyController(stage) {
         resetFixtures();
       },
       gaze: trackingLight.aim,
+    },
+    {
+      id: 'a43', name: 'ねじれていく廊下', description: '廊下の床も壁も照明も、奥へ行くほど一緒にねじれていく。',
+      category: 'spatial', difficulty: 1, duration: TWIST_SECONDS,
+      apply() {
+        hall.visible = false;
+        twistedHall.group.visible = true;
+      },
+      reset() {
+        hall.visible = true;
+        twistedHall.group.visible = false;
+        twistedHall.setTime(0);
+      },
+      update: twistedHall.setTime,
     },
   ];
 

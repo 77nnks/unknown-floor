@@ -125,8 +125,8 @@ export function createScene(canvas) {
       camera.position.x = -view.yaw * LEAN_RANGE / YAW_LIMIT;
       camera.position.y = EYE_HEIGHT + movement * (direction * 0.012 + Math.sin(time * 39) * 0.004);
       camera.rotation.set(LEVEL_PITCH + view.pitch, view.yaw, movement * Math.sin(time * 24) * 0.0015);
-      stage.hall.visible = doorOpen > 0;
-      const seeExit = exitOpen && stage.hall.visible;
+      stage.floorScene.visible = doorOpen > 0;
+      const seeExit = exitOpen && stage.floorScene.visible;
       scene.fog.color.setHex(seeExit ? 0x847964 : 0x15231e);
       scene.fog.density = seeExit ? 0.039 : 0.049;
       elevator.setDoor(doorOpen);

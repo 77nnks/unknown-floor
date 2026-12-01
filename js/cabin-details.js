@@ -97,25 +97,42 @@ function buildGlassFigure(observation) {
   };
 }
 
-function eyeTexture() {
-  return silhouetteTexture(ctx => {
-    ctx.fillStyle = '#c7b3a3';
-    ctx.beginPath();
-    ctx.moveTo(15, 50);
-    ctx.quadraticCurveTo(50, 12, 85, 50);
-    ctx.quadraticCurveTo(50, 84, 15, 50);
-    ctx.fill();
-    ctx.fillStyle = '#a15b3d';
-    ctx.beginPath();
-    ctx.ellipse(50, 49, 13, 16, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = '#180f0d';
-    ctx.beginPath();
-    ctx.ellipse(50, 49, 7, 13, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = '#f5e4cc';
-    ctx.fillRect(47, 43, 3, 3);
-  });
+function buildVentEye(vent) {
+  const eye = place(vent, new THREE.Group(), 0, 0, 0.060);
+  const shape = new THREE.SphereGeometry(1, 24, 14);
+  const sclera = standard(0xa19986, { roughness: 0.45, transparent: true });
+  const lid = standard(0x624334, { roughness: 0.74, transparent: true });
+  const iris = standard(0x9f5134, { roughness: 0.41, transparent: true });
+  const rim = standard(0x51322b, { roughness: 0.64, transparent: true });
+  const pupil = new THREE.MeshBasicMaterial({ color: 0x1c1411, transparent: true });
+  const glint = new THREE.MeshBasicMaterial({ color: 0xe8cdb3, transparent: true, toneMapped: false });
+  function oval(parent, material, x, y, z, width, height, depth) {
+    const mesh = place(parent, new THREE.Mesh(shape, material), x, y, z);
+    mesh.scale.set(width, height, depth);
+  }
+  oval(eye, sclera, 0, 0, 0.005, 0.24, 0.075, 0.031);
+  for (const side of [-1, 1]) {
+    const curve = new THREE.QuadraticBezierCurve3(new THREE.Vector3(-0.241, 0, 0.011),
+      new THREE.Vector3(0, side * 0.145, 0.043), new THREE.Vector3(0.241, 0, 0.011));
+    place(eye, new THREE.Mesh(new THREE.TubeGeometry(curve, 24, 0.007, 5), lid), 0, 0, 0);
+  }
+  const inner = place(eye, new THREE.Group(), 0, 0.003, 0.036);
+  oval(inner, rim, 0, 0, 0, 0.074, 0.061, 0.008);
+  oval(inner, iris, 0, 0, 0.004, 0.065, 0.054, 0.008);
+  oval(inner, pupil, 0, 0, 0.010, 0.031, 0.043, 0.006);
+  oval(inner, glint, -0.019, -0.014, 0.015, 0.010, 0.007, 0.004);
+  eye.visible = false;
+
+  return {
+    setPose(opacity, yaw, pitch) {
+      eye.visible = opacity > 0;
+      sclera.opacity = lid.opacity = iris.opacity = rim.opacity = pupil.opacity = opacity;
+      glint.opacity = opacity * 0.74;
+      inner.position.x = -yaw * 0.19;
+      inner.position.y = 0.019 + (pitch - 0.31) * 0.13;
+      inner.rotation.y = -yaw * 0.42;
+    },
+  };
 }
 
 function clue(parent, texture, width, height, x, y, z) {
@@ -192,14 +209,14 @@ export function buildCabinDetails(scene) {
   vent.rotation.x = Math.PI / 2;
   box(vent, shell, 0.99, 0.48, 0.067, 0, 0, 0.014);
   box(vent, inset, 0.89, 0.38, 0.016, 0, 0, 0.051);
-  const up = clue(vent, eyeTexture(), 0.79, 0.45, 0, 0, 0.062);
+  const ventEye = buildVentEye(vent);
   for (const position of [-0.155, -0.095, 0.095, 0.155]) {
     box(vent, trim, 0.888, 0.011, 0.014, 0, position, 0.073);
   }
 
   const down = clue(scene, printsTexture(), 1.22, 1.32, -0.91, 0.005, 0.98);
   down.rotation.x = -Math.PI / 2;
-  return { clues: { left, up, down }, glassFigure, serviceHatch };
+  return { clues: { left, down }, glassFigure, serviceHatch, ventEye };
 }
 
 export function buildShaft(scene) {

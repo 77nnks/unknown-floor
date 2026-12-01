@@ -24,7 +24,7 @@ function fixture() {
     distantLift: new Group(),
     figure: new Group(),
     extraPlants: new Group(),
-    clues: Object.fromEntries(['left', 'up', 'down'].map(direction => {
+    clues: Object.fromEntries(['left', 'down'].map(direction => {
       const clue = new Mesh(undefined, new MeshBasicMaterial({ opacity: 0 }));
       clue.visible = false;
       return [direction, clue];
@@ -36,6 +36,10 @@ function fixture() {
     serviceHatch: {
       progress: 0,
       setOpen(progress) { this.progress = progress; },
+    },
+    ventEye: {
+      pose: [0, 0, 0],
+      setPose(...pose) { this.pose = pose; },
     },
     water: {
       group: new Group(),
@@ -121,6 +125,7 @@ function snapshot(stage) {
     passingTime: stage.passing.time,
     glassFigure: stage.glassFigure.pose,
     serviceHatch: stage.serviceHatch.progress,
+    ventEye: stage.ventEye.pose,
     clues: Object.values(stage.clues).map(clue => [clue.visible, clue.material.opacity]),
     lamps: stage.fixtures.map(({ tube, light, reflection }) => [
       tube.color.getHex(), tube.emissive.getHex(), tube.emissiveIntensity,
@@ -213,7 +218,7 @@ test('directional clues only appear in their own direction and clear when the pl
   const stage = fixture();
   const controller = createAnomalyController(stage);
   const lookout = controller.anomalies.filter(anomaly => anomaly.lookDirection && !anomaly.gaze);
-  assert.equal(lookout.length, 3);
+  assert.equal(lookout.length, 2);
   for (const anomaly of lookout) {
     controller.load(anomaly);
     const clue = stage.clues[anomaly.lookDirection];

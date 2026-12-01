@@ -11,7 +11,7 @@ export function createAnomalyController(stage) {
   const {
     hall, clock, hands, extinguisher, plant, missingDoor, movingDoor, ajarDoor, serviceRoom, roof, roofCover, poster,
     exitSign, abnormalExitSign, exitFacade, distantLift, fixtures, figure, extraPlants, height,
-    clues, glassFigure, serviceHatch, water, hanging, shadow, mist, loopPassage, cart, cabinFloor, shaft, rain,
+    clues, glassFigure, serviceHatch, ventEye, water, hanging, shadow, mist, loopPassage, cart, cabinFloor, shaft, rain,
     overlappingSign, vines, passing,
   } = stage;
   const clockPosition = clock.position.clone();
@@ -276,8 +276,10 @@ export function createAnomalyController(stage) {
       gaze(view) { glassFigure.setPose(clueOpacity(view, 'right'), view.yaw, view.pitch); },
     },
     {
-      id: 'a25', name: '通気口の目', description: '上を向くと、天井の通気口の隙間から目がこちらを見ている。',
+      id: 'a25', name: '通気口の目', description: '天井の通気口に立体の目が現れ、見上げたまま左右に視点を動かすと瞳が追ってくる。',
       category: 'paranormal', difficulty: 3, hardOnly: true, lookDirection: 'up',
+      reset() { ventEye.setPose(0, 0, 0); },
+      gaze(view) { ventEye.setPose(clueOpacity(view, 'up'), view.yaw, view.pitch); },
     },
     {
       id: 'a26', name: '床に残る足跡', description: '足元を見下ろすと、エレベーターの中に白い靴跡が現れる。',

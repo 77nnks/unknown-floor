@@ -26,6 +26,7 @@ import { buildFloorGlints } from './floor-glints.js';
 import { buildRollingShutter } from './rolling-shutter.js';
 import { buildSlidingDrawers } from './sliding-drawers.js';
 import { buildCorridorMist } from './corridor-mist.js';
+import { leafBlade } from './leaf-blade.js';
 import {
   brushedMetal, canvasTexture, clockTexture, fixtureReflection, floorTexture, officePoster, plaster, radialTexture,
   seededRandom, signTexture, terrazzo, wallShadow,
@@ -230,7 +231,6 @@ function makePlant(materials) {
   place(plant, new THREE.Mesh(new THREE.CylinderGeometry(0.222, 0.216, 0.049, 10), pot), 0, 0.319, 0);
   place(plant, new THREE.Mesh(new THREE.CylinderGeometry(0.203, 0.203, 0.008, 10), soil), 0, 0.344, 0);
 
-  const leafGeometry = new THREE.IcosahedronGeometry(1, 1);
   const branchGeometry = new THREE.CylinderGeometry(0.009, 0.016, 1, 6);
   const up = new THREE.Vector3(0, 1, 0);
   const root = new THREE.Vector3(0, 0.344, 0);
@@ -243,7 +243,7 @@ function makePlant(materials) {
     const branch = place(plant, new THREE.Mesh(branchGeometry, stem), tip.x / 2, (tip.y + root.y) / 2, tip.z / 2);
     branch.scale.y = rise.length();
     branch.quaternion.setFromUnitVectors(up, rise.normalize());
-    const blade = place(plant, new THREE.Mesh(leafGeometry, index % 3 ? leaf : newLeaf), tip.x, tip.y, tip.z);
+    const blade = place(plant, new THREE.Mesh(leafBlade, index % 3 ? leaf : newLeaf), tip.x, tip.y, tip.z);
     blade.scale.set(0.085 + random() * 0.043, 0.026, 0.188 + random() * 0.045);
     blade.rotation.set(0.27 + random() * 0.66, -angle + HALF_PI, -0.22 + random() * 0.43);
   }
@@ -426,8 +426,10 @@ export function buildHall(parent) {
   const { clock, hands, clockPieces } = makeClock(hall, trim);
   const extinguisher = makeExtinguisher(hall, dark, handle);
   const plantModel = makePlant({
-    pot: standard(0x817762), soil: standard(0x363326), leaf: standard(0x38573b),
-    newLeaf: standard(0x527450), stem: standard(0x494f31),
+    pot: standard(0x817762), soil: standard(0x363326),
+    leaf: standard(0x38573b, { side: THREE.DoubleSide, vertexColors: true, roughness: 0.57 }),
+    newLeaf: standard(0x527450, { side: THREE.DoubleSide, vertexColors: true, roughness: 0.53 }),
+    stem: standard(0x494f31),
   });
   const contact = new THREE.MeshBasicMaterial({
     map: radialTexture([[0, '#07100ab8'], [0.43, '#07100a72'], [1, '#07100a00']]),

@@ -1,14 +1,15 @@
 import * as THREE from '../vendor/three/three.module.js';
 import { place, standard } from './geometry.js';
+import { leafBlade } from './leaf-blade.js';
 
 export const GROWTH_SECONDS = 5.1;
 
 export function buildVines(hall, plant) {
   const group = place(hall, new THREE.Group(), plant.position.x, 0, plant.position.z);
   const stem = standard(0x435230, { roughness: 0.85 });
-  const blade = standard(0x547046, { roughness: 0.71 });
-  const youngBlade = standard(0x778b54, { roughness: 0.74 });
-  const leafGeometry = new THREE.IcosahedronGeometry(1, 1);
+  const blade = standard(0x547046, { roughness: 0.71, side: THREE.DoubleSide, vertexColors: true });
+  const youngBlade = standard(0x778b54, { roughness: 0.74, side: THREE.DoubleSide, vertexColors: true });
+  const tipMaterial = standard(0x778b54, { roughness: 0.74 });
   const tipGeometry = new THREE.SphereGeometry(1, 9, 6);
   const pathSteps = 48;
   const radialSteps = 7;
@@ -18,7 +19,7 @@ export function buildVines(hall, plant) {
     const geometry = new THREE.TubeGeometry(curve, pathSteps, radius, radialSteps, false);
     const mesh = new THREE.Mesh(geometry, stem);
     group.add(mesh);
-    const tip = place(group, new THREE.Mesh(tipGeometry, youngBlade), 0, 0, 0);
+    const tip = place(group, new THREE.Mesh(tipGeometry, tipMaterial), 0, 0, 0);
     tip.scale.setScalar(radius * 1.32);
     const leaves = [];
     for (let index = 0; index < leafCount; index += 1) {
@@ -26,7 +27,7 @@ export function buildVines(hall, plant) {
       const point = curve.getPointAt(progress);
       const tangent = curve.getTangentAt(progress);
       const side = index % 2 ? 1 : -1;
-      const leaf = place(group, new THREE.Mesh(leafGeometry, index % 3 ? blade : youngBlade),
+      const leaf = place(group, new THREE.Mesh(leafBlade, index % 3 ? blade : youngBlade),
         point.x - side * tangent.z * 0.086, point.y + 0.020, point.z + side * tangent.x * 0.086);
       leaf.rotation.set(0.07, Math.atan2(tangent.x, tangent.z) - side * 0.77, side * 0.16);
       const length = 0.197 - 0.043 * progress;

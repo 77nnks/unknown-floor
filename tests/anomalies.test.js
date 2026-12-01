@@ -31,7 +31,11 @@ function fixture() {
       pose: [0, 0, 0],
       setPose(...pose) { this.pose = pose; },
     },
-    water: new Group(),
+    water: {
+      group: new Group(),
+      time: 0,
+      setTime(time) { stage.water.time = time; },
+    },
     shadow: new Group(),
     mist: new Group(),
     loopPassage: new Group(),
@@ -58,7 +62,6 @@ function fixture() {
         if (previous < 0.62 && time >= 0.62) hearStep?.(1.48);
       },
     },
-    rippleMap: new Texture(),
     hanging: { drop: 0.64, tilt: -0.36, wires: new Group() },
     height: 2.8,
     fixtures: Array.from({ length: 5 }, () => ({
@@ -78,7 +81,7 @@ function fixture() {
   stage.extraPlants.visible = false;
   stage.serviceRoom.visible = false;
   stage.distantLift.visible = false;
-  stage.water.visible = false;
+  stage.water.group.visible = false;
   stage.shadow.visible = false;
   stage.mist.visible = false;
   stage.loopPassage.visible = false;
@@ -97,14 +100,14 @@ function snapshot(stage) {
     stage.hall, stage.clock, ...stage.hands, stage.extinguisher, stage.plant,
     stage.missingDoor, stage.movingDoor, stage.ajarDoor, stage.serviceRoom, stage.poster, stage.figure, stage.extraPlants,
     stage.exitFacade, stage.distantLift,
-    stage.water, stage.shadow, stage.mist, stage.loopPassage, stage.hanging.wires,
+    stage.water.group, stage.shadow, stage.mist, stage.loopPassage, stage.hanging.wires,
     stage.cart.frame, ...stage.cart.wheels, stage.cabinFloor, stage.shaft, stage.rain.group, stage.overlappingSign, stage.vines.group,
     ...stage.fixtures.map(fixture => fixture.mount),
   ];
   return {
     nodes: nodes.map(node => [node.position.toArray(), node.scale.toArray(), node.rotation.toArray(), node.visible]),
     sign: stage.exitSign.material.map,
-    ripple: stage.rippleMap.offset.toArray(),
+    waterTime: stage.water.time,
     rainTime: stage.rain.time,
     vineTime: stage.vines.time,
     passingTime: stage.passing.time,

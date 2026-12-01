@@ -11,7 +11,7 @@ export function createAnomalyController(stage) {
   const {
     hall, clock, hands, extinguisher, plant, missingDoor, movingDoor, ajarDoor, serviceRoom, poster,
     exitSign, abnormalExitSign, exitFacade, distantLift, fixtures, figure, extraPlants, height,
-    clues, glassFigure, water, rippleMap, hanging, shadow, mist, loopPassage, cart, cabinFloor, shaft, rain,
+    clues, glassFigure, water, hanging, shadow, mist, loopPassage, cart, cabinFloor, shaft, rain,
     overlappingSign, vines, passing,
   } = stage;
   const clockPosition = clock.position.clone();
@@ -280,14 +280,14 @@ export function createAnomalyController(stage) {
       category: 'subtle', difficulty: 2, lookDirection: 'down',
     },
     {
-      id: 'a27', name: '水没した廊下', description: '廊下の床が浅い水に覆われ、青白い波紋がゆっくり流れる。',
+      id: 'a27', name: '水没した廊下', description: '廊下の床が浅い水に覆われ、蛍光灯の反射が波に合わせて揺れる。',
       category: 'spatial', difficulty: 1,
-      apply() { water.visible = true; },
+      apply() { water.group.visible = true; },
       reset() {
-        water.visible = false;
-        rippleMap.offset.set(0, 0);
+        water.group.visible = false;
+        water.setTime(0);
       },
-      update(time) { rippleMap.offset.set(Math.sin(time * 0.5) * 0.08, (time * 0.16) % 1); },
+      update: water.setTime,
     },
     {
       id: 'a28', name: '外れた蛍光灯', description: '一番手前の蛍光灯が天井から外れ、傾いたままケーブルにぶら下がっている。',

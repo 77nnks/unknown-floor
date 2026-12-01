@@ -6,6 +6,7 @@ import { buildServiceRoom, SERVICE_ROOM } from './service-room.js';
 import { buildUpwardRain } from './upward-rain.js';
 import { buildVines } from './vines.js';
 import { buildPassingFigure } from './passing-figure.js';
+import { buildWaterSurface } from './water.js';
 import {
   brushedMetal, canvasTexture, clockTexture, fixtureReflection, floorTexture, officePoster, plaster, radialTexture,
   seededRandom, signTexture, terrazzo, wallShadow,
@@ -215,34 +216,6 @@ function makeFixture(hall, housing, x, z, intensity, reflectionMap) {
   return { mount, tube, light, reflection };
 }
 
-function makeWater(hall) {
-  const surface = canvasTexture(128, 128, (context, width, height) => {
-    const ripple = context.createImageData(width, height);
-    for (let y = 0; y < height; y += 1) {
-      for (let x = 0; x < width; x += 1) {
-        const u = x / width * Math.PI * 2;
-        const v = y / height * Math.PI * 2;
-        const wave = Math.sin(v * 3 + Math.sin(u * 2 + v) * 1.35 + Math.cos(u * 2 - v));
-        const cross = Math.cos(u * 3 - v * 2 + Math.sin(u + v));
-        const glow = Math.pow(Math.max(0, wave), 8) * (0.30 + 0.70 * cross * cross);
-        const i = (y * width + x) * 4;
-        ripple.data[i] = 61 + glow * 98;
-        ripple.data[i + 1] = 107 + glow * 110;
-        ripple.data[i + 2] = 107 + glow * 116;
-        ripple.data[i + 3] = 112 + glow * 112;
-      }
-    }
-    context.putImageData(ripple, 0, 0);
-  }, 2, 7).texture;
-  const water = place(hall, new THREE.Group(), 0, 0, 0);
-  const rippleMaterial = new THREE.MeshBasicMaterial({ map: surface, transparent: true, depthWrite: false, opacity: 0.7 });
-  floorMark(water, rippleMaterial, HALL_WIDTH, HALL_DEPTH, 0, -9).position.y = 0.126;
-  const edge = new THREE.MeshBasicMaterial({ color: 0x68a8a1, transparent: true, depthWrite: false, opacity: 0.48 });
-  box(water, edge, HALL_WIDTH, 0.125, 0.009, 0, 0.0625, -0.045);
-  water.visible = false;
-  return { water, rippleMap: surface };
-}
-
 function makeWanderingShadow(hall) {
   const map = canvasTexture(128, 256, (context, width, height) => {
     context.fillStyle = '#07100f';
@@ -424,7 +397,7 @@ export function buildHall(parent) {
   const fixtures = [-1.66, -5.22, -8.67, -12.04, -15.48].map((z, index) =>
     makeFixture(hall, trim, 0, z, 19 - index * 2.6, reflectionMap),
   );
-  const { water, rippleMap } = makeWater(hall);
+  const water = buildWaterSurface(hall, HALL_WIDTH, HALL_DEPTH, fixtures);
   const hanging = { drop: 0.64, tilt: -0.36 };
   hanging.wires = makeHangingWires(hall, fixtures[0].mount, hanging.drop, hanging.tilt);
   const walker = makeFigure(hall);
@@ -432,7 +405,7 @@ export function buildHall(parent) {
     hall, clock, hands, extinguisher, plant, missingDoor, movingDoor, ajarDoor, serviceRoom, poster,
     exitSign, abnormalExitSign, exitFacade, exitDoor, distantLift, exitGlow, exitLight, loopPassage, fixtures,
     figure: walker.figure, passing: buildPassingFigure(hall, walker), extraPlants,
-    water, rippleMap, hanging, shadow: makeWanderingShadow(hall), mist: makeMist(hall),
+    water, hanging, shadow: makeWanderingShadow(hall), mist: makeMist(hall),
     cart: buildCleaningCart(hall), rain: buildUpwardRain(hall), vines: buildVines(hall, plant), height: HALL_HEIGHT,
   };
 }

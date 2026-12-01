@@ -1,5 +1,6 @@
 import { clueOpacity } from './view.js';
 import { WHEEL_RADIUS } from './cart.js';
+import { GROWTH_SECONDS } from './vines.js';
 
 function ease(time, duration) {
   const t = Math.max(0, Math.min(1, time / duration));
@@ -9,7 +10,7 @@ export function createAnomalyController(stage) {
   const {
     hall, clock, hands, extinguisher, plant, missingDoor, movingDoor, ajarDoor, serviceRoom, poster,
     exitSign, abnormalExitSign, exitFacade, distantLift, fixtures, figure, extraPlants, height,
-    clues, glassFigure, water, rippleMap, hanging, shadow, mist, loopPassage, cart, cabinFloor, shaft, rain, overlappingSign,
+    clues, glassFigure, water, rippleMap, hanging, shadow, mist, loopPassage, cart, cabinFloor, shaft, rain, overlappingSign, vines,
   } = stage;
   const clockPosition = clock.position.clone();
   const clockScale = clock.scale.clone();
@@ -406,6 +407,16 @@ export function createAnomalyController(stage) {
       category: 'spatial', difficulty: 3, lookDirection: 'left',
       reset() { overlappingSign.visible = false; },
       gaze({ yaw }) { overlappingSign.visible = Math.abs(yaw) > 0.07; },
+    },
+    {
+      id: 'a37', name: '床を這うつる', description: '観葉植物から伸びたつるが、葉を広げながら廊下を横切ってくる。',
+      category: 'paranormal', difficulty: 2, duration: GROWTH_SECONDS,
+      apply() { vines.group.visible = true; },
+      reset() {
+        vines.group.visible = false;
+        vines.setTime(0);
+      },
+      update: vines.setTime,
     },
   ];
 

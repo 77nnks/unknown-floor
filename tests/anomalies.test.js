@@ -44,6 +44,11 @@ function fixture() {
       time: 0,
       setTime(time) { stage.rain.time = time; },
     },
+    vines: {
+      group: new Group(),
+      time: 0,
+      setTime(time) { stage.vines.time = time; },
+    },
     rippleMap: new Texture(),
     hanging: { drop: 0.64, tilt: -0.36, wires: new Group() },
     height: 2.8,
@@ -72,6 +77,7 @@ function fixture() {
   stage.shaft.visible = false;
   stage.overlappingSign.visible = false;
   stage.rain.group.visible = false;
+  stage.vines.group.visible = false;
   stage.cart.frame.position.set(1.04, 0, -11.55);
   stage.hanging.wires.visible = false;
   return stage;
@@ -83,7 +89,7 @@ function snapshot(stage) {
     stage.missingDoor, stage.movingDoor, stage.ajarDoor, stage.serviceRoom, stage.poster, stage.figure, stage.extraPlants,
     stage.exitFacade, stage.distantLift,
     stage.water, stage.shadow, stage.mist, stage.loopPassage, stage.hanging.wires,
-    stage.cart.frame, ...stage.cart.wheels, stage.cabinFloor, stage.shaft, stage.rain.group, stage.overlappingSign,
+    stage.cart.frame, ...stage.cart.wheels, stage.cabinFloor, stage.shaft, stage.rain.group, stage.overlappingSign, stage.vines.group,
     ...stage.fixtures.map(fixture => fixture.mount),
   ];
   return {
@@ -91,6 +97,7 @@ function snapshot(stage) {
     sign: stage.exitSign.material.map,
     ripple: stage.rippleMap.offset.toArray(),
     rainTime: stage.rain.time,
+    vineTime: stage.vines.time,
     glassFigure: stage.glassFigure.pose,
     clues: Object.values(stage.clues).map(clue => [clue.visible, clue.material.opacity]),
     lamps: stage.fixtures.map(({ tube, light, reflection }) => [
@@ -101,11 +108,11 @@ function snapshot(stage) {
   };
 }
 
-test('each of the thirty-six anomalies changes the stage and restores its baseline', () => {
+test('each of the thirty-seven anomalies changes the stage and restores its baseline', () => {
   const stage = fixture();
   const controller = createAnomalyController(stage);
   const normal = snapshot(stage);
-  assert.equal(new Set(controller.anomalies.map(({ id }) => id)).size, 36);
+  assert.equal(new Set(controller.anomalies.map(({ id }) => id)).size, 37);
   for (const anomaly of controller.anomalies) {
     controller.load(anomaly);
     controller.face(LOOK_PRESETS[anomaly.lookDirection ?? (anomaly.gaze ? 'left' : 'front')]);

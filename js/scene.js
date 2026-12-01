@@ -9,12 +9,14 @@ const LEVEL_PITCH = -0.004;
 const REST_POSITION = 2.87;
 const YAW_LIMIT = THREE.MathUtils.degToRad(35);
 const PITCH_LIMIT = THREE.MathUtils.degToRad(20);
+const BASE_FOV = 65;
+const CATALOG_DETAIL_FOV = 46;
 
 export function createScene(canvas) {
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x101713);
   scene.fog = new THREE.FogExp2(0x15231e, 0.049);
-  const camera = new THREE.PerspectiveCamera(65, 1, 0.055, 48);
+  const camera = new THREE.PerspectiveCamera(BASE_FOV, 1, 0.055, 48);
   camera.position.set(0, EYE_HEIGHT, REST_POSITION);
   camera.rotation.order = 'YXZ';
 
@@ -35,10 +37,14 @@ export function createScene(canvas) {
   const mouse = new THREE.Vector2();
   const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
   const view = { yaw: 0, pitch: 0 };
-  let filmOffset = 0;
+  let screen = null;
+  let catalogZoom = false;
 
   function projection() {
-    camera.filmOffset = filmOffset;
+    camera.fov = screen === 'catalog' && catalogZoom ? CATALOG_DETAIL_FOV : BASE_FOV;
+    const offset = { title: -5.35, catalog: -12.0 }[screen] ?? 0;
+    const scale = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) / Math.tan(THREE.MathUtils.degToRad(BASE_FOV / 2));
+    camera.filmOffset = offset * scale;
     camera.updateProjectionMatrix();
   }
 
@@ -54,10 +60,14 @@ export function createScene(canvas) {
       camera.aspect = width / height;
       projection();
     },
-    layout(screen) {
-      const offset = { title: -5.35, catalog: -12.0 }[screen] ?? 0;
-      if (offset === filmOffset) return;
-      filmOffset = offset;
+    layout(name) {
+      if (name === screen) return;
+      screen = name;
+      projection();
+    },
+    zoomCatalog(enabled) {
+      if (enabled === catalogZoom) return;
+      catalogZoom = enabled;
       projection();
     },
     look(dx, dy) {

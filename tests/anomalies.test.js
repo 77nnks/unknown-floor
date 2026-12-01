@@ -30,6 +30,7 @@ function fixture() {
     shadow: new Group(),
     mist: new Group(),
     loopPassage: new Group(),
+    cart: { frame: new Group(), wheels: Array.from({ length: 4 }, () => new Group()) },
     rippleMap: new Texture(),
     hanging: { drop: 0.64, tilt: -0.36, wires: new Group() },
     height: 2.8,
@@ -53,6 +54,8 @@ function fixture() {
   stage.shadow.visible = false;
   stage.mist.visible = false;
   stage.loopPassage.visible = false;
+  stage.cart.frame.visible = false;
+  stage.cart.frame.position.set(1.04, 0, -11.55);
   stage.hanging.wires.visible = false;
   return stage;
 }
@@ -62,7 +65,8 @@ function snapshot(stage) {
     stage.hall, stage.clock, ...stage.hands, stage.extinguisher, stage.plant,
     stage.missingDoor, stage.movingDoor, stage.ajarDoor, stage.poster, stage.figure, stage.extraPlants,
     stage.exitFacade, stage.distantLift,
-    stage.water, stage.shadow, stage.mist, stage.loopPassage, stage.hanging.wires, ...stage.fixtures.map(fixture => fixture.mount),
+    stage.water, stage.shadow, stage.mist, stage.loopPassage, stage.hanging.wires,
+    stage.cart.frame, ...stage.cart.wheels, ...stage.fixtures.map(fixture => fixture.mount),
   ];
   return {
     nodes: nodes.map(node => [node.position.toArray(), node.scale.toArray(), node.rotation.toArray(), node.visible]),
@@ -77,11 +81,11 @@ function snapshot(stage) {
   };
 }
 
-test('each of the thirty-two anomalies changes the stage and restores its baseline', () => {
+test('each of the thirty-three anomalies changes the stage and restores its baseline', () => {
   const stage = fixture();
   const controller = createAnomalyController(stage);
   const normal = snapshot(stage);
-  assert.equal(new Set(controller.anomalies.map(({ id }) => id)).size, 32);
+  assert.equal(new Set(controller.anomalies.map(({ id }) => id)).size, 33);
   for (const anomaly of controller.anomalies) {
     controller.load(anomaly);
     controller.face(LOOK_PRESETS[anomaly.lookDirection ?? (anomaly.gaze ? 'left' : 'front')]);
@@ -131,6 +135,27 @@ test('the floor shadow changes sides with opposite looks and clears on the next 
   controller.load(null);
   assert.equal(stage.shadow.visible, false);
   assert.equal(stage.shadow.position.x, 0);
+});
+
+test('the cleaning cart rolls, comes to a stop, and returns to its starting pose', () => {
+  const stage = fixture();
+  const controller = createAnomalyController(stage);
+  const cart = controller.anomalies.find(({ id }) => id === 'a33');
+  controller.load(cart);
+  const { frame, wheels } = stage.cart;
+  assert.equal(frame.visible, true);
+  controller.advance(cart.duration / 2);
+  assert.ok(frame.position.x < 1.04);
+  assert.ok(frame.position.z > -11.55);
+  assert.ok(wheels.every(wheel => wheel.rotation.x > 0));
+  controller.advance(cart.duration);
+  const end = frame.position.clone();
+  assert.equal(controller.advance(1), false);
+  assert.deepEqual(frame.position, end);
+  controller.load(null);
+  assert.equal(frame.visible, false);
+  assert.deepEqual(frame.position.toArray(), [1.04, 0, -11.55]);
+  assert.ok(wheels.every(wheel => wheel.rotation.x === 0));
 });
 
 test('directional clues only appear in their own direction and clear when the player looks away', () => {

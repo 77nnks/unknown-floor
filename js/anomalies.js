@@ -1,4 +1,5 @@
 import { clueOpacity } from './view.js';
+import { WHEEL_RADIUS } from './cart.js';
 
 function ease(time, duration) {
   const t = Math.max(0, Math.min(1, time / duration));
@@ -8,7 +9,7 @@ export function createAnomalyController(stage) {
   const {
     hall, clock, hands, extinguisher, plant, missingDoor, movingDoor, ajarDoor, poster,
     exitSign, abnormalExitSign, exitFacade, distantLift, fixtures, figure, extraPlants, height,
-    clues, water, rippleMap, hanging, shadow, mist, loopPassage,
+    clues, water, rippleMap, hanging, shadow, mist, loopPassage, cart,
   } = stage;
   const clockPosition = clock.position.clone();
   const clockScale = clock.scale.clone();
@@ -47,6 +48,11 @@ export function createAnomalyController(stage) {
   const shadowX = shadow.position.x;
   const shadowRotation = shadow.rotation.z;
   const mistPosition = mist.position.clone();
+  const cartStart = cart.frame.position.clone();
+  const cartAngle = cart.frame.rotation.y;
+  const cartTravel = { x: -1.91, z: 6.96 };
+  const cartDistance = Math.hypot(cartTravel.x, cartTravel.z);
+  const cartSeconds = 5.4;
   let lookedAway = false;
   let glanceCount = 0;
 
@@ -340,6 +346,27 @@ export function createAnomalyController(stage) {
       reset() {
         exitFacade.visible = true;
         loopPassage.visible = false;
+      },
+    },
+    {
+      id: 'a33', name: '勝手に動く清掃台車', description: '誰も押していない台車が、廊下を斜めに横切りながら近づいてくる。',
+      category: 'paranormal', difficulty: 2, duration: cartSeconds,
+      apply() {
+        cart.frame.rotation.y = Math.atan2(cartTravel.x, cartTravel.z);
+        cart.frame.visible = true;
+      },
+      reset() {
+        cart.frame.visible = false;
+        cart.frame.position.copy(cartStart);
+        cart.frame.rotation.y = cartAngle;
+        for (const wheel of cart.wheels) wheel.rotation.x = 0;
+      },
+      update(time) {
+        const progress = ease(time, cartSeconds);
+        cart.frame.position.x = cartStart.x + cartTravel.x * progress;
+        cart.frame.position.z = cartStart.z + cartTravel.z * progress;
+        const roll = progress * cartDistance / WHEEL_RADIUS;
+        for (const wheel of cart.wheels) wheel.rotation.x = roll;
       },
     },
   ];

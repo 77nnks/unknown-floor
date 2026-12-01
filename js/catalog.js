@@ -1,6 +1,6 @@
 const CATEGORY_LABELS = { subtle: '微細な変化', paranormal: '心霊現象', spatial: '空間の異常' };
 
-export function createCatalog(section, anomalies, { onPreview, onLook }) {
+export function createCatalog(section, anomalies, { onPreview, onLook, onZoom }) {
   const entries = section.querySelector('#catalog-entries');
   const noResults = section.querySelector('#catalog-no-results');
   const empty = section.querySelector('#catalog-empty');
@@ -8,11 +8,13 @@ export function createCatalog(section, anomalies, { onPreview, onLook }) {
   const normal = section.querySelector('[data-preview="normal"]');
   const anomalous = section.querySelector('[data-preview="anomaly"]');
   const replay = section.querySelector('[data-preview="replay"]');
+  const zoomButton = section.querySelector('[data-catalog-zoom]');
   const filters = [...section.querySelectorAll('[data-catalog-filter]')];
   const byId = new Map(anomalies.map(anomaly => [anomaly.id, anomaly]));
   const buttons = new Map();
   let known = new Set();
   let filter = 'all';
+  let zoomed = false;
   let selected = null;
 
   function preview(compareNormal) {
@@ -95,9 +97,17 @@ export function createCatalog(section, anomalies, { onPreview, onLook }) {
   for (const button of section.querySelectorAll('[data-look]')) {
     button.addEventListener('click', () => onLook(button.dataset.look));
   }
+  function zoom(enabled) {
+    zoomed = enabled;
+    zoomButton.setAttribute('aria-pressed', String(zoomed));
+    onZoom(zoomed);
+  }
+  zoomButton.addEventListener('click', () => zoom(!zoomed));
 
   return {
+    zoom,
     open(discoveries) {
+      zoom(false);
       known = new Set(discoveries);
       const unlocked = anomalies.filter(({ id }) => known.has(id));
       const count = section.querySelector('#catalog-count');

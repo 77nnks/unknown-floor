@@ -94,6 +94,12 @@ export function bindInput({ canvas, dialog, game, world, actions, viewChanged, s
     }
   });
 
+  canvas.addEventListener('wheel', event => {
+    if (game.state !== State.CATALOG || event.ctrlKey || event.metaKey || event.deltaY === 0) return;
+    event.preventDefault();
+    actions.zoomCatalog(event.deltaY < 0);
+  }, { passive: false });
+
   document.addEventListener('mousemove', event => {
     if (!pointerLocked || !canPlay()) return;
     world.look(event.movementX, event.movementY);

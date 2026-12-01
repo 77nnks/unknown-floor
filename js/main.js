@@ -67,6 +67,10 @@ function startGame(world) {
       invalidate();
     },
     onLook: lookAt,
+    onZoom(enabled) {
+      world.zoomCatalog(enabled);
+      invalidate();
+    },
   });
 
   function refreshSettings() {
@@ -226,6 +230,7 @@ function startGame(world) {
       game.resume();
     },
     lookAt,
+    zoomCatalog: catalog.zoom,
     async fullscreen() {
       try {
         if (document.fullscreenElement) await document.exitFullscreen();

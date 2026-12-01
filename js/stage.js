@@ -54,7 +54,17 @@ function wallSpan(parent, side, length, middle, material, trim, guard) {
   box(parent, guard, 0.025, 0.039, length, side * 1.691, 0.88, middle);
 }
 
-function buildHallExtension(hall, { trim, plasterMaterial, ceiling, floor, wallGuard, lining, shadow }) {
+function finishEdges(parent, side, length, middle, { lining, shadow, upperShadow }) {
+  const angle = side === 1 ? Math.PI : 0;
+  const floorShadow = floorMark(parent, shadow, 0.44, length, side * 1.48, middle);
+  floorShadow.position.y = 0.004;
+  floorShadow.rotateZ(angle);
+  plane(parent, upperShadow, 0.46, length, side * 1.47, 2.788, middle).rotation.set(HALF_PI, 0, angle);
+  box(parent, lining, 0.076, 0.044, length, side * 1.652, 2.767, middle);
+  box(parent, lining, 0.017, 0.024, length, side * 0.873, 2.786, middle);
+}
+
+function buildHallExtension(hall, { trim, plasterMaterial, ceiling, floor, wallGuard, finish }) {
   const group = place(hall, new THREE.Group(), 0, 0, 0);
   const middle = -HALL_DEPTH - HALL_EXTENSION / 2;
   const fraction = HALL_EXTENSION / HALL_DEPTH;
@@ -76,14 +86,10 @@ function buildHallExtension(hall, { trim, plasterMaterial, ceiling, floor, wallG
     plasterSection.map.offset.x = side === 1 ? -fraction * repeat : repeat;
     plasterSection.map.needsUpdate = true;
     wallSpan(group, side, HALL_EXTENSION, middle, plasterSection, trim, wallGuard);
-    const floorShadow = floorMark(group, shadow, 0.44, HALL_EXTENSION, side * 1.48, middle);
-    floorShadow.position.y = 0.004;
-    floorShadow.rotateZ(side === 1 ? Math.PI : 0);
-    box(group, lining, 0.076, 0.044, HALL_EXTENSION, side * 1.652, 2.767, middle);
-    box(group, lining, 0.017, 0.024, HALL_EXTENSION, side * 0.873, 2.786, middle);
+    finishEdges(group, side, HALL_EXTENSION, middle, finish);
   }
   for (let z = -18.75; z > -HALL_DEPTH - HALL_EXTENSION; z -= 1.25) {
-    box(group, lining, HALL_WIDTH, 0.013, 0.012, 0, 2.799, z);
+    box(group, finish.lining, HALL_WIDTH, 0.013, 0.012, 0, 2.799, z);
   }
   group.visible = false;
   return group;
@@ -106,6 +112,9 @@ function putWalls(hall, trim) {
   const endWall = place(hall, new THREE.Group(), 0, 0, 0);
   box(endWall, plasterMaterial, EXIT_OPENING.width, lintelHeight, 0.13, 0, HALL_HEIGHT - lintelHeight / 2, -18.06);
   const shadow = new THREE.MeshBasicMaterial({ map: wallShadow(), transparent: true, depthWrite: false, opacity: 0.58 });
+  const upperShadow = shadow.clone();
+  upperShadow.opacity = 0.64;
+  const finish = { lining, shadow, upperShadow };
 
   function rightWallMaterial(start, end, bottom = 0) {
     const material = plasterMaterial.clone();
@@ -141,27 +150,25 @@ function putWalls(hall, trim) {
         recessWidth, top, wallX, HALL_HEIGHT - top / 2, recessZ).rotation.y = -HALF_PI;
     }
     box(hall, trim, 0.49, HALL_HEIGHT, 0.076, side * 1.943, 1.4, -0.041);
-    const floorShadow = floorMark(hall, shadow, 0.44, HALL_DEPTH, side * 1.48, -9);
-    floorShadow.position.y = 0.004;
-    floorShadow.rotateZ(side === 1 ? Math.PI : 0);
-    box(hall, lining, 0.076, 0.044, HALL_DEPTH, side * 1.652, 2.767, -9);
-    box(hall, lining, 0.017, 0.024, HALL_DEPTH, side * 0.873, 2.786, -9);
+    finishEdges(hall, side, HALL_DEPTH, -9, finish);
   }
   for (let index = 1; index <= 14; index += 1) {
     box(hall, lining, HALL_WIDTH, 0.013, 0.012, 0, 2.799, -1.25 * index);
   }
-  const extension = buildHallExtension(hall, { trim, plasterMaterial, ceiling, floor, wallGuard, lining, shadow });
-  return { roofCover, rightOpening, floor, plasterMaterial, endWall, extension };
+  const extension = buildHallExtension(hall, { trim, plasterMaterial, ceiling, floor, wallGuard, finish });
+  return { roofCover, rightOpening, floor, plasterMaterial, endWall, extension, shadowTexture: shadow.map };
 }
 
 function makeOfficeDoor(hall, x, z, turn, number, materials, { backed = true, canBend = false } = {}) {
-  const { trim, dark, door, handle, officeSign } = materials;
+  const { trim, dark, door, handle, officeSign, trimShadow } = materials;
   const opening = place(hall, new THREE.Group(), x, 0, z);
   opening.rotation.y = turn;
   if (backed) box(opening, dark, 1.113, 2.218, 0.018, 0, 1.105, 0.008);
   for (const side of [-1, 1]) {
     beveledBox(opening, trim, 0.068, 2.215, 0.074, side * 0.555, 1.107, 0.041, 0.006);
+    plane(opening, trimShadow, 0.155, 2.23, side * 0.648, 1.116, 0.017).rotation.z = side === 1 ? 0 : Math.PI;
   }
+  plane(opening, trimShadow, 0.16, 1.191, 0, 2.296, 0.017).rotation.z = HALF_PI;
   beveledBox(opening, trim, 1.179, 0.066, 0.074, 0, 2.201, 0.042, 0.006);
   box(opening, handle, 1.059, 0.015, 0.092, 0, 0.008, 0.084);
 
@@ -387,8 +394,9 @@ export function buildHall(parent) {
   const handle = standard(0xa5a990, { metalness: 0.44, roughness: 0.40 });
   const door = standard(0x8b9b8c, { map: brushedMetal(), metalness: 0.21, roughness: 0.59 });
   const officeSign = standard(0xffffff, { map: signTexture('事務室', 'STAFF ONLY', '#383e32', '#bebca5') });
-  const materials = { trim, dark, door, handle, officeSign };
-  const { roofCover, rightOpening, floor, plasterMaterial, endWall, extension } = putWalls(hall, trim);
+  const { roofCover, rightOpening, floor, plasterMaterial, endWall, extension, shadowTexture } = putWalls(hall, trim);
+  const trimShadow = new THREE.MeshBasicMaterial({ map: shadowTexture, transparent: true, depthWrite: false, opacity: 0.56 });
+  const materials = { trim, dark, door, handle, officeSign, trimShadow };
   const { opening: missingDoor, hinge: movingDoor, bending: breathingDoor } =
     makeOfficeDoor(hall, -1.693, -3.306, HALF_PI, 'A-01', materials, { canBend: true });
   const ajarDoor = makeOfficeDoor(roofCover, 1.693, SERVICE_ROOM.z, -HALF_PI, 'B-01', materials, { backed: false }).hinge;

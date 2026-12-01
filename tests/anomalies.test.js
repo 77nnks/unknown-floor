@@ -11,6 +11,8 @@ import { LOOK_PRESETS, clueOpacity } from '../js/view.js';
 function fixture() {
   const stage = {
     hall: new Group(),
+    extended: false,
+    extendHall(visible) { stage.extended = visible; },
     clock: new Group(),
     clockPieces: {
       spread: 0,
@@ -235,6 +237,7 @@ function snapshot(stage) {
   return {
     nodes: nodes.map(node => [node.position.toArray(), node.scale.toArray(), node.rotation.toArray(), node.visible]),
     sign: stage.exitSign.material.map,
+    extended: stage.extended,
     clockSpread: stage.clockPieces.spread,
     wallGap: stage.wallSplit.gap,
     posterYaw: stage.anglePoster.yaw,

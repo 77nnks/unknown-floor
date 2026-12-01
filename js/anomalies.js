@@ -28,7 +28,7 @@ export function createAnomalyController(stage) {
   const {
     hall, clock, hands, clockPieces, extinguisher, plant, missingDoor, movingDoor, ajarDoor, serviceRoom, roof, roofCover, poster,
     rightOpening, wallSplit, anglePoster,
-    exitSign, abnormalExitSign, exitFacade, distantLift, fixtures, figure, walker, extraPlants, height,
+    exitSign, abnormalExitSign, exitFacade, distantLift, fixtures, extendHall, figure, walker, extraPlants, height,
     clues, glassFigure, observationPortal, serviceHatch, ventEye, ventFasteners, climbingShadow,
     water, hanging, shadow, mist, loopPassage, cart, cabinFloor, shaft, rain,
     overlappingSign, vines, passing, papers, trackingLight, twistedHall, surveillance, cabinCeiling, overheadStairs,
@@ -229,9 +229,9 @@ export function createAnomalyController(stage) {
       },
     },
     {
-      id: 'a13', name: '長すぎる廊下', description: '廊下の奥行きが伸びる。', category: 'spatial', difficulty: 2,
-      apply() { hall.scale.z = hallScale.z * 1.57; },
-      reset() { hall.scale.z = hallScale.z; },
+      id: 'a13', name: '長すぎる廊下', description: '手前は普段と同じなのに、奥に事務室と蛍光灯が増え、非常口が遠くに見える。', category: 'spatial', difficulty: 2,
+      apply() { extendHall(true); },
+      reset() { extendHall(false); },
     },
     {
       id: 'a14', name: '異常な案内表示', description: '突き当たりの非常口が赤い「戻るな」の表示に変わる。', category: 'subtle', difficulty: 3,

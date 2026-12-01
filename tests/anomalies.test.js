@@ -68,6 +68,11 @@ function fixture() {
       time: 0,
       setTime(time) { stage.papers.time = time; },
     },
+    trackingLight: {
+      group: new Group(),
+      view: LOOK_PRESETS.front,
+      aim(view) { stage.trackingLight.view = view; },
+    },
     passing: {
       time: 0,
       apply() { stage.passing.time = 0; },
@@ -107,6 +112,7 @@ function fixture() {
   stage.rain.group.visible = false;
   stage.vines.group.visible = false;
   stage.papers.group.visible = false;
+  stage.trackingLight.group.visible = false;
   stage.cart.frame.position.set(1.04, 0, -11.55);
   stage.hanging.wires.visible = false;
   return stage;
@@ -120,7 +126,7 @@ function snapshot(stage) {
     stage.exitFacade, stage.distantLift,
     stage.water.group, stage.shadow, stage.mist, stage.loopPassage, stage.hanging.wires,
     stage.cart.frame, ...stage.cart.wheels, stage.cabinFloor, stage.shaft, stage.rain.group, stage.overlappingSign,
-    stage.vines.group, stage.papers.group,
+    stage.vines.group, stage.papers.group, stage.trackingLight.group,
     ...stage.fixtures.map(fixture => fixture.mount),
   ];
   return {
@@ -130,6 +136,7 @@ function snapshot(stage) {
     rainTime: stage.rain.time,
     vineTime: stage.vines.time,
     paperTime: stage.papers.time,
+    trackingView: stage.trackingLight.view,
     passingTime: stage.passing.time,
     glassFigure: stage.glassFigure.pose,
     serviceHatch: stage.serviceHatch.progress,
@@ -143,11 +150,11 @@ function snapshot(stage) {
   };
 }
 
-test('each of the forty-one anomalies changes the stage and restores its baseline', () => {
+test('each of the forty-two anomalies changes the stage and restores its baseline', () => {
   const stage = fixture();
   const controller = createAnomalyController(stage);
   const normal = snapshot(stage);
-  assert.equal(new Set(controller.anomalies.map(({ id }) => id)).size, 41);
+  assert.equal(new Set(controller.anomalies.map(({ id }) => id)).size, 42);
   for (const anomaly of controller.anomalies) {
     controller.load(anomaly);
     controller.face(LOOK_PRESETS[anomaly.lookDirection ?? (anomaly.gaze ? 'left' : 'front')]);
@@ -367,6 +374,23 @@ test('papers drift when looking sideways and freeze in place whenever the player
   controller.load(null);
   assert.equal(stage.papers.time, 0);
   assert.equal(stage.papers.group.visible, false);
+});
+
+test('the tracking light replaces the near fixture and receives the latest view', () => {
+  const stage = fixture();
+  const controller = createAnomalyController(stage);
+  controller.load(controller.anomalies.find(({ id }) => id === 'a42'));
+  assert.equal(stage.fixtures[0].mount.visible, false);
+  assert.equal(stage.fixtures[0].light.intensity, 0);
+  assert.equal(stage.trackingLight.group.visible, true);
+  controller.face(LOOK_PRESETS.left);
+  assert.equal(stage.trackingLight.view, LOOK_PRESETS.left);
+  controller.face(LOOK_PRESETS.right);
+  assert.equal(stage.trackingLight.view, LOOK_PRESETS.right);
+  controller.load(null);
+  assert.equal(stage.trackingLight.group.visible, false);
+  assert.equal(stage.fixtures[0].mount.visible, true);
+  assert.equal(stage.fixtures[0].light.intensity, 18);
 });
 
 test('replacing a dynamic anomaly resets its progress before the new one starts', () => {

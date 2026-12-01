@@ -13,7 +13,7 @@ export function createAnomalyController(stage) {
     hall, clock, hands, extinguisher, plant, missingDoor, movingDoor, ajarDoor, serviceRoom, roof, roofCover, poster,
     exitSign, abnormalExitSign, exitFacade, distantLift, fixtures, figure, extraPlants, height,
     clues, glassFigure, serviceHatch, ventEye, water, hanging, shadow, mist, loopPassage, cart, cabinFloor, shaft, rain,
-    overlappingSign, vines, passing, papers,
+    overlappingSign, vines, passing, papers, trackingLight,
   } = stage;
   const clockPosition = clock.position.clone();
   const clockScale = clock.scale.clone();
@@ -484,6 +484,22 @@ export function createAnomalyController(stage) {
       gaze({ yaw }) { papersDrifting = Math.abs(yaw) > (papersDrifting ? 0.13 : 0.23); },
       shouldAnimate() { return papersDrifting; },
       update: papers.setTime,
+    },
+    {
+      id: 'a42', name: '視線を追う投光器', description: '手前の蛍光灯が投光器に変わり、視点を動かすと光の向きも変わる。',
+      category: 'paranormal', difficulty: 1,
+      apply() {
+        dimFixture(0, 1);
+        nearestFixture.visible = false;
+        trackingLight.group.visible = true;
+      },
+      reset() {
+        trackingLight.group.visible = false;
+        trackingLight.aim({ yaw: 0, pitch: 0 });
+        nearestFixture.visible = true;
+        resetFixtures();
+      },
+      gaze: trackingLight.aim,
     },
   ];
 

@@ -9,6 +9,7 @@ import { buildPassingFigure } from './passing-figure.js';
 import { buildWaterSurface } from './water.js';
 import { buildRoof } from './roof.js';
 import { buildPaperDrift } from './papers.js';
+import { buildTrackingLight } from './tracking-light.js';
 import {
   brushedMetal, canvasTexture, clockTexture, fixtureReflection, floorTexture, officePoster, plaster, radialTexture,
   seededRandom, signTexture, terrazzo, wallShadow,
@@ -418,6 +419,7 @@ export function buildHall(parent) {
     figure: walker.figure, passing: buildPassingFigure(hall, walker), extraPlants,
     water, hanging, shadow: makeWanderingShadow(hall), mist: makeMist(hall),
     cart: buildCleaningCart(hall), rain: buildUpwardRain(hall), vines: buildVines(hall, plant), papers: buildPaperDrift(hall),
+    trackingLight: buildTrackingLight(hall),
     height: HALL_HEIGHT,
   };
 }

@@ -1,6 +1,7 @@
 import { clueOpacity } from './view.js';
 import { WHEEL_RADIUS } from './cart.js';
 import { GROWTH_SECONDS } from './vines.js';
+import { CROSSING_END } from './passing-figure.js';
 
 function ease(time, duration) {
   const t = Math.max(0, Math.min(1, time / duration));
@@ -10,7 +11,8 @@ export function createAnomalyController(stage) {
   const {
     hall, clock, hands, extinguisher, plant, missingDoor, movingDoor, ajarDoor, serviceRoom, poster,
     exitSign, abnormalExitSign, exitFacade, distantLift, fixtures, figure, extraPlants, height,
-    clues, glassFigure, water, rippleMap, hanging, shadow, mist, loopPassage, cart, cabinFloor, shaft, rain, overlappingSign, vines,
+    clues, glassFigure, water, rippleMap, hanging, shadow, mist, loopPassage, cart, cabinFloor, shaft, rain,
+    overlappingSign, vines, passing,
   } = stage;
   const clockPosition = clock.position.clone();
   const clockScale = clock.scale.clone();
@@ -418,6 +420,16 @@ export function createAnomalyController(stage) {
       },
       update: vines.setTime,
     },
+    {
+      id: 'a38', name: '廊下を横切る足音', description: '右から左へ人影が通り過ぎる。足音が止んだあとも、廊下に靴跡が残る。',
+      category: 'paranormal', difficulty: 2, duration: CROSSING_END,
+      apply: passing.apply,
+      reset() {
+        passing.reset();
+        resetFigure();
+      },
+      update: passing.setTime,
+    },
   ];
 
   let active = null;
@@ -449,12 +461,13 @@ export function createAnomalyController(stage) {
       clue.material.opacity = clueOpacity(view, direction);
       clue.visible = clue.material.opacity > 0;
     },
-    advance(delta) {
+    advance(delta, hearStep) {
       if (!active?.update) return false;
       const next = Math.min(time + delta, active.duration ?? Infinity);
       if (next <= time) return false;
+      const previous = time;
       time = next;
-      active.update(time);
+      active.update(time, previous, hearStep);
       return true;
     },
   };

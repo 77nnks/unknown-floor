@@ -66,6 +66,11 @@ function startGame(world) {
     invalidate();
   }
 
+  function hearStep(x) {
+    const pan = Math.max(-0.9, Math.min(0.9, x * 0.44 + world.view.yaw * 0.8));
+    audio.footstep(pan);
+  }
+
   function lookAt(direction) {
     world.lookAt(direction);
     viewChanged();
@@ -311,7 +316,7 @@ function startGame(world) {
     game.advance(delta);
     const canAnimate = !contextLost && !document.hidden && previousState === game.state
       && (game.state === State.OBSERVING || game.state === State.CATALOG);
-    if (canAnimate && anomalies.advance(delta)) {
+    if (canAnimate && anomalies.advance(delta, game.state === State.OBSERVING ? hearStep : null)) {
       dirty = true;
     }
     const moving = Object.hasOwn(DURATION, game.state);

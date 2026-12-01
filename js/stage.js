@@ -5,6 +5,7 @@ import { buildExitPassages, EXIT_OPENING } from './passage.js';
 import { buildServiceRoom, SERVICE_ROOM } from './service-room.js';
 import { buildUpwardRain } from './upward-rain.js';
 import { buildVines } from './vines.js';
+import { buildPassingFigure } from './passing-figure.js';
 import {
   brushedMetal, canvasTexture, clockTexture, fixtureReflection, floorTexture, officePoster, plaster, radialTexture,
   seededRandom, signTexture, terrazzo, wallShadow,
@@ -175,20 +176,26 @@ function makePlant(materials) {
 function makeFigure(hall) {
   const figure = place(hall, new THREE.Group(), 0.11, 0, -13.75);
   const black = new THREE.MeshBasicMaterial({ color: 0x090b0a });
-  function part(geometry, x, y, z) {
-    return place(figure, new THREE.Mesh(geometry, black), x, y, z);
+  function part(parent, geometry, x, y, z) {
+    return place(parent, new THREE.Mesh(geometry, black), x, y, z);
   }
-  part(new THREE.SphereGeometry(0.122, 12, 8), 0.027, 1.749, 0).scale.y = 1.19;
-  part(new THREE.CylinderGeometry(0.052, 0.071, 0.151, 9), 0.017, 1.583, 0);
-  part(new THREE.CapsuleGeometry(0.144, 0.328, 5, 10), 0, 1.302, 0).scale.set(1.36, 1, 0.70);
-  part(new THREE.CylinderGeometry(0.113, 0.14, 0.36, 9), 0, 0.995, 0).scale.x = 1.30;
+  part(figure, new THREE.SphereGeometry(0.122, 12, 8), 0.027, 1.749, 0).scale.y = 1.19;
+  part(figure, new THREE.CylinderGeometry(0.052, 0.071, 0.151, 9), 0.017, 1.583, 0);
+  part(figure, new THREE.CapsuleGeometry(0.144, 0.328, 5, 10), 0, 1.302, 0).scale.set(1.36, 1, 0.70);
+  part(figure, new THREE.CylinderGeometry(0.113, 0.14, 0.36, 9), 0, 0.995, 0).scale.x = 1.30;
+  const arms = [];
+  const legs = [];
   for (const side of [-1, 1]) {
-    part(new THREE.CapsuleGeometry(0.071, 0.644, 4, 8), side * 0.085, 0.445, 0).rotation.z = side * 0.037;
-    part(new THREE.CapsuleGeometry(0.053, 0.449, 4, 8), side * 0.185, 1.188, 0.019).rotation.z = side * 0.124;
-    part(new THREE.CapsuleGeometry(0.058, 0.090, 3, 7), side * 0.10, 0.074, 0.04).rotation.x = HALF_PI;
+    const leg = place(figure, new THREE.Group(), side * 0.085, 0.80, 0);
+    part(leg, new THREE.CapsuleGeometry(0.071, 0.644, 4, 8), 0, -0.355, 0).rotation.z = side * 0.037;
+    part(leg, new THREE.CapsuleGeometry(0.058, 0.090, 3, 7), side * 0.015, -0.726, 0.04).rotation.x = HALF_PI;
+    const arm = place(figure, new THREE.Group(), side * 0.185, 1.435, 0.019);
+    part(arm, new THREE.CapsuleGeometry(0.053, 0.449, 4, 8), 0, -0.247, 0).rotation.z = side * 0.124;
+    legs.push(leg);
+    arms.push(arm);
   }
   figure.visible = false;
-  return figure;
+  return { figure, arms, legs };
 }
 
 function makeFixture(hall, housing, x, z, intensity, reflectionMap) {
@@ -420,10 +427,11 @@ export function buildHall(parent) {
   const { water, rippleMap } = makeWater(hall);
   const hanging = { drop: 0.64, tilt: -0.36 };
   hanging.wires = makeHangingWires(hall, fixtures[0].mount, hanging.drop, hanging.tilt);
-  const figure = makeFigure(hall);
+  const walker = makeFigure(hall);
   return {
     hall, clock, hands, extinguisher, plant, missingDoor, movingDoor, ajarDoor, serviceRoom, poster,
-    exitSign, abnormalExitSign, exitFacade, exitDoor, distantLift, exitGlow, exitLight, loopPassage, fixtures, figure, extraPlants,
+    exitSign, abnormalExitSign, exitFacade, exitDoor, distantLift, exitGlow, exitLight, loopPassage, fixtures,
+    figure: walker.figure, passing: buildPassingFigure(hall, walker), extraPlants,
     water, rippleMap, hanging, shadow: makeWanderingShadow(hall), mist: makeMist(hall),
     cart: buildCleaningCart(hall), rain: buildUpwardRain(hall), vines: buildVines(hall, plant), height: HALL_HEIGHT,
   };

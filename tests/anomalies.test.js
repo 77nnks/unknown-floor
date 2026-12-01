@@ -49,6 +49,15 @@ function fixture() {
       time: 0,
       setTime(time) { stage.vines.time = time; },
     },
+    passing: {
+      time: 0,
+      apply() { stage.passing.time = 0; },
+      reset() { stage.passing.time = 0; },
+      setTime(time, previous, hearStep) {
+        stage.passing.time = time;
+        if (previous < 0.62 && time >= 0.62) hearStep?.(1.48);
+      },
+    },
     rippleMap: new Texture(),
     hanging: { drop: 0.64, tilt: -0.36, wires: new Group() },
     height: 2.8,
@@ -98,6 +107,7 @@ function snapshot(stage) {
     ripple: stage.rippleMap.offset.toArray(),
     rainTime: stage.rain.time,
     vineTime: stage.vines.time,
+    passingTime: stage.passing.time,
     glassFigure: stage.glassFigure.pose,
     clues: Object.values(stage.clues).map(clue => [clue.visible, clue.material.opacity]),
     lamps: stage.fixtures.map(({ tube, light, reflection }) => [
@@ -108,11 +118,11 @@ function snapshot(stage) {
   };
 }
 
-test('each of the thirty-seven anomalies changes the stage and restores its baseline', () => {
+test('each of the thirty-eight anomalies changes the stage and restores its baseline', () => {
   const stage = fixture();
   const controller = createAnomalyController(stage);
   const normal = snapshot(stage);
-  assert.equal(new Set(controller.anomalies.map(({ id }) => id)).size, 37);
+  assert.equal(new Set(controller.anomalies.map(({ id }) => id)).size, 38);
   for (const anomaly of controller.anomalies) {
     controller.load(anomaly);
     controller.face(LOOK_PRESETS[anomaly.lookDirection ?? (anomaly.gaze ? 'left' : 'front')]);
@@ -262,6 +272,24 @@ test('the two exit signs only separate when looking sideways', () => {
   controller.face(LOOK_PRESETS.left);
   controller.load(null);
   assert.equal(stage.overlappingSign.visible, false);
+});
+
+test('a passing step is delivered only during the frame that crosses its cue time', () => {
+  const stage = fixture();
+  const controller = createAnomalyController(stage);
+  const passing = controller.anomalies.find(({ id }) => id === 'a38');
+  const cues = [];
+  const hearStep = x => cues.push(x);
+  controller.load(passing);
+  controller.advance(0.5, hearStep);
+  assert.deepEqual(cues, []);
+  controller.advance(0.2, hearStep);
+  controller.advance(0.2, hearStep);
+  assert.deepEqual(cues, [1.48]);
+  controller.load(passing);
+  controller.advance(1);
+  controller.advance(1, hearStep);
+  assert.deepEqual(cues, [1.48]);
 });
 
 test('replacing a dynamic anomaly resets its progress before the new one starts', () => {

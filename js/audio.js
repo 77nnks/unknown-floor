@@ -53,12 +53,17 @@ export function createAudio() {
     if (context.state === 'suspended') context.resume().catch(() => {});
   }
 
-  function tone(frequency, target, seconds, volume, waveform = 'sine', delay = 0) {
+  function tone(frequency, target, seconds, volume, waveform = 'sine', delay = 0, pan = null) {
     if (!context || context.state === 'closed') return;
     const now = context.currentTime + delay;
     const envelope = context.createGain();
     envelope.gain.value = 0.0001;
-    envelope.connect(effects);
+    const stereo = pan === null ? null : context.createStereoPanner?.();
+    if (stereo) {
+      stereo.pan.value = pan;
+      stereo.connect(effects);
+    }
+    envelope.connect(stereo ?? effects);
     const source = oscillator(waveform, frequency, envelope);
     source.frequency.setValueAtTime(frequency, now);
     source.frequency.exponentialRampToValueAtTime(target, now + seconds);
@@ -70,6 +75,7 @@ export function createAudio() {
     source.onended = () => {
       source.disconnect();
       envelope.disconnect();
+      stereo?.disconnect();
     };
   }
 
@@ -87,6 +93,11 @@ export function createAudio() {
     press() { tone(268, 214, 0.11, 0.10, 'triangle'); },
     door(opening) { tone(opening ? 76 : 98, opening ? 116 : 66, 0.56, 0.105, 'triangle'); },
     arrival() { tone(680, 668, 0.31, 0.095, 'sine'); },
+    footstep(pan) {
+      if (mix.muted || mix.volume === 0) return;
+      tone(101, 57, 0.17, 0.104, 'triangle', 0, pan);
+      tone(337, 137, 0.081, 0.037, 'triangle', 0, pan);
+    },
     fault() {
       tone(111, 62, 0.72, 0.14, 'triangle');
       tone(54, 48, 0.62, 0.054, 'sine');

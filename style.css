@@ -459,6 +459,8 @@ kbd {
 .menu-actions .secondary-actions { margin-top: 0.7rem; }
 .menu-actions { margin-bottom: 1.65rem; }
 .volume-row { display: flex; align-items: center; width: min(23rem, 100%); gap: 0.75rem; color: #deded0; font-size: 0.93rem; }
+.volume-row + .volume-row { margin-top: 0.52rem; }
+.volume-row > span { flex: 0 0 4.4rem; }
 .volume-row input { flex: 1; min-width: 4rem; accent-color: #ed9b79; cursor: pointer; }
 .volume-row output { min-width: 3.26rem; font: 0.87rem var(--mono); text-align: right; }
 

@@ -12,8 +12,7 @@ const dialog = element('details');
 const screens = ['title', 'catalog', 'tutorial', 'play', 'pause', 'clear', 'webgl-error'];
 const modeInputs = [...document.querySelectorAll('input[name="mode"]')];
 const choices = [...document.querySelectorAll('.choice')];
-const volumeInputs = [...document.querySelectorAll('[data-volume]')];
-const volumeValues = [...document.querySelectorAll('[data-volume-value]')];
+const settingRanges = [...document.querySelectorAll('[data-range-setting]')];
 const muteButton = document.querySelector('[data-action="mute"]');
 const muteSetting = element('mute-setting');
 
@@ -87,15 +86,18 @@ function startGame(world) {
 
   function refreshSettings() {
     const settings = profile.data;
-    const { muted, volume } = settings;
+    const { muted, lookSensitivity } = settings;
     audio.setMix(settings);
+    world.setLookSensitivity(lookSensitivity);
     muteButton.setAttribute('aria-pressed', String(muted));
     muteButton.title = muted ? '音声をオンにする' : '音声をミュート';
     muteButton.querySelector('[data-sound-label]').textContent = muted ? '消音中' : '音声';
     muteSetting.checked = muted;
-    const percent = Math.round(volume * 100);
-    volumeInputs.forEach(field => { field.value = percent; });
-    volumeValues.forEach(output => { output.value = percent + '%'; });
+    for (const field of settingRanges) {
+      const percent = Math.round(settings[field.dataset.rangeSetting] * 100);
+      field.value = percent;
+      field.parentElement.querySelector('output').value = percent + '%';
+    }
   }
 
   function refreshRecord() {
@@ -270,8 +272,8 @@ function startGame(world) {
     });
   }
   muteSetting.addEventListener('change', () => setMuted(muteSetting.checked));
-  volumeInputs.forEach(field => field.addEventListener('input', () => {
-    profile.settings({ volume: Number(field.value) / 100 });
+  settingRanges.forEach(field => field.addEventListener('input', () => {
+    profile.settings({ [field.dataset.rangeSetting]: Number(field.value) / 100 });
     refreshSettings();
   }));
   refreshSettings();

@@ -25,18 +25,21 @@ export const MODES = Object.freeze({
 const EXIT_FLOOR = 1;
 const CATEGORY_WEIGHTS = { subtle: 0.7, paranormal: 0.2, spatial: 0.1 };
 const HARD_DIFFICULTY_WEIGHTS = [0.35, 1.1, 3.25];
+const respondsToView = anomaly => Boolean(anomaly.lookDirection || anomaly.gaze);
 
 export function createEncounterPicker(anomalies, random = Math.random) {
   const normalAnomalies = anomalies.filter(anomaly => !anomaly.hardOnly);
   let lastHadAnomaly = null;
   let streak = 0;
   let lastAnomaly = null;
+  let pickedViewAnomaly = false;
 
   return {
     reset() {
       lastHadAnomaly = null;
       streak = 0;
       lastAnomaly = null;
+      pickedViewAnomaly = false;
     },
     next(floor, mode = Mode.NORMAL) {
       const pool = mode === Mode.HARD ? anomalies : normalAnomalies;
@@ -55,9 +58,12 @@ export function createEncounterPicker(anomalies, random = Math.random) {
 
       const difficultyWeights = mode === Mode.HARD ? HARD_DIFFICULTY_WEIGHTS
         : floor >= 7 ? [2.8, 1, 0.32] : floor <= 4 ? [0.52, 1, 2.4] : [1, 1, 1];
-      const weights = candidates.map(({ category, difficulty }) =>
-        (CATEGORY_WEIGHTS[category] ?? 0.1) * difficultyWeights[difficulty - 1] / counts[category],
-      );
+      const introduceViewAnomaly = mode === Mode.NORMAL && !pickedViewAnomaly;
+      const weights = candidates.map(anomaly => {
+        const { category, difficulty } = anomaly;
+        const viewWeight = introduceViewAnomaly && respondsToView(anomaly) ? 2 : 1;
+        return (CATEGORY_WEIGHTS[category] ?? 0.1) * difficultyWeights[difficulty - 1] * viewWeight / counts[category];
+      });
       let draw = random() * weights.reduce((sum, weight) => sum + weight, 0);
       let encounter = candidates.at(-1);
       for (const [index, weight] of weights.entries()) {
@@ -69,6 +75,7 @@ export function createEncounterPicker(anomalies, random = Math.random) {
       }
 
       lastAnomaly = encounter.id;
+      pickedViewAnomaly ||= respondsToView(encounter);
       return encounter;
     },
   };

@@ -25,6 +25,7 @@ function normalizeProfile(data) {
       ? data.discoveries.filter(id => typeof id === 'string')
       : [])],
     volume: Number.isFinite(data?.volume) ? Math.max(0, Math.min(1, data.volume)) : 0.45,
+    lookSensitivity: Number.isFinite(data?.lookSensitivity) ? Math.max(0.45, Math.min(1.8, data.lookSensitivity)) : 1,
     muted: data?.muted === true,
   };
 }

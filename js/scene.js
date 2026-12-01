@@ -11,6 +11,7 @@ const YAW_LIMIT = THREE.MathUtils.degToRad(35);
 const PITCH_LIMIT = THREE.MathUtils.degToRad(20);
 const BASE_FOV = 65;
 const CATALOG_DETAIL_FOV = 46;
+const BASE_LOOK_SENSITIVITY = 0.0021;
 
 export function createScene(canvas) {
   const scene = new THREE.Scene();
@@ -39,13 +40,23 @@ export function createScene(canvas) {
   const view = { yaw: 0, pitch: 0 };
   let screen = null;
   let catalogZoom = false;
+  let lookSensitivity = BASE_LOOK_SENSITIVITY;
 
   function projection() {
     camera.fov = screen === 'catalog' && catalogZoom ? CATALOG_DETAIL_FOV : BASE_FOV;
-    const offset = { title: -5.35, catalog: -12.0 }[screen] ?? 0;
+    const rightTurn = THREE.MathUtils.clamp(-view.yaw / YAW_LIMIT, 0, 1);
+    const catalogOffset = THREE.MathUtils.lerp(-12.0, -4.6, rightTurn);
+    const offset = { title: -5.35, catalog: catalogOffset }[screen] ?? 0;
     const scale = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) / Math.tan(THREE.MathUtils.degToRad(BASE_FOV / 2));
     camera.filmOffset = offset * scale;
     camera.updateProjectionMatrix();
+  }
+
+  function setView(yaw, pitch) {
+    const movedSideways = view.yaw !== yaw;
+    view.yaw = yaw;
+    view.pitch = pitch;
+    if (screen === 'catalog' && movedSideways) projection();
   }
 
   return {
@@ -71,14 +82,20 @@ export function createScene(canvas) {
       projection();
     },
     look(dx, dy) {
-      view.yaw = THREE.MathUtils.clamp(view.yaw - dx * 0.0021, -YAW_LIMIT, YAW_LIMIT);
-      view.pitch = THREE.MathUtils.clamp(view.pitch - dy * 0.0021, -PITCH_LIMIT, PITCH_LIMIT);
+      setView(
+        THREE.MathUtils.clamp(view.yaw - dx * lookSensitivity, -YAW_LIMIT, YAW_LIMIT),
+        THREE.MathUtils.clamp(view.pitch - dy * lookSensitivity, -PITCH_LIMIT, PITCH_LIMIT),
+      );
+    },
+    setLookSensitivity(multiplier) {
+      lookSensitivity = BASE_LOOK_SENSITIVITY * multiplier;
     },
     lookAt(direction) {
-      Object.assign(view, LOOK_PRESETS[direction]);
+      const { yaw, pitch } = LOOK_PRESETS[direction];
+      setView(yaw, pitch);
     },
     resetLook() {
-      Object.assign(view, LOOK_PRESETS.front);
+      setView(0, 0);
     },
     pickControl(clientX, clientY) {
       const bounds = canvas.getBoundingClientRect();

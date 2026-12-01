@@ -211,6 +211,21 @@ test('hard mode weights difficult encounters more heavily from the first floor',
   assert.equal(picker.next(13, Mode.HARD), difficult);
 });
 
+test('normal mode introduces view-based encounters, then uses the regular weights after the first one', () => {
+  const regular = { ...FIRST, difficulty: 2 };
+  const other = { ...regular, id: 'other' };
+  const side = { ...regular, id: 'left', lookDirection: 'left' };
+  const shadow = { ...regular, id: 'shadow', gaze() {} };
+  const rolls = [0.1, 0.4, 0.1, 0.6, 0.1, 0.4, 0.1, 0.4];
+  const picker = createEncounterPicker([regular, other, side, shadow], () => rolls.shift());
+  assert.equal(picker.next(9, Mode.NORMAL), side);
+  assert.equal(picker.next(8, Mode.NORMAL), other);
+  picker.reset();
+  assert.equal(picker.next(9, Mode.NORMAL), side);
+  picker.reset();
+  assert.equal(picker.next(13, Mode.HARD), other);
+});
+
 test('the catalog opens only from the title and does not affect a run', () => {
   const game = new ElevatorGame(createEncounterPicker([FIRST]));
   game.selectMode(Mode.HARD);

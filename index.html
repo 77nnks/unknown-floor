@@ -74,6 +74,13 @@
             <button type="button" data-preview="replay" hidden>最初から再生</button>
           </div>
         </div>
+        <div class="catalog-controls" role="group" aria-label="図鑑の視点">
+          <button type="button" data-look="left" aria-label="左を見る">左</button>
+          <button type="button" data-look="up" aria-label="上を見る">上</button>
+          <button type="button" data-look="front">正面</button>
+          <button type="button" data-look="down" aria-label="下を見る">下</button>
+          <button type="button" data-look="right" aria-label="右を見る">右</button>
+        </div>
       </div>
     </section>
 
@@ -81,7 +88,7 @@
       <div class="tutorial-copy">
         <p class="eyebrow">正常な廊下</p>
         <h2 id="tutorial-title">この風景を覚えてください。</h2>
-        <p><strong>異変があれば W で上昇、なければ S で下降。</strong><br>正解すると表示が1階分下がります。間違えると<span id="tutorial-floor">9</span>階に戻り、1階に着けば脱出です。</p>
+        <p><strong>異変ありは W、なしは S。廊下と、エレベーター内の左右・天井・足元を観察できます。</strong><br>正解すると1階分下がり、間違えると<span id="tutorial-floor">9</span>階に戻ります。1階に着けば脱出です。</p>
       </div>
       <button type="button" class="primary" data-action="begin">本編を開始 <kbd>Enter</kbd></button>
     </section>
@@ -98,7 +105,8 @@
       </div>
     </section>
     <div id="look-help" class="look-help" hidden>
-      <span id="look-hint">画面クリックで視点操作</span><span><kbd>R</kbd> 正面</span>
+      <span id="look-hint">画面クリックでマウス視点</span>
+      <span><kbd>A</kbd> <kbd>D</kbd> 左右</span><span><kbd>Q</kbd> <kbd>E</kbd> 上下</span><span><kbd>R</kbd> 正面</span>
     </div>
     <output id="floor-readout" class="sr-only" aria-live="polite"></output>
 
@@ -157,6 +165,8 @@
         <div><dt><kbd>W</kbd> / <kbd>↑</kbd></dt><dd>異変あり・上昇</dd></div>
         <div><dt><kbd>S</kbd> / <kbd>↓</kbd></dt><dd>異変なし・下降</dd></div>
         <div><dt>マウス</dt><dd>廊下をクリックして視点移動。画面下部のボタンと操作盤はクリックで判断。</dd></div>
+        <div><dt><kbd>A</kbd> <kbd>D</kbd></dt><dd>左・右を見る（←／→も可）</dd></div>
+        <div><dt><kbd>Q</kbd> <kbd>E</kbd></dt><dd>上・下を見る</dd></div>
         <div><dt><kbd>R</kbd></dt><dd>視点を正面へ戻す</dd></div>
         <div><dt><kbd>F</kbd></dt><dd>全画面切り替え</dd></div>
         <div><dt><kbd>Esc</kbd></dt><dd>一時停止・カーソルを解放</dd></div>

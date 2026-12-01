@@ -1,4 +1,5 @@
 import { State } from './game.js';
+import { LOOK_KEYS } from './view.js';
 
 export function bindInput({ canvas, dialog, game, world, actions, invalidate, setLookHint }) {
   let pointerLocked = false;
@@ -6,7 +7,7 @@ export function bindInput({ canvas, dialog, game, world, actions, invalidate, se
   const canPlay = () => game.canPause;
 
   function reportPointerLock() {
-    setLookHint(pointerLocked ? 'マウスで視点操作' : pointerFailed ? '固定視点' : '画面クリックで視点操作');
+    setLookHint(pointerLocked ? 'マウスで視点操作' : pointerFailed ? 'キーボードで視点操作' : '画面クリックでマウス視点');
   }
 
   function failed() {
@@ -66,7 +67,9 @@ export function bindInput({ canvas, dialog, game, world, actions, invalidate, se
     if (key === 'escape' && game.state === State.CATALOG) action = actions.title;
     if (key === 'escape' && canPlay()) action = actions.pause;
     if (key === 'f') action = actions.fullscreen;
-    if (key === 'r' && canPlay()) action = actions.center;
+    if ((canPlay() || game.state === State.CATALOG) && Object.hasOwn(LOOK_KEYS, key)) {
+      action = () => actions.lookAt(LOOK_KEYS[key]);
+    }
     if (game.state === State.OBSERVING) {
       if (key === 'w' || key === 'arrowup') action = actions.up;
       if (key === 's' || key === 'arrowdown') action = actions.down;

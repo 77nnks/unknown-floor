@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { Group, MeshBasicMaterial, MeshStandardMaterial, PointLight, Texture } from '../vendor/three/three.module.js';
+import { Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, PointLight, Texture } from '../vendor/three/three.module.js';
 import { createAnomalyController } from '../js/anomalies.js';
+import { LOOK_PRESETS, clueOpacity } from '../js/view.js';
 
 function fixture() {
   const stage = {
@@ -20,8 +21,17 @@ function fixture() {
     distantLift: new Group(),
     figure: new Group(),
     extraPlants: new Group(),
+    clues: Object.fromEntries(['left', 'right', 'up', 'down'].map(direction => {
+      const clue = new Mesh(undefined, new MeshBasicMaterial({ opacity: 0 }));
+      clue.visible = false;
+      return [direction, clue];
+    })),
+    water: new Group(),
+    rippleMap: new Texture(),
+    hanging: { drop: 0.64, tilt: -0.36, wires: new Group() },
     height: 2.8,
     fixtures: Array.from({ length: 5 }, () => ({
+      mount: new Group(),
       tube: new MeshStandardMaterial({ color: 0xe1e9d9, emissive: 0xd3e6ce, emissiveIntensity: 2.1 }),
       light: new PointLight(0xd3e6ce, 18),
       reflection: { material: new MeshBasicMaterial({ color: 0xb5cbac }), visible: true },
@@ -36,6 +46,8 @@ function fixture() {
   stage.figure.visible = false;
   stage.extraPlants.visible = false;
   stage.distantLift.visible = false;
+  stage.water.visible = false;
+  stage.hanging.wires.visible = false;
   return stage;
 }
 
@@ -44,10 +56,13 @@ function snapshot(stage) {
     stage.hall, stage.clock, ...stage.hands, stage.extinguisher, stage.plant,
     stage.missingDoor, stage.movingDoor, stage.ajarDoor, stage.poster, stage.figure, stage.extraPlants,
     stage.exitFacade, stage.distantLift,
+    stage.water, stage.hanging.wires, ...stage.fixtures.map(fixture => fixture.mount),
   ];
   return {
     nodes: nodes.map(node => [node.position.toArray(), node.scale.toArray(), node.rotation.toArray(), node.visible]),
     sign: stage.exitSign.material.map,
+    ripple: stage.rippleMap.offset.toArray(),
+    clues: Object.values(stage.clues).map(clue => [clue.visible, clue.material.opacity]),
     lamps: stage.fixtures.map(({ tube, light, reflection }) => [
       tube.color.getHex(), tube.emissive.getHex(), tube.emissiveIntensity,
       light.color.getHex(), light.intensity, reflection.material.color.getHex(), reflection.material.opacity,
@@ -56,19 +71,45 @@ function snapshot(stage) {
   };
 }
 
-test('each of the twenty-two anomalies changes the stage and restores its baseline', () => {
+test('each of the twenty-eight anomalies changes the stage and restores its baseline', () => {
   const stage = fixture();
   const controller = createAnomalyController(stage);
   const normal = snapshot(stage);
-  assert.equal(new Set(controller.anomalies.map(({ id }) => id)).size, 22);
+  assert.equal(new Set(controller.anomalies.map(({ id }) => id)).size, 28);
   for (const anomaly of controller.anomalies) {
     controller.load(anomaly);
+    controller.face(LOOK_PRESETS[anomaly.lookDirection ?? 'front']);
     controller.advance(1.25);
     assert.notDeepEqual(snapshot(stage), normal, anomaly.name);
     controller.load(null);
     assert.deepEqual(snapshot(stage), normal, anomaly.name);
     assert.equal(controller.advance(3), false);
   }
+});
+
+test('directional clues only appear in their own direction and clear when the player looks away', () => {
+  const stage = fixture();
+  const controller = createAnomalyController(stage);
+  const lookout = controller.anomalies.filter(anomaly => anomaly.lookDirection);
+  assert.equal(lookout.length, 4);
+  for (const anomaly of lookout) {
+    controller.load(anomaly);
+    const clue = stage.clues[anomaly.lookDirection];
+    for (const [direction, view] of Object.entries(LOOK_PRESETS)) {
+      controller.face(view);
+      assert.equal(clue.visible, direction === anomaly.lookDirection, anomaly.name);
+    }
+    controller.face(LOOK_PRESETS[anomaly.lookDirection]);
+    controller.load(null);
+    assert.equal(clue.visible, false);
+    assert.equal(clue.material.opacity, 0);
+  }
+});
+
+test('a partially turned view reveals a partial clue', () => {
+  const opacity = clueOpacity({ yaw: 0.38, pitch: 0.12 }, 'left');
+  assert.ok(opacity > 0 && opacity < 1);
+  assert.equal(clueOpacity({ yaw: -0.38, pitch: 0.12 }, 'left'), 0);
 });
 
 test('replacing a dynamic anomaly resets its progress before the new one starts', () => {

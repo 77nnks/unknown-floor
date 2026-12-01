@@ -1,12 +1,14 @@
+import { clueOpacity } from './view.js';
+
 function ease(time, duration) {
   const t = Math.max(0, Math.min(1, time / duration));
   return t * t * (3 - 2 * t);
 }
-
 export function createAnomalyController(stage) {
   const {
     hall, clock, hands, extinguisher, plant, missingDoor, movingDoor, ajarDoor, poster,
     exitSign, abnormalExitSign, exitFacade, distantLift, fixtures, figure, extraPlants, height,
+    clues, water, rippleMap, hanging,
   } = stage;
   const clockPosition = clock.position.clone();
   const clockScale = clock.scale.clone();
@@ -39,6 +41,9 @@ export function createAnomalyController(stage) {
   const lampDelay = 0.56;
   const lampFade = 0.55;
   const squeezeSeconds = 3.9;
+  const nearestFixture = fixtures[0].mount;
+  const lampHeight = nearestFixture.position.y;
+  const lampTilt = nearestFixture.rotation.z;
 
   function dimFixture(index, amount) {
     const { tube, light, reflection } = fixtures[index];
@@ -236,6 +241,46 @@ export function createAnomalyController(stage) {
         hall.position.y = hallY;
       },
     },
+    {
+      id: 'a23', name: '湿った手形', description: '左を向くと、エレベーターの点検口に濡れた手形が浮かぶ。',
+      category: 'subtle', difficulty: 2, lookDirection: 'left',
+    },
+    {
+      id: 'a24', name: '映り込む同乗者', description: '右のガラスを正面に捉えると、人の姿が映り込む。',
+      category: 'paranormal', difficulty: 3, hardOnly: true, lookDirection: 'right',
+    },
+    {
+      id: 'a25', name: '通気口の目', description: '上を向くと、天井の通気口の隙間から目がこちらを見ている。',
+      category: 'paranormal', difficulty: 3, hardOnly: true, lookDirection: 'up',
+    },
+    {
+      id: 'a26', name: '床に残る足跡', description: '足元を見下ろすと、エレベーターの中に白い靴跡が現れる。',
+      category: 'subtle', difficulty: 2, lookDirection: 'down',
+    },
+    {
+      id: 'a27', name: '水没した廊下', description: '廊下の床が浅い水に覆われ、青白い波紋がゆっくり流れる。',
+      category: 'spatial', difficulty: 1,
+      apply() { water.visible = true; },
+      reset() {
+        water.visible = false;
+        rippleMap.offset.set(0, 0);
+      },
+      update(time) { rippleMap.offset.set(Math.sin(time * 0.5) * 0.08, (time * 0.16) % 1); },
+    },
+    {
+      id: 'a28', name: '外れた蛍光灯', description: '一番手前の蛍光灯が天井から外れ、傾いたままケーブルにぶら下がっている。',
+      category: 'subtle', difficulty: 1,
+      apply() {
+        nearestFixture.position.y = lampHeight - hanging.drop;
+        nearestFixture.rotation.z = hanging.tilt;
+        hanging.wires.visible = true;
+      },
+      reset() {
+        nearestFixture.position.y = lampHeight;
+        nearestFixture.rotation.z = lampTilt;
+        hanging.wires.visible = false;
+      },
+    },
   ];
 
   let active = null;
@@ -243,10 +288,22 @@ export function createAnomalyController(stage) {
   return {
     anomalies,
     load(encounter) {
-      active?.reset();
+      if (active?.lookDirection) {
+        const clue = clues[active.lookDirection];
+        clue.visible = false;
+        clue.material.opacity = 0;
+      }
+      active?.reset?.();
       time = 0;
       active = encounter;
       active?.apply?.();
+    },
+    face(view) {
+      const direction = active?.lookDirection;
+      if (!direction) return;
+      const clue = clues[direction];
+      clue.material.opacity = clueOpacity(view, direction);
+      clue.visible = clue.material.opacity > 0;
     },
     advance(delta) {
       if (!active?.update) return false;

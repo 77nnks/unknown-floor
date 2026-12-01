@@ -1,7 +1,7 @@
 import * as THREE from '../vendor/three/three.module.js';
 import { box, place, plane, standard } from './geometry.js';
 import {
-  brushedMetal, clockTexture, fixtureReflection, floorTexture, officePoster, plaster, radialTexture,
+  brushedMetal, canvasTexture, clockTexture, fixtureReflection, floorTexture, officePoster, plaster, radialTexture,
   seededRandom, signTexture, terrazzo, wallShadow,
 } from './textures.js';
 
@@ -159,17 +159,63 @@ function makeFigure(hall) {
 function makeFixture(hall, housing, x, z, intensity, reflectionMap) {
   const color = 0xc5e4d5;
   const tube = standard(0xe1e9d9, { emissive: color, emissiveIntensity: 2.1, roughness: 0.45 });
-  box(hall, housing, 1.408, 0.043, 0.276, x, 2.771, z);
-  box(hall, housing, 1.323, 0.041, 0.226, x, 2.737, z);
+  const mount = place(hall, new THREE.Group(), x, 2.771, z);
+  box(mount, housing, 1.408, 0.043, 0.276, 0, 0, 0);
+  box(mount, housing, 1.323, 0.041, 0.226, 0, -0.034, 0);
   for (const offset of [-0.061, 0.061]) {
-    box(hall, tube, 1.198, 0.035, 0.081, x, 2.710, z + offset);
+    box(mount, tube, 1.198, 0.035, 0.081, 0, -0.061, offset);
   }
-  const light = place(hall, new THREE.PointLight(color, intensity, 6.9, 2), x, 2.635, z);
+  const light = place(mount, new THREE.PointLight(color, intensity, 6.9, 2), 0, -0.136, 0);
   const reflection = floorMark(hall, new THREE.MeshBasicMaterial({
     map: reflectionMap, color: 0xb1d0bc, transparent: true, depthWrite: false,
     blending: THREE.AdditiveBlending, opacity: Math.min(0.37, 0.19 + intensity / 115),
   }), 1.96, 1.85, x, z + 0.38);
-  return { tube, light, reflection };
+  return { mount, tube, light, reflection };
+}
+
+function makeWater(hall) {
+  const surface = canvasTexture(128, 128, (context, width, height) => {
+    const ripple = context.createImageData(width, height);
+    for (let y = 0; y < height; y += 1) {
+      for (let x = 0; x < width; x += 1) {
+        const u = x / width * Math.PI * 2;
+        const v = y / height * Math.PI * 2;
+        const wave = Math.sin(v * 3 + Math.sin(u * 2 + v) * 1.35 + Math.cos(u * 2 - v));
+        const cross = Math.cos(u * 3 - v * 2 + Math.sin(u + v));
+        const glow = Math.pow(Math.max(0, wave), 8) * (0.30 + 0.70 * cross * cross);
+        const i = (y * width + x) * 4;
+        ripple.data[i] = 61 + glow * 98;
+        ripple.data[i + 1] = 107 + glow * 110;
+        ripple.data[i + 2] = 107 + glow * 116;
+        ripple.data[i + 3] = 112 + glow * 112;
+      }
+    }
+    context.putImageData(ripple, 0, 0);
+  }, 2, 7).texture;
+  const water = place(hall, new THREE.Group(), 0, 0, 0);
+  const rippleMaterial = new THREE.MeshBasicMaterial({ map: surface, transparent: true, depthWrite: false, opacity: 0.7 });
+  floorMark(water, rippleMaterial, HALL_WIDTH, HALL_DEPTH, 0, -9).position.y = 0.126;
+  const edge = new THREE.MeshBasicMaterial({ color: 0x68a8a1, transparent: true, depthWrite: false, opacity: 0.48 });
+  box(water, edge, HALL_WIDTH, 0.125, 0.009, 0, 0.0625, -0.045);
+  water.visible = false;
+  return { water, rippleMap: surface };
+}
+
+function makeHangingWires(hall, mount, drop, tilt) {
+  const wires = place(hall, new THREE.Group(), 0, 0, mount.position.z);
+  const material = standard(0x1c2621);
+  const geometry = new THREE.CylinderGeometry(0.009, 0.009, 1, 6);
+  for (const x of [-0.49, 0.49]) {
+    const ceiling = new THREE.Vector3(x, mount.position.y, 0);
+    const casing = new THREE.Vector3(x * Math.cos(tilt), mount.position.y - drop + x * Math.sin(tilt), 0);
+    const midpoint = ceiling.clone().lerp(casing, 0.5);
+    const span = casing.sub(ceiling);
+    const wire = place(wires, new THREE.Mesh(geometry, material), midpoint.x, midpoint.y, midpoint.z);
+    wire.scale.y = span.length();
+    wire.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), span.normalize());
+  }
+  wires.visible = false;
+  return wires;
 }
 
 function makeDistantLift(hall, trim, dark, metal, handle) {
@@ -258,10 +304,13 @@ export function buildHall(parent) {
   const fixtures = [-1.66, -5.22, -8.67, -12.04, -15.48].map((z, index) =>
     makeFixture(hall, trim, 0, z, 19 - index * 2.6, reflectionMap),
   );
+  const { water, rippleMap } = makeWater(hall);
+  const hanging = { drop: 0.64, tilt: -0.36 };
+  hanging.wires = makeHangingWires(hall, fixtures[0].mount, hanging.drop, hanging.tilt);
   const figure = makeFigure(hall);
   return {
     hall, clock, hands, extinguisher, plant, missingDoor, movingDoor, ajarDoor, poster,
     exitSign, abnormalExitSign, exitFacade, distantLift, exitGlow, exitLight, fixtures, figure, extraPlants,
-    height: HALL_HEIGHT,
+    water, rippleMap, hanging, height: HALL_HEIGHT,
   };
 }

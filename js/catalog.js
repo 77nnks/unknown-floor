@@ -1,6 +1,6 @@
 const CATEGORY_LABELS = { subtle: '微細な変化', paranormal: '心霊現象', spatial: '空間の異常' };
 
-export function createCatalog(section, anomalies, onPreview) {
+export function createCatalog(section, anomalies, { onPreview, onLook }) {
   const entries = section.querySelector('#catalog-entries');
   const empty = section.querySelector('#catalog-empty');
   const detail = section.querySelector('#catalog-detail');
@@ -25,11 +25,14 @@ export function createCatalog(section, anomalies, onPreview) {
       if (!button.disabled) button.setAttribute('aria-pressed', String(id === selected?.id));
     }
     if (selected) {
-      const { name, category, description, hardOnly } = selected;
-      section.querySelector('#catalog-category').textContent = CATEGORY_LABELS[category] + (hardOnly ? ' · ハード限定' : '');
+      const { name, category, description, hardOnly, lookDirection } = selected;
+      section.querySelector('#catalog-category').textContent = [
+        CATEGORY_LABELS[category], hardOnly && 'ハード限定', lookDirection && '視点で変化',
+      ].filter(Boolean).join(' · ');
       section.querySelector('#catalog-name').textContent = name;
       section.querySelector('#catalog-description').textContent = description;
     }
+    onLook(selected?.lookDirection ?? 'front');
     preview(!selected);
   }
 
@@ -61,6 +64,9 @@ export function createCatalog(section, anomalies, onPreview) {
   normal.addEventListener('click', () => preview(true));
   anomalous.addEventListener('click', () => preview(false));
   replay.addEventListener('click', () => preview(false));
+  for (const button of section.querySelectorAll('[data-look]')) {
+    button.addEventListener('click', () => onLook(button.dataset.look));
+  }
 
   return {
     open(discoveries) {

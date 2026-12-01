@@ -1,6 +1,8 @@
 import * as THREE from '../vendor/three/three.module.js';
 import { buildElevator } from './elevator.js';
 import { buildHall } from './stage.js';
+import { buildCabinDetails } from './cabin-details.js';
+import { LOOK_PRESETS } from './view.js';
 
 const EYE_HEIGHT = 1.65;
 const LEVEL_PITCH = -0.004;
@@ -28,11 +30,11 @@ export function createScene(canvas) {
 
   const stage = buildHall(scene);
   const elevator = buildElevator(scene);
+  stage.clues = buildCabinDetails(scene);
   const ray = new THREE.Raycaster();
   const mouse = new THREE.Vector2();
   const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
-  let yaw = 0;
-  let pitch = 0;
+  const view = { yaw: 0, pitch: 0 };
   let filmOffset = 0;
 
   function projection() {
@@ -43,6 +45,7 @@ export function createScene(canvas) {
   return {
     stage,
     elevator,
+    get view() { return view; },
     resize() {
       const width = Math.max(1, canvas.clientWidth);
       const height = Math.max(1, canvas.clientHeight);
@@ -58,12 +61,14 @@ export function createScene(canvas) {
       projection();
     },
     look(dx, dy) {
-      yaw = THREE.MathUtils.clamp(yaw - dx * 0.0021, -YAW_LIMIT, YAW_LIMIT);
-      pitch = THREE.MathUtils.clamp(pitch - dy * 0.0021, -PITCH_LIMIT, PITCH_LIMIT);
+      view.yaw = THREE.MathUtils.clamp(view.yaw - dx * 0.0021, -YAW_LIMIT, YAW_LIMIT);
+      view.pitch = THREE.MathUtils.clamp(view.pitch - dy * 0.0021, -PITCH_LIMIT, PITCH_LIMIT);
+    },
+    lookAt(direction) {
+      Object.assign(view, LOOK_PRESETS[direction]);
     },
     resetLook() {
-      yaw = 0;
-      pitch = 0;
+      Object.assign(view, LOOK_PRESETS.front);
     },
     pickControl(clientX, clientY) {
       const bounds = canvas.getBoundingClientRect();
@@ -82,7 +87,7 @@ export function createScene(canvas) {
       const movement = traveling && !reduceMotion.matches ? Math.sin(Math.PI * time) : 0;
       const direction = game.direction === 'up' ? 1 : -1;
       camera.position.y = EYE_HEIGHT + movement * (direction * 0.012 + Math.sin(time * 39) * 0.004);
-      camera.rotation.set(LEVEL_PITCH + pitch, yaw, movement * Math.sin(time * 24) * 0.0015);
+      camera.rotation.set(LEVEL_PITCH + view.pitch, view.yaw, movement * Math.sin(time * 24) * 0.0015);
       elevator.setDoor(game.doorOpen);
       elevator.setDisplay(game.floor, game.direction, fault);
       renderer.render(scene, camera);

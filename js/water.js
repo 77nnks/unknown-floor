@@ -1,5 +1,5 @@
 import * as THREE from '../vendor/three/three.module.js';
-import { box, place, plane } from './geometry.js';
+import { box, place } from './geometry.js';
 
 const WATER_HEIGHT = 0.126;
 
@@ -7,6 +7,21 @@ export function buildWaterSurface(hall, width, depth, fixtures) {
   const group = place(hall, new THREE.Group(), 0, 0, 0);
   const waterTime = { value: 0 };
   const lamps = fixtures.map(({ mount }) => new THREE.Vector2(mount.position.x, mount.position.z));
+  const ripples = `
+    uniform float waterTime;
+    varying vec3 waterPoint;
+    float shoreMask(vec2 point) {
+      float edge = min(${(width / 2).toFixed(4)} - abs(point.x), min(-point.y, ${depth.toFixed(4)} + point.y));
+      return smoothstep(0.0, 0.25, edge);
+    }
+    vec3 ripplePhase(vec2 point) {
+      return vec3(
+        dot(point, vec2(5.1, 3.8)) - waterTime * 1.26,
+        dot(point, vec2(2.4, -6.2)) + waterTime * 1.64,
+        dot(point, vec2(8.7, 3.1)) - waterTime * 1.38
+      );
+    }
+  `;
   const material = new THREE.MeshBasicMaterial({
     color: 0x467868, transparent: true, depthWrite: false, opacity: 0.36,
   });
@@ -15,22 +30,31 @@ export function buildWaterSurface(hall, width, depth, fixtures) {
     shader.uniforms.lampCenters = { value: lamps };
     shader.uniforms.lampHeight = { value: fixtures[0].mount.position.y - 0.061 };
     shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 waterPoint;')
+      .replace('#include <common>', `#include <common>\n${ripples}`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
+        vec2 stillWater = (modelMatrix * vec4(position, 1.0)).xz;
+        vec3 phase = ripplePhase(stillWater);
+        float height = 0.0052 * sin(phase.x) + 0.0031 * sin(phase.y) + 0.0016 * cos(phase.z);
+        transformed.z += shoreMask(stillWater) * height;
         waterPoint = (modelMatrix * vec4(transformed, 1.0)).xyz;`);
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', `#include <common>
-        varying vec3 waterPoint;
-        uniform float waterTime;
+        ${ripples}
         uniform float lampHeight;
         uniform vec2 lampCenters[${lamps.length}];`)
       .replace('#include <color_fragment>', `#include <color_fragment>
         vec2 point = waterPoint.xz;
-        float waveX = sin(dot(point, vec2(5.1, 3.8)) - waterTime * 1.26);
-        float waveZ = sin(dot(point, vec2(2.4, -6.2)) + waterTime * 1.64);
-        float rippleX = cos(dot(point, vec2(8.7, -1.1)) + waterTime * 1.38);
+        vec3 phase = ripplePhase(point);
+        float waveX = sin(phase.x);
+        float waveZ = sin(phase.y);
+        float rippleX = cos(phase.z);
         float rippleZ = cos(dot(point, vec2(4.7, 3.1)) - waterTime * 1.14);
-        vec3 surfaceNormal = normalize(vec3(0.020 * waveX + 0.011 * rippleX, 1.0, 0.023 * waveZ + 0.012 * rippleZ));
+        vec2 slope = shoreMask(point) * (
+          0.0052 * cos(phase.x) * vec2(5.1, 3.8)
+          + 0.0031 * cos(phase.y) * vec2(2.4, -6.2)
+          - 0.0016 * sin(phase.z) * vec2(8.7, 3.1)
+        );
+        vec3 surfaceNormal = normalize(vec3(-slope.x, 1.0, -slope.y));
         vec3 incoming = normalize(waterPoint - cameraPosition);
         vec3 reflected = reflect(incoming, surfaceNormal);
         vec2 ceiling = point + reflected.xz * ((lampHeight - waterPoint.y) / max(reflected.y, 0.025));
@@ -51,7 +75,8 @@ export function buildWaterSurface(hall, width, depth, fixtures) {
       `);
   };
 
-  const surface = plane(group, material, width, depth, 0, WATER_HEIGHT, -depth / 2);
+  const shape = new THREE.PlaneGeometry(width, depth, 32, 124);
+  const surface = place(group, new THREE.Mesh(shape, material), 0, WATER_HEIGHT, -depth / 2);
   surface.rotation.x = -Math.PI / 2;
   const edge = new THREE.MeshBasicMaterial({ color: 0x68a8a1, transparent: true, depthWrite: false, opacity: 0.48 });
   box(group, edge, width, WATER_HEIGHT, 0.009, 0, WATER_HEIGHT / 2, -0.045);

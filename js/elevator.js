@@ -1,5 +1,5 @@
 import * as THREE from '../vendor/three/three.module.js';
-import { box, place, plane, standard } from './geometry.js';
+import { beveledBox, box, place, plane, standard } from './geometry.js';
 import { brushedMetal, floorTexture, radialTexture, signTexture } from './textures.js';
 
 const APERTURE = 2.80;
@@ -7,7 +7,7 @@ const DOOR_HEIGHT = 2.65;
 
 function makeControlPanel(cabin, metal, edge, dark) {
   const panel = place(cabin, new THREE.Group(), 1.73, 1.56, 0.371);
-  box(panel, edge, 0.418, 0.967, 0.045, 0, 0, 0);
+  beveledBox(panel, edge, 0.418, 0.967, 0.045, 0, 0, 0, 0.011);
   box(panel, metal, 0.387, 0.936, 0.025, 0, 0, 0.028);
   const label = signTexture('運転操作盤', 'LIFT CONTROL', '#c7c6ae', '#3b4039');
   plane(panel, standard(0xffffff, { map: label }), 0.286, 0.088, 0, 0.369, 0.043);
@@ -57,7 +57,7 @@ export function buildElevator(parent) {
       box(cabin, metal, 0.027, 3.03, 1.119, side * 2.119, 1.59, 0.584 + index * 1.133);
     }
     box(cabin, edge, 0.082, 0.148, 3.36, side * 2.10, 0.082, 1.71);
-    box(cabin, highlight, 0.060, 0.040, 2.30, side * 1.995, 0.99, 1.86);
+    beveledBox(cabin, highlight, 0.060, 0.040, 2.30, side * 1.995, 0.99, 1.86, 0.008);
     for (const z of [0.76, 2.97]) {
       box(cabin, edge, 0.125, 0.061, 0.082, side * 2.034, 0.99, z);
     }
@@ -70,7 +70,7 @@ export function buildElevator(parent) {
   }
 
   box(cabin, metal, 4.36, 0.548, 0.37, 0, 2.903, 0.191);
-  box(cabin, edge, 2.961, 0.11, 0.39, 0, 2.714, 0.215);
+  beveledBox(cabin, edge, 2.961, 0.11, 0.39, 0, 2.714, 0.215, 0.014);
   box(cabin, highlight, 2.849, 0.025, 0.026, 0, 2.663, 0.412);
   box(cabin, dark, 2.986, 0.030, 0.238, 0, 0.006, 0.185);
   for (let index = 0; index < 5; index += 1) {
@@ -88,7 +88,7 @@ export function buildElevator(parent) {
     0.041, DOOR_HEIGHT - 0.039, 0.009, 0, 1.331, 0.043);
 
   const readout = floorTexture();
-  box(cabin, edge, 0.747, 0.263, 0.047, 0, 2.876, 0.389);
+  beveledBox(cabin, edge, 0.747, 0.263, 0.047, 0, 2.876, 0.389, 0.012);
   box(cabin, dark, 0.696, 0.218, 0.024, 0, 2.876, 0.421);
   plane(cabin, new THREE.MeshBasicMaterial({ map: readout.texture, toneMapped: false }), 0.657, 0.192, 0, 2.876, 0.437);
   const { hitAreas, lamps } = makeControlPanel(cabin, metal, edge, dark);

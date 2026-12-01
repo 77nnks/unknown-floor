@@ -1,8 +1,9 @@
 import * as THREE from '../vendor/three/three.module.js';
-import { box, place, plane, standard } from './geometry.js';
+import { beveledBox, box, place, plane, standard } from './geometry.js';
 import { canvasTexture, floorTexture, radialTexture, signTexture } from './textures.js';
 import { buildVentFasteners } from './vent-fasteners.js';
 import { buildObservationPortal } from './observation-portal.js';
+import { buildClimbingShadow } from './climbing-shadow.js';
 
 function silhouetteTexture(draw) {
   return canvasTexture(256, 256, ctx => {
@@ -186,7 +187,7 @@ export function buildCabinDetails(scene, ceiling) {
   const trim = standard(0x757d6b, { metalness: 0.34, roughness: 0.37 });
   const service = place(scene, new THREE.Group(), -2.096, 1.89, 1.39);
   service.rotation.y = Math.PI / 2;
-  box(service, shell, 0.79, 0.76, 0.049, 0, 0, 0.021);
+  beveledBox(service, shell, 0.79, 0.76, 0.049, 0, 0, 0.021, 0.010);
   box(service, trim, 0.67, 0.63, 0.022, 0, -0.041, 0.051);
   const serviceHatch = buildServiceHatch(service, shell);
   const panelLabel = new THREE.MeshBasicMaterial({
@@ -197,8 +198,8 @@ export function buildCabinDetails(scene, ceiling) {
 
   const observation = place(scene, new THREE.Group(), 2.096, 1.88, 1.34);
   observation.rotation.y = -Math.PI / 2;
-  box(observation, shell, 0.86, 0.93, 0.056, 0, 0, 0.021);
-  box(observation, trim, 0.753, 0.758, 0.028, 0, 0.006, 0.058);
+  beveledBox(observation, shell, 0.86, 0.93, 0.056, 0, 0, 0.021, 0.010);
+  beveledBox(observation, trim, 0.753, 0.758, 0.028, 0, 0.006, 0.058, 0.007);
   box(observation, glass, 0.714, 0.717, 0.021, 0, 0.008, 0.08);
   const glassSheen = new THREE.MeshBasicMaterial({
     map: radialTexture([[0, '#718c7c42'], [1, '#718c7c00']]),
@@ -210,7 +211,7 @@ export function buildCabinDetails(scene, ceiling) {
 
   const vent = place(ceiling, new THREE.Group(), 0, 3.08, 0.84);
   vent.rotation.x = Math.PI / 2;
-  box(vent, shell, 0.99, 0.48, 0.067, 0, 0, 0.014);
+  beveledBox(vent, shell, 0.99, 0.48, 0.067, 0, 0, 0.014, 0.009);
   box(vent, inset, 0.89, 0.38, 0.016, 0, 0, 0.051);
   const ventEye = buildVentEye(vent);
   for (const position of [-0.155, -0.095, 0.095, 0.155]) {
@@ -220,7 +221,10 @@ export function buildCabinDetails(scene, ceiling) {
 
   const down = clue(scene, printsTexture(), 1.22, 1.32, -0.91, 0.005, 0.98);
   down.rotation.x = -Math.PI / 2;
-  return { clues: { left, down }, glassFigure, observationPortal, serviceHatch, ventEye, ventFasteners };
+  return {
+    clues: { left, down }, glassFigure, observationPortal, serviceHatch, ventEye, ventFasteners,
+    climbingShadow: buildClimbingShadow(scene),
+  };
 }
 
 export function buildShaft(scene) {

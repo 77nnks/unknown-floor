@@ -1,6 +1,6 @@
 import * as THREE from '../vendor/three/three.module.js';
 import { buildCleaningCart } from './cart.js';
-import { box, place, plane, standard } from './geometry.js';
+import { beveledBox, box, place, plane, standard } from './geometry.js';
 import { buildExitPassages, EXIT_OPENING } from './passage.js';
 import { buildServiceRoom, SERVICE_ROOM } from './service-room.js';
 import { buildUpwardRain } from './upward-rain.js';
@@ -113,9 +113,9 @@ function makeOfficeDoor(hall, x, z, turn, number, materials, { backed = true, ca
   opening.rotation.y = turn;
   if (backed) box(opening, dark, 1.113, 2.218, 0.018, 0, 1.105, 0.008);
   for (const side of [-1, 1]) {
-    box(opening, trim, 0.068, 2.215, 0.074, side * 0.555, 1.107, 0.041);
+    beveledBox(opening, trim, 0.068, 2.215, 0.074, side * 0.555, 1.107, 0.041, 0.006);
   }
-  box(opening, trim, 1.179, 0.066, 0.074, 0, 2.201, 0.042);
+  beveledBox(opening, trim, 1.179, 0.066, 0.074, 0, 2.201, 0.042, 0.006);
   box(opening, handle, 1.059, 0.015, 0.092, 0, 0.008, 0.084);
 
   const hinge = place(opening, new THREE.Group(), -0.512, 0, 0.055);

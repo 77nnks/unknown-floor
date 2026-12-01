@@ -69,6 +69,11 @@ function fixture() {
       setPose(...pose) { this.pose = pose; },
     },
     ventFasteners: buildVentFasteners(new Group()),
+    climbingShadow: {
+      group: new Group(),
+      time: 0,
+      setTime(time) { stage.climbingShadow.time = time; },
+    },
     water: {
       group: new Group(),
       time: 0,
@@ -197,6 +202,7 @@ function fixture() {
   stage.floatingTiles.group.visible = false;
   stage.wallPhone.group.visible = false;
   stage.observationPortal.pane.visible = false;
+  stage.climbingShadow.group.visible = false;
   stage.umbrella.group.visible = false;
   stage.windowLight.group.visible = false;
   stage.cart.frame.position.set(1.04, 0, -11.55);
@@ -217,7 +223,7 @@ function snapshot(stage) {
     stage.vines.group, stage.papers.group, stage.trackingLight.group, stage.twistedHall.group, stage.surveillance.group,
     stage.mirrorFloor.mesh, stage.floor, stage.floatingTiles.group, stage.wallPhone.group,
     stage.glassPartition.group, ...stage.glassPartition.group.children, stage.umbrella.group, stage.windowLight.group,
-    ...stage.ventFasteners.holder.children, stage.observationPortal.pane,
+    ...stage.ventFasteners.holder.children, stage.observationPortal.pane, stage.climbingShadow.group,
     ...stage.fixtures.map(fixture => fixture.mount),
   ];
   return {
@@ -241,6 +247,7 @@ function snapshot(stage) {
     passingTime: stage.passing.time,
     glassFigure: stage.glassFigure.pose,
     observationCoverage: stage.observationPortal.coverage,
+    climbingShadowTime: stage.climbingShadow.time,
     serviceHatch: stage.serviceHatch.progress,
     ventEye: stage.ventEye.pose,
     clues: Object.values(stage.clues).map(clue => [clue.visible, clue.material.opacity]),
@@ -256,7 +263,7 @@ test('each anomaly changes the stage and restores its baseline', () => {
   const stage = fixture();
   const controller = createAnomalyController(stage);
   const normal = snapshot(stage);
-  assert.equal(new Set(controller.anomalies.map(({ id }) => id)).size, 57);
+  assert.equal(new Set(controller.anomalies.map(({ id }) => id)).size, 58);
   for (const anomaly of controller.anomalies) {
     controller.load(anomaly);
     controller.face(LOOK_PRESETS[anomaly.lookDirection ?? (anomaly.gaze ? 'left' : 'front')]);

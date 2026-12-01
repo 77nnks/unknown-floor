@@ -10,6 +10,7 @@ import { DOOR_PRESS_SECONDS } from './breathing-door.js';
 import { UMBRELLA_SECONDS } from './umbrella.js';
 import { WINDOW_LIGHT_SECONDS } from './window-light.js';
 import { FASTENER_SECONDS } from './vent-fasteners.js';
+import { SHADOW_CLIMB_SECONDS } from './climbing-shadow.js';
 
 function ease(time, duration) {
   const t = Math.max(0, Math.min(1, time / duration));
@@ -27,7 +28,7 @@ export function createAnomalyController(stage) {
     hall, clock, hands, clockPieces, extinguisher, plant, missingDoor, movingDoor, ajarDoor, serviceRoom, roof, roofCover, poster,
     rightOpening, wallSplit, anglePoster,
     exitSign, abnormalExitSign, exitFacade, distantLift, fixtures, figure, walker, extraPlants, height,
-    clues, glassFigure, observationPortal, serviceHatch, ventEye, ventFasteners,
+    clues, glassFigure, observationPortal, serviceHatch, ventEye, ventFasteners, climbingShadow,
     water, hanging, shadow, mist, loopPassage, cart, cabinFloor, shaft, rain,
     overlappingSign, vines, passing, papers, trackingLight, twistedHall, surveillance, cabinCeiling, overheadStairs,
     mirrorFloor, floor, floatingTiles, wallPhone, glassPartition, breathingDoor, umbrella, windowLight,
@@ -86,6 +87,7 @@ export function createAnomalyController(stage) {
   let wallOpening = false;
   let doorPressing = false;
   let unscrewing = false;
+  let shadowClimbing = false;
 
   function showRightOpening(section, visible) {
     roofCover.visible = !visible;
@@ -684,6 +686,21 @@ export function createAnomalyController(stage) {
       category: 'spatial', difficulty: 2, lookDirection: 'right',
       reset() { observationPortal.setCoverage(0); },
       gaze(view) { observationPortal.setCoverage(clueOpacity(view, 'right')); },
+    },
+    {
+      id: 'a58', name: '壁を登る鍵の影', description: '足元を見ると古い鍵が落ちている。鍵は床に残ったまま、影だけが左の壁に沿って上へ動く。',
+      category: 'paranormal', difficulty: 2, lookDirection: 'down', duration: SHADOW_CLIMB_SECONDS,
+      reset() {
+        shadowClimbing = false;
+        climbingShadow.group.visible = false;
+        climbingShadow.setTime(0);
+      },
+      gaze(view) {
+        shadowClimbing ||= clueOpacity(view, 'down') > 0.46;
+        climbingShadow.group.visible = shadowClimbing;
+      },
+      shouldAnimate() { return shadowClimbing; },
+      update: climbingShadow.setTime,
     },
   ];
 

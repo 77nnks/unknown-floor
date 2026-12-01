@@ -55,6 +55,7 @@ export function createScene(canvas) {
   const view = { yaw: 0, pitch: 0 };
   let screen = null;
   let zoomed = false;
+  let zoomAnchor = null;
   let lookSensitivity = BASE_LOOK_SENSITIVITY;
   let exitOpen = false;
 
@@ -67,6 +68,14 @@ export function createScene(canvas) {
     const scale = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) / Math.tan(THREE.MathUtils.degToRad(BASE_FOV / 2));
     camera.filmOffset = offset * scale;
     camera.updateProjectionMatrix();
+    if (zoomAnchor) {
+      // Keep the ray under the cursor fixed while changing the field of view.
+      const elements = camera.projectionMatrix.elements;
+      const shift = 1 - 1 / scale;
+      elements[8] -= (zoomAnchor.x + elements[8]) * shift;
+      elements[9] -= (zoomAnchor.y + elements[9]) * shift;
+      camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
+    }
   }
 
   function setView(yaw, pitch) {
@@ -93,9 +102,10 @@ export function createScene(canvas) {
       screen = name;
       projection();
     },
-    zoom(enabled = !zoomed) {
+    zoom(enabled = !zoomed, anchor = null) {
       if (enabled === zoomed) return;
       zoomed = enabled;
+      zoomAnchor = enabled ? anchor : null;
       projection();
     },
     look(dx, dy) {

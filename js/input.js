@@ -98,7 +98,12 @@ export function bindInput({ canvas, dialog, game, world, actions, viewChanged, s
   canvas.addEventListener('wheel', event => {
     if (!canZoom() || dialog.open || event.ctrlKey || event.metaKey || event.deltaY === 0) return;
     event.preventDefault();
-    actions.zoom(event.deltaY < 0);
+    let anchor = null;
+    if (event.deltaY < 0 && !pointerLocked) {
+      const { left, top, width, height } = canvas.getBoundingClientRect();
+      anchor = { x: 2 * (event.clientX - left) / width - 1, y: 1 - 2 * (event.clientY - top) / height };
+    }
+    actions.zoom(event.deltaY < 0, anchor);
   }, { passive: false });
 
   document.addEventListener('mousemove', event => {

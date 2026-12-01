@@ -91,8 +91,8 @@ function startGame(world) {
     viewChanged();
   }
 
-  function zoomView(enabled) {
-    world.zoom(enabled);
+  function zoomView(enabled, anchor) {
+    world.zoom(enabled, anchor);
     invalidate();
   }
 
@@ -285,9 +285,9 @@ function startGame(world) {
       game.resume();
     },
     lookAt,
-    zoom(enabled) {
-      if (game.state === State.CATALOG) catalog.zoom(enabled);
-      else zoomView(enabled);
+    zoom(enabled, anchor) {
+      if (game.state === State.CATALOG) catalog.zoom(enabled, anchor);
+      else zoomView(enabled, anchor);
     },
     async fullscreen() {
       try {

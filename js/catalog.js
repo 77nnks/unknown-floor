@@ -111,10 +111,10 @@ export function createCatalog(section, anomalies, { onPreview, onLook, onZoom })
   for (const button of section.querySelectorAll('[data-look]')) {
     button.addEventListener('click', () => onLook(button.dataset.look));
   }
-  function zoom(enabled = !zoomed) {
+  function zoom(enabled = !zoomed, anchor) {
     zoomed = enabled;
     zoomButton.setAttribute('aria-pressed', String(zoomed));
-    onZoom(zoomed);
+    onZoom(zoomed, anchor);
   }
   zoomButton.addEventListener('click', () => zoom());
 

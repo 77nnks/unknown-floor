@@ -13,7 +13,7 @@ export function createCatalog(section, anomalies, { onPreview, onLook }) {
   function preview(compareNormal) {
     normal.setAttribute('aria-pressed', String(compareNormal));
     anomalous.setAttribute('aria-pressed', String(!compareNormal));
-    replay.hidden = compareNormal || !selected?.update;
+    replay.hidden = compareNormal || !(selected?.update || selected?.gaze);
     onPreview(compareNormal ? null : selected);
   }
 
@@ -27,7 +27,7 @@ export function createCatalog(section, anomalies, { onPreview, onLook }) {
     if (selected) {
       const { name, category, description, hardOnly, lookDirection } = selected;
       section.querySelector('#catalog-category').textContent = [
-        CATEGORY_LABELS[category], hardOnly && 'ハード限定', lookDirection && '視点で変化',
+        CATEGORY_LABELS[category], hardOnly && 'ハード限定', (lookDirection || selected.gaze) && '視点で変化',
       ].filter(Boolean).join(' · ');
       section.querySelector('#catalog-name').textContent = name;
       section.querySelector('#catalog-description').textContent = description;
@@ -63,7 +63,10 @@ export function createCatalog(section, anomalies, { onPreview, onLook }) {
 
   normal.addEventListener('click', () => preview(true));
   anomalous.addEventListener('click', () => preview(false));
-  replay.addEventListener('click', () => preview(false));
+  replay.addEventListener('click', () => {
+    if (selected?.gaze) onLook('front');
+    preview(false);
+  });
   for (const button of section.querySelectorAll('[data-look]')) {
     button.addEventListener('click', () => onLook(button.dataset.look));
   }

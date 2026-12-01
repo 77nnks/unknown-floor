@@ -46,9 +46,18 @@ function startGame(world) {
   let lastState = null;
   let previousTime = performance.now();
   const invalidate = () => { dirty = true; };
+  function inspectView() {
+    if (game.state === State.OBSERVING || game.state === State.CATALOG) anomalies.face(world.view);
+  }
+
+  function viewChanged() {
+    inspectView();
+    invalidate();
+  }
+
   function lookAt(direction) {
     world.lookAt(direction);
-    invalidate();
+    viewChanged();
   }
 
   const catalog = createCatalog(element('catalog'), anomalies.anomalies, {
@@ -232,7 +241,7 @@ function startGame(world) {
   };
 
   input = bindInput({
-    canvas, dialog, game, world, actions, invalidate,
+    canvas, dialog, game, world, actions, viewChanged,
     setLookHint: message => { element('look-hint').textContent = message; },
   });
   for (const button of document.querySelectorAll('button[data-action]:not([data-action="reload"])')) {
@@ -281,7 +290,7 @@ function startGame(world) {
       invalidate();
     }
     if (!contextLost && (dirty || Object.hasOwn(DURATION, game.state))) {
-      if (game.state === State.OBSERVING || game.state === State.CATALOG) anomalies.face(world.view);
+      inspectView();
       world.render(game, game.effectiveState === State.TRAVELING, fault);
       dirty = false;
     }

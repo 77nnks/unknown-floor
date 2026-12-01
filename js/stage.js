@@ -201,6 +201,86 @@ function makeWater(hall) {
   return { water, rippleMap: surface };
 }
 
+function makeWanderingShadow(hall) {
+  const map = canvasTexture(128, 256, (context, width, height) => {
+    context.fillStyle = '#07100f';
+    context.shadowColor = '#06100ee0';
+    context.shadowBlur = 11;
+    context.beginPath();
+    context.ellipse(64, 57, 14, 24, -0.09, 0, Math.PI * 2);
+    context.fill();
+    context.beginPath();
+    context.moveTo(56, 73);
+    context.quadraticCurveTo(43, 82, 37, 104);
+    context.lineTo(27, 160);
+    context.lineTo(40, 174);
+    context.lineTo(50, 131);
+    context.lineTo(53, 166);
+    context.lineTo(48, 234);
+    context.lineTo(60, 240);
+    context.lineTo(66, 185);
+    context.lineTo(73, 235);
+    context.lineTo(82, 226);
+    context.lineTo(75, 163);
+    context.lineTo(78, 129);
+    context.lineTo(90, 169);
+    context.lineTo(101, 159);
+    context.quadraticCurveTo(89, 77, 71, 74);
+    context.closePath();
+    context.fill();
+    context.shadowBlur = 0;
+    context.globalCompositeOperation = 'destination-in';
+    const feather = context.createLinearGradient(0, 0, 0, height);
+    feather.addColorStop(0, '#0003');
+    feather.addColorStop(0.4, '#000d');
+    feather.addColorStop(1, '#0008');
+    context.fillStyle = feather;
+    context.fillRect(0, 0, width, height);
+  }).texture;
+  const material = new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false, opacity: 0.83 });
+  const shadow = floorMark(hall, material, 1.08, 3.3, 0, -4.25);
+  shadow.position.y = 0.018;
+  shadow.renderOrder = 1;
+  shadow.visible = false;
+  return shadow;
+}
+
+function makeMist(hall) {
+  const mist = place(hall, new THREE.Group(), 0, 0, 0);
+  const map = canvasTexture(256, 96, (context, width, height) => {
+    const random = seededRandom(278);
+    for (let layer = 0; layer < 24; layer += 1) {
+      const x = 24 + random() * (width - 48);
+      const y = 24 + random() * (height - 48);
+      context.save();
+      context.translate(x, y);
+      context.scale(33 + random() * 57, 8 + random() * 15);
+      const puff = context.createRadialGradient(0, 0, 0, 0, 0, 1);
+      puff.addColorStop(0, '#b0cec133');
+      puff.addColorStop(0.36, '#8daea035');
+      puff.addColorStop(1, '#71978400');
+      context.fillStyle = puff;
+      context.fillRect(-1, -1, 2, 2);
+      context.restore();
+    }
+    context.globalCompositeOperation = 'destination-in';
+    const edge = context.createLinearGradient(0, 0, width, 0);
+    edge.addColorStop(0, '#fff0');
+    edge.addColorStop(0.18, '#fff');
+    edge.addColorStop(0.82, '#fff');
+    edge.addColorStop(1, '#fff0');
+    context.fillStyle = edge;
+    context.fillRect(0, 0, width, height);
+  }).texture;
+  for (const [x, y, z, opacity] of [[-0.15, 0.40, -3.62, 0.40], [0.16, 0.58, -6.72, 0.72],
+    [-0.12, 0.67, -9.86, 0.88], [0.14, 0.80, -13.15, 0.98]]) {
+    const material = new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false, opacity });
+    plane(mist, material, 3.23, 0.90, x, y, z);
+  }
+  mist.visible = false;
+  return mist;
+}
+
 function makeHangingWires(hall, mount, drop, tilt) {
   const wires = place(hall, new THREE.Group(), 0, 0, mount.position.z);
   const material = standard(0x1c2621);
@@ -311,6 +391,6 @@ export function buildHall(parent) {
   return {
     hall, clock, hands, extinguisher, plant, missingDoor, movingDoor, ajarDoor, poster,
     exitSign, abnormalExitSign, exitFacade, distantLift, exitGlow, exitLight, fixtures, figure, extraPlants,
-    water, rippleMap, hanging, height: HALL_HEIGHT,
+    water, rippleMap, hanging, shadow: makeWanderingShadow(hall), mist: makeMist(hall), height: HALL_HEIGHT,
   };
 }

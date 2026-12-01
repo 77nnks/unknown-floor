@@ -8,7 +8,7 @@ export function createAnomalyController(stage) {
   const {
     hall, clock, hands, extinguisher, plant, missingDoor, movingDoor, ajarDoor, poster,
     exitSign, abnormalExitSign, exitFacade, distantLift, fixtures, figure, extraPlants, height,
-    clues, water, rippleMap, hanging,
+    clues, water, rippleMap, hanging, shadow, mist,
   } = stage;
   const clockPosition = clock.position.clone();
   const clockScale = clock.scale.clone();
@@ -44,6 +44,11 @@ export function createAnomalyController(stage) {
   const nearestFixture = fixtures[0].mount;
   const lampHeight = nearestFixture.position.y;
   const lampTilt = nearestFixture.rotation.z;
+  const shadowX = shadow.position.x;
+  const shadowRotation = shadow.rotation.z;
+  const mistPosition = mist.position.clone();
+  let lookedAway = false;
+  let glanceCount = 0;
 
   function dimFixture(index, amount) {
     const { tube, light, reflection } = fixtures[index];
@@ -281,6 +286,50 @@ export function createAnomalyController(stage) {
         hanging.wires.visible = false;
       },
     },
+    {
+      id: 'a29', name: '目をそらすたびに近づく人影', description: '廊下から目をそらして正面に戻すたび、人影が少し近くに現れる。',
+      category: 'paranormal', difficulty: 3, hardOnly: true,
+      reset() {
+        lookedAway = false;
+        glanceCount = 0;
+        resetFigure();
+      },
+      gaze({ yaw, pitch }) {
+        if (Math.abs(yaw) >= 0.35 || Math.abs(pitch) >= 0.24) lookedAway = true;
+        if (!lookedAway || Math.abs(yaw) > 0.13 || Math.abs(pitch) > 0.13) return;
+        lookedAway = false;
+        figure.visible = true;
+        figure.position.z = Math.min(-4.8, figurePosition.z + glanceCount * 2.9);
+        glanceCount += 1;
+      },
+    },
+    {
+      id: 'a30', name: '視線から逃げる影', description: '人はいないのに影だけが床に落ち、左右の視点移動と逆向きに滑る。',
+      category: 'paranormal', difficulty: 2,
+      apply() { shadow.visible = true; },
+      reset() {
+        shadow.visible = false;
+        shadow.position.x = shadowX;
+        shadow.rotation.z = shadowRotation;
+      },
+      gaze({ yaw }) {
+        shadow.position.x = shadowX + yaw * 1.55;
+        shadow.rotation.z = shadowRotation - yaw * 0.19;
+      },
+    },
+    {
+      id: 'a31', name: '廊下を漂う霧', description: '廊下の足元にいくつもの霧の層が浮かび、奥から手前へ漂う。',
+      category: 'spatial', difficulty: 1,
+      apply() { mist.visible = true; },
+      reset() {
+        mist.visible = false;
+        mist.position.copy(mistPosition);
+      },
+      update(time) {
+        mist.position.x = mistPosition.x + Math.sin(time * 0.54) * 0.21;
+        mist.position.z = mistPosition.z + Math.sin(time * 0.39) * 0.49;
+      },
+    },
   ];
 
   let active = null;
@@ -299,6 +348,7 @@ export function createAnomalyController(stage) {
       active?.apply?.();
     },
     face(view) {
+      active?.gaze?.(view);
       const direction = active?.lookDirection;
       if (!direction) return;
       const clue = clues[direction];

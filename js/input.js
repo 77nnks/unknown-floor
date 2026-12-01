@@ -1,7 +1,7 @@
 import { State } from './game.js';
 import { LOOK_KEYS } from './view.js';
 
-export function bindInput({ canvas, dialog, game, world, actions, invalidate, setLookHint }) {
+export function bindInput({ canvas, dialog, game, world, actions, viewChanged, setLookHint }) {
   let pointerLocked = false;
   let pointerFailed = typeof canvas.requestPointerLock !== 'function';
   const canPlay = () => game.canPause;
@@ -56,7 +56,7 @@ export function bindInput({ canvas, dialog, game, world, actions, invalidate, se
   document.addEventListener('mousemove', event => {
     if (!pointerLocked || !canPlay()) return;
     world.look(event.movementX, event.movementY);
-    invalidate();
+    viewChanged();
   });
 
   window.addEventListener('keydown', event => {

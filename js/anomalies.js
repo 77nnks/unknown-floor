@@ -71,7 +71,6 @@ export function createAnomalyController(stage) {
   const lampTilt = nearestFixture.rotation.z;
   const shadowX = shadow.position.x;
   const shadowRotation = shadow.rotation.z;
-  const mistPosition = mist.position.clone();
   const cartStart = cart.frame.position.clone();
   const cartAngle = cart.frame.rotation.y;
   const cartTravel = { x: -1.91, z: 6.96 };
@@ -385,17 +384,14 @@ export function createAnomalyController(stage) {
       },
     },
     {
-      id: 'a31', name: '廊下を漂う霧', description: '廊下の足元にいくつもの霧の層が浮かび、奥から手前へ漂う。',
+      id: 'a31', name: '廊下を漂う霧', description: '床を覆う低い霧が、家具の足元を包みながら廊下の奥から手前へ流れる。',
       category: 'spatial', difficulty: 1,
-      apply() { mist.visible = true; },
+      apply() { mist.group.visible = true; },
       reset() {
-        mist.visible = false;
-        mist.position.copy(mistPosition);
+        mist.group.visible = false;
+        mist.setTime(0);
       },
-      update(time) {
-        mist.position.x = mistPosition.x + Math.sin(time * 0.54) * 0.21;
-        mist.position.z = mistPosition.z + Math.sin(time * 0.39) * 0.49;
-      },
+      update: mist.setTime,
     },
     {
       id: 'a32', name: '出口の奥にも続く廊下', description: '非常口が消え、その先に同じ枠を何度もくぐる通路が続いている。',

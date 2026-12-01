@@ -82,7 +82,11 @@ function fixture() {
       setTime(time) { stage.water.time = time; },
     },
     shadow: new Group(),
-    mist: new Group(),
+    mist: {
+      group: new Group(),
+      time: 0,
+      setTime(time) { stage.mist.time = time; },
+    },
     loopPassage: new Group(),
     cart: { frame: new Group(), wheels: Array.from({ length: 4 }, () => new Group()) },
     cabinFloor: new Group(),
@@ -198,7 +202,7 @@ function fixture() {
   stage.distantLift.visible = false;
   stage.water.group.visible = false;
   stage.shadow.visible = false;
-  stage.mist.visible = false;
+  stage.mist.group.visible = false;
   stage.loopPassage.visible = false;
   stage.cart.frame.visible = false;
   stage.shaft.visible = false;
@@ -231,7 +235,7 @@ function snapshot(stage) {
     stage.rightOpening, stage.wallSplit.group,
     stage.poster, stage.figure, ...stage.walker.arms, ...stage.walker.legs, stage.extraPlants,
     stage.exitFacade, stage.distantLift,
-    stage.water.group, stage.shadow, stage.mist, stage.loopPassage, stage.hanging.wires,
+    stage.water.group, stage.shadow, stage.mist.group, stage.loopPassage, stage.hanging.wires,
     stage.cart.frame, ...stage.cart.wheels, stage.cabinFloor, stage.shaft, stage.cabinCeiling, stage.overheadStairs,
     stage.rain.group, stage.overlappingSign,
     stage.vines.group, stage.papers.group, stage.trackingLight.group, stage.twistedHall.group, stage.surveillance.group,
@@ -249,6 +253,7 @@ function snapshot(stage) {
     wallGap: stage.wallSplit.gap,
     posterYaw: stage.anglePoster.yaw,
     waterTime: stage.water.time,
+    mistTime: stage.mist.time,
     rainTime: stage.rain.time,
     vineTime: stage.vines.time,
     paperTime: stage.papers.time,

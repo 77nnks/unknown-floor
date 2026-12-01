@@ -15,6 +15,8 @@ function fixture() {
     movingDoor: new Group(),
     ajarDoor: new Group(),
     serviceRoom: new Group(),
+    roof: new Group(),
+    roofCover: new Group(),
     poster: new Group(),
     exitSign: { material: new MeshBasicMaterial({ map: new Texture() }) },
     abnormalExitSign: new Texture(),
@@ -80,6 +82,7 @@ function fixture() {
   stage.figure.visible = false;
   stage.extraPlants.visible = false;
   stage.serviceRoom.visible = false;
+  stage.roof.visible = false;
   stage.distantLift.visible = false;
   stage.water.group.visible = false;
   stage.shadow.visible = false;
@@ -98,7 +101,8 @@ function fixture() {
 function snapshot(stage) {
   const nodes = [
     stage.hall, stage.clock, ...stage.hands, stage.extinguisher, stage.plant,
-    stage.missingDoor, stage.movingDoor, stage.ajarDoor, stage.serviceRoom, stage.poster, stage.figure, stage.extraPlants,
+    stage.missingDoor, stage.movingDoor, stage.ajarDoor, stage.serviceRoom, stage.roof, stage.roofCover,
+    stage.poster, stage.figure, stage.extraPlants,
     stage.exitFacade, stage.distantLift,
     stage.water.group, stage.shadow, stage.mist, stage.loopPassage, stage.hanging.wires,
     stage.cart.frame, ...stage.cart.wheels, stage.cabinFloor, stage.shaft, stage.rain.group, stage.overlappingSign, stage.vines.group,
@@ -121,11 +125,11 @@ function snapshot(stage) {
   };
 }
 
-test('each of the thirty-eight anomalies changes the stage and restores its baseline', () => {
+test('each of the thirty-nine anomalies changes the stage and restores its baseline', () => {
   const stage = fixture();
   const controller = createAnomalyController(stage);
   const normal = snapshot(stage);
-  assert.equal(new Set(controller.anomalies.map(({ id }) => id)).size, 38);
+  assert.equal(new Set(controller.anomalies.map(({ id }) => id)).size, 39);
   for (const anomaly of controller.anomalies) {
     controller.load(anomaly);
     controller.face(LOOK_PRESETS[anomaly.lookDirection ?? (anomaly.gaze ? 'left' : 'front')]);

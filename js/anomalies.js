@@ -9,7 +9,7 @@ function ease(time, duration) {
 }
 export function createAnomalyController(stage) {
   const {
-    hall, clock, hands, extinguisher, plant, missingDoor, movingDoor, ajarDoor, serviceRoom, poster,
+    hall, clock, hands, extinguisher, plant, missingDoor, movingDoor, ajarDoor, serviceRoom, roof, roofCover, poster,
     exitSign, abnormalExitSign, exitFacade, distantLift, fixtures, figure, extraPlants, height,
     clues, glassFigure, water, hanging, shadow, mist, loopPassage, cart, cabinFloor, shaft, rain,
     overlappingSign, vines, passing,
@@ -429,6 +429,18 @@ export function createAnomalyController(stage) {
         resetFigure();
       },
       update: passing.setTime,
+    },
+    {
+      id: 'a39', name: '壁の向こうの屋上', description: '廊下の右側の壁が途切れ、その先に夜の屋上と遠くのビルが広がる。',
+      category: 'spatial', difficulty: 2,
+      apply() {
+        roofCover.visible = false;
+        roof.visible = true;
+      },
+      reset() {
+        roofCover.visible = true;
+        roof.visible = false;
+      },
     },
   ];
 

@@ -22,7 +22,7 @@ export function createAnomalyController(stage) {
     exitSign, abnormalExitSign, exitFacade, distantLift, fixtures, figure, extraPlants, height,
     clues, glassFigure, serviceHatch, ventEye, water, hanging, shadow, mist, loopPassage, cart, cabinFloor, shaft, rain,
     overlappingSign, vines, passing, papers, trackingLight, twistedHall, surveillance, cabinCeiling, overheadStairs,
-    mirrorFloor,
+    mirrorFloor, floor, floatingTiles,
   } = stage;
   const clockPosition = clock.position.clone();
   const clockScale = clock.scale.clone();
@@ -545,6 +545,20 @@ export function createAnomalyController(stage) {
       category: 'spatial', difficulty: 3, hardOnly: true, lookDirection: 'down',
       reset() { mirrorFloor.setCoverage(0); },
       gaze(view) { mirrorFloor.setCoverage(clueOpacity(view, 'down')); },
+    },
+    {
+      id: 'a47', name: '視点で浮き上がる床タイル', description: '廊下のタイルが床下の格子から離れ、視点を動かすと高く浮くタイルも変わる。',
+      category: 'spatial', difficulty: 1,
+      apply() {
+        floor.visible = false;
+        floatingTiles.group.visible = true;
+      },
+      reset() {
+        floor.visible = true;
+        floatingTiles.group.visible = false;
+        floatingTiles.aim({ yaw: 0, pitch: 0 });
+      },
+      gaze: floatingTiles.aim,
     },
   ];
 

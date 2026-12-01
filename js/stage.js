@@ -13,6 +13,7 @@ import { buildTrackingLight } from './tracking-light.js';
 import { buildTwistedHall } from './twisted-hall.js';
 import { buildSurveillance } from './surveillance.js';
 import { buildMirrorFloor } from './mirror-floor.js';
+import { buildFloatingTiles } from './floating-tiles.js';
 import {
   brushedMetal, canvasTexture, clockTexture, fixtureReflection, floorTexture, officePoster, plaster, radialTexture,
   seededRandom, signTexture, terrazzo, wallShadow,
@@ -92,7 +93,7 @@ function putWalls(hall, trim) {
   for (let index = 1; index <= 14; index += 1) {
     box(hall, lining, HALL_WIDTH, 0.013, 0.012, 0, 2.799, -1.25 * index);
   }
-  return { roofCover, roof };
+  return { roofCover, roof, floor };
 }
 
 function makeOfficeDoor(hall, x, z, turn, number, materials, { backed = true } = {}) {
@@ -358,7 +359,7 @@ export function buildHall(parent) {
   const door = standard(0x8b9b8c, { map: brushedMetal(), metalness: 0.21, roughness: 0.59 });
   const officeSign = standard(0xffffff, { map: signTexture('事務室', 'STAFF ONLY', '#383e32', '#bebca5') });
   const materials = { trim, dark, door, handle, officeSign };
-  const { roofCover, roof } = putWalls(hall, trim);
+  const { roofCover, roof, floor } = putWalls(hall, trim);
   const { opening: missingDoor, hinge: movingDoor } = makeOfficeDoor(hall, -1.693, -3.306, HALF_PI, 'A-01', materials);
   const ajarDoor = makeOfficeDoor(roofCover, 1.693, SERVICE_ROOM.z, -HALF_PI, 'B-01', materials, { backed: false }).hinge;
   const serviceRoom = buildServiceRoom(hall, HALL_WIDTH / 2);
@@ -434,6 +435,7 @@ export function buildHall(parent) {
     twistedHall: buildTwistedHall(floorScene, HALL_WIDTH, HALL_HEIGHT, HALL_DEPTH, trim, door),
     surveillance: buildSurveillance(hall, walker.figure),
     mirrorFloor: buildMirrorFloor(hall, HALL_WIDTH, HALL_DEPTH, { exitDoor, exitGlow, exitLight }),
+    floor, floatingTiles: buildFloatingTiles(hall, HALL_WIDTH, HALL_DEPTH, floor.material),
     height: HALL_HEIGHT,
   };
 }

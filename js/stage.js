@@ -37,6 +37,7 @@ import { buildCorridorProjection } from './corridor-projection.js';
 import { buildSplitTriangle } from './split-triangle.js';
 import { buildPeelingWall } from './peeling-wall.js';
 import { buildWalkingBoots } from './walking-boots.js';
+import { buildHallAtrium } from './hall-atrium.js';
 import {
   brushedMetal, canvasTexture, clockTexture, fixtureReflection, floorTexture, officePoster, plaster, radialTexture,
   seededRandom, signTexture, terrazzo, wallShadow,
@@ -580,6 +581,7 @@ export function buildHall(parent) {
     splitTriangle: buildSplitTriangle(hall),
     peelingWall: buildPeelingWall(hall, HALL_WIDTH, HALL_HEIGHT, HALL_DEPTH, plasterMaterial),
     walkingBoots: buildWalkingBoots(hall),
+    hallAtrium: buildHallAtrium(hall, HALL_WIDTH, HALL_DEPTH, door.map),
     height: HALL_HEIGHT,
   };
 }

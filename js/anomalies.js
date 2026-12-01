@@ -37,7 +37,7 @@ export function createAnomalyController(stage) {
     clues, glassFigure, observationPortal, glassCondensation, delayedPane, serviceHatch, escapeMap, ventEye, ventFasteners, climbingShadow,
     water, hanging, shadow, mist, loopPassage, cart, cabinFloor, shaft, rain,
     overlappingSign, vines, passing, papers, trackingLight, twistedHall, surveillance, cabinCeiling, overheadStairs, invertedCabin,
-    mirrorFloor, floor, floorGlints, floatingTiles, wallPhone, glassPartition, breathingDoor, umbrella,
+    mirrorFloor, floor, floorGlints, floatingTiles, hallAtrium, wallPhone, glassPartition, breathingDoor, umbrella,
     windowLight, rollingShutter, slidingDrawers, glassLens, thresholdGears, wallMarble, corridorProjection, splitTriangle, peelingWall, walkingBoots,
   } = stage;
   const clockPosition = clock.position.clone();
@@ -938,6 +938,15 @@ export function createAnomalyController(stage) {
         const changed = delayedPane.playback.advance(time);
         return changed && delayedPane.pane.visible;
       },
+    },
+    {
+      id: 'a75', name: '廊下の下に続く吹き抜け', description: '見下ろすと廊下が細い渡り廊下になり、手すりの向こうに何層も下のフロアが見える。',
+      category: 'spatial', difficulty: 2, lookDirection: 'down',
+      reset() {
+        floor.visible = true;
+        hallAtrium.visible = false;
+      },
+      gaze(view) { revealBehindPanel(view, 'down', floor, hallAtrium); },
     },
   ];
 

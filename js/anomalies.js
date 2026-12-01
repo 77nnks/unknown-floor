@@ -9,12 +9,19 @@ function ease(time, duration) {
   const t = Math.max(0, Math.min(1, time / duration));
   return t * t * (3 - 2 * t);
 }
+
+function revealBehindPanel(view, direction, panel, space) {
+  const threshold = space.visible ? 0.16 : 0.43;
+  const exposed = clueOpacity(view, direction) > threshold;
+  panel.visible = !exposed;
+  space.visible = exposed;
+}
 export function createAnomalyController(stage) {
   const {
     hall, clock, hands, extinguisher, plant, missingDoor, movingDoor, ajarDoor, serviceRoom, roof, roofCover, poster,
     exitSign, abnormalExitSign, exitFacade, distantLift, fixtures, figure, extraPlants, height,
     clues, glassFigure, serviceHatch, ventEye, water, hanging, shadow, mist, loopPassage, cart, cabinFloor, shaft, rain,
-    overlappingSign, vines, passing, papers, trackingLight, twistedHall, surveillance,
+    overlappingSign, vines, passing, papers, trackingLight, twistedHall, surveillance, cabinCeiling, overheadStairs,
   } = stage;
   const clockPosition = clock.position.clone();
   const clockScale = clock.scale.clone();
@@ -397,10 +404,7 @@ export function createAnomalyController(stage) {
         shaft.visible = false;
       },
       gaze(view) {
-        const threshold = shaft.visible ? 0.16 : 0.43;
-        const exposed = clueOpacity(view, 'down') > threshold;
-        cabinFloor.visible = !exposed;
-        shaft.visible = exposed;
+        revealBehindPanel(view, 'down', cabinFloor, shaft);
       },
     },
     {
@@ -525,6 +529,15 @@ export function createAnomalyController(stage) {
         surveillance.aim({ yaw: 0, pitch: 0 });
       },
       gaze: surveillance.aim,
+    },
+    {
+      id: 'a45', name: '天井の非常階段', description: '見上げるとエレベーターの天井が消え、暗い非常階段が上の階へ続いている。',
+      category: 'spatial', difficulty: 2, lookDirection: 'up',
+      reset() {
+        cabinCeiling.visible = true;
+        overheadStairs.visible = false;
+      },
+      gaze(view) { revealBehindPanel(view, 'up', cabinCeiling, overheadStairs); },
     },
   ];
 

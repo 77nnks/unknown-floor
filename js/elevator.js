@@ -48,7 +48,8 @@ export function buildElevator(parent) {
   const floor = standard(0x4d544c, { map: metal.map, roughness: 0.58, metalness: 0.26 });
 
   const floorPanel = box(cabin, floor, 4.48, 0.12, 3.43, 0, -0.065, 1.70);
-  box(cabin, edge, 4.48, 0.11, 3.42, 0, 3.175, 1.70);
+  const ceiling = place(cabin, new THREE.Group(), 0, 0, 0);
+  box(ceiling, edge, 4.48, 0.11, 3.42, 0, 3.175, 1.70);
   box(cabin, metal, 4.48, 3.22, 0.16, 0, 1.58, 3.40);
   for (const side of [-1, 1]) {
     box(cabin, dark, 0.16, 3.22, 3.44, side * 2.21, 1.58, 1.72);
@@ -94,9 +95,9 @@ export function buildElevator(parent) {
 
   const maintenance = signTexture('定員  9名', '最大積載  600 KG', '#c3c5ad', '#454941');
   plane(cabin, standard(0xffffff, { map: maintenance }), 0.34, 0.107, -1.738, 1.83, 0.358);
-  box(cabin, edge, 1.55, 0.065, 0.82, 0, 3.089, 1.76);
+  box(ceiling, edge, 1.55, 0.065, 0.82, 0, 3.089, 1.76);
   const cabinTube = standard(0xf5e9c9, { emissive: 0xf0dbac, emissiveIntensity: 1.6 });
-  box(cabin, cabinTube, 1.40, 0.025, 0.69, 0, 3.045, 1.76);
+  box(ceiling, cabinTube, 1.40, 0.025, 0.69, 0, 3.045, 1.76);
   const cabinLight = place(cabin, new THREE.PointLight(0xf6dfb2, 18, 6.2, 2), 0, 2.85, 1.54);
   const spillMaterial = new THREE.MeshBasicMaterial({
     map: radialTexture([[0, '#dbeedeb0'], [0.35, '#c7e8d07f'], [1, '#b3d6c200']]),
@@ -110,6 +111,7 @@ export function buildElevator(parent) {
   return {
     hitAreas,
     floorPanel,
+    ceiling,
     setLighting(open, motion, corridorLight) {
       const spread = open * open * (3 - 2 * open);
       spill.scale.x = Math.max(0.08, spread);

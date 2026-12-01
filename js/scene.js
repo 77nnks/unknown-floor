@@ -5,6 +5,7 @@ import { buildCabinDetails, buildShaft } from './cabin-details.js';
 import { LOOK_PRESETS } from './view.js';
 import { buildOverlappingSign } from './parallax-sign.js';
 import { MONITOR_LAYER } from './surveillance.js';
+import { buildOverheadStairs } from './overhead-stairs.js';
 
 const EYE_HEIGHT = 1.65;
 const LEVEL_PITCH = -0.004;
@@ -40,9 +41,11 @@ export function createScene(canvas) {
   const stage = buildHall(scene);
   stage.overlappingSign = buildOverlappingSign(stage.hall, stage.exitSign, camera.position);
   const elevator = buildElevator(scene);
-  Object.assign(stage, buildCabinDetails(scene));
+  Object.assign(stage, buildCabinDetails(scene, elevator.ceiling));
   stage.cabinFloor = elevator.floorPanel;
   stage.shaft = buildShaft(scene);
+  stage.cabinCeiling = elevator.ceiling;
+  stage.overheadStairs = buildOverheadStairs(scene);
   const ray = new THREE.Raycaster();
   const mouse = new THREE.Vector2();
   const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');

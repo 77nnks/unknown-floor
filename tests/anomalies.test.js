@@ -52,6 +52,8 @@ function fixture() {
     cart: { frame: new Group(), wheels: Array.from({ length: 4 }, () => new Group()) },
     cabinFloor: new Group(),
     shaft: new Group(),
+    cabinCeiling: new Group(),
+    overheadStairs: new Group(),
     overlappingSign: new Group(),
     rain: {
       group: new Group(),
@@ -119,6 +121,7 @@ function fixture() {
   stage.loopPassage.visible = false;
   stage.cart.frame.visible = false;
   stage.shaft.visible = false;
+  stage.overheadStairs.visible = false;
   stage.overlappingSign.visible = false;
   stage.rain.group.visible = false;
   stage.vines.group.visible = false;
@@ -138,7 +141,8 @@ function snapshot(stage) {
     stage.poster, stage.figure, stage.extraPlants,
     stage.exitFacade, stage.distantLift,
     stage.water.group, stage.shadow, stage.mist, stage.loopPassage, stage.hanging.wires,
-    stage.cart.frame, ...stage.cart.wheels, stage.cabinFloor, stage.shaft, stage.rain.group, stage.overlappingSign,
+    stage.cart.frame, ...stage.cart.wheels, stage.cabinFloor, stage.shaft, stage.cabinCeiling, stage.overheadStairs,
+    stage.rain.group, stage.overlappingSign,
     stage.vines.group, stage.papers.group, stage.trackingLight.group, stage.twistedHall.group, stage.surveillance.group,
     ...stage.fixtures.map(fixture => fixture.mount),
   ];
@@ -165,11 +169,11 @@ function snapshot(stage) {
   };
 }
 
-test('each of the forty-four anomalies changes the stage and restores its baseline', () => {
+test('each of the forty-five anomalies changes the stage and restores its baseline', () => {
   const stage = fixture();
   const controller = createAnomalyController(stage);
   const normal = snapshot(stage);
-  assert.equal(new Set(controller.anomalies.map(({ id }) => id)).size, 44);
+  assert.equal(new Set(controller.anomalies.map(({ id }) => id)).size, 45);
   for (const anomaly of controller.anomalies) {
     controller.load(anomaly);
     controller.face(LOOK_PRESETS[anomaly.lookDirection ?? (anomaly.gaze ? 'left' : 'front')]);
@@ -300,6 +304,25 @@ test('the shaft replaces the cabin floor only while looking down and returns the
   controller.load(null);
   assert.equal(stage.cabinFloor.visible, true);
   assert.equal(stage.shaft.visible, false);
+});
+
+test('the stairs replace the cabin ceiling only while looking up and reset when the floor changes', () => {
+  const stage = fixture();
+  const controller = createAnomalyController(stage);
+  controller.load(controller.anomalies.find(({ id }) => id === 'a45'));
+  controller.face(LOOK_PRESETS.front);
+  assert.equal(stage.cabinCeiling.visible, true);
+  assert.equal(stage.overheadStairs.visible, false);
+  controller.face(LOOK_PRESETS.up);
+  assert.equal(stage.cabinCeiling.visible, false);
+  assert.equal(stage.overheadStairs.visible, true);
+  controller.face(LOOK_PRESETS.down);
+  assert.equal(stage.cabinCeiling.visible, true);
+  assert.equal(stage.overheadStairs.visible, false);
+  controller.face(LOOK_PRESETS.up);
+  controller.load(null);
+  assert.equal(stage.cabinCeiling.visible, true);
+  assert.equal(stage.overheadStairs.visible, false);
 });
 
 test('a partially turned view reveals a partial clue', () => {

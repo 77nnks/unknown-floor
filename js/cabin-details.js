@@ -177,7 +177,7 @@ function buildServiceHatch(service, shell) {
   };
 }
 
-export function buildCabinDetails(scene) {
+export function buildCabinDetails(scene, ceiling) {
   const shell = standard(0x38433d, { metalness: 0.31, roughness: 0.46 });
   const glass = standard(0x162925, { metalness: 0.38, roughness: 0.19 });
   const inset = standard(0x111b17);
@@ -205,7 +205,7 @@ export function buildCabinDetails(scene) {
   plane(observation, glassSheen, 0.68, 0.64, 0, 0.057, 0.093);
   const glassFigure = buildGlassFigure(observation);
 
-  const vent = place(scene, new THREE.Group(), 0, 3.08, 0.84);
+  const vent = place(ceiling, new THREE.Group(), 0, 3.08, 0.84);
   vent.rotation.x = Math.PI / 2;
   box(vent, shell, 0.99, 0.48, 0.067, 0, 0, 0.014);
   box(vent, inset, 0.89, 0.38, 0.016, 0, 0, 0.051);

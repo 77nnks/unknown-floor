@@ -97,6 +97,7 @@ export function createCatalog(section, anomalies, { onPreview, onLook, onZoom })
       if (!buttons.has(selected?.id)) {
         select(anomalies.find(({ id }) => buttons.has(id) && known.has(id)) ?? null);
       }
+      buttons.get(selected?.id)?.scrollIntoView({ block: 'nearest' });
     });
   }
 

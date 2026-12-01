@@ -7,6 +7,7 @@ import { TWIST_SECONDS } from './twisted-hall.js';
 import { PHONE_SECONDS } from './wall-phone.js';
 import { WALL_OPEN_SECONDS } from './split-wall.js';
 import { DOOR_PRESS_SECONDS } from './breathing-door.js';
+import { UMBRELLA_SECONDS } from './umbrella.js';
 
 function ease(time, duration) {
   const t = Math.max(0, Math.min(1, time / duration));
@@ -26,7 +27,7 @@ export function createAnomalyController(stage) {
     exitSign, abnormalExitSign, exitFacade, distantLift, fixtures, figure, extraPlants, height,
     clues, glassFigure, serviceHatch, ventEye, water, hanging, shadow, mist, loopPassage, cart, cabinFloor, shaft, rain,
     overlappingSign, vines, passing, papers, trackingLight, twistedHall, surveillance, cabinCeiling, overheadStairs,
-    mirrorFloor, floor, floatingTiles, wallPhone, glassPartition, breathingDoor,
+    mirrorFloor, floor, floatingTiles, wallPhone, glassPartition, breathingDoor, umbrella,
   } = stage;
   const clockPosition = clock.position.clone();
   const clockScale = clock.scale.clone();
@@ -624,6 +625,16 @@ export function createAnomalyController(stage) {
       gaze(view) { doorPressing ||= clueOpacity(view, 'left') > 0.37; },
       shouldAnimate() { return doorPressing; },
       update: breathingDoor.setTime,
+    },
+    {
+      id: 'a53', name: 'ひとりでに開く傘', description: '誰もいない廊下の傘がひとりでに開き、ゆっくり回りながら床から浮く。',
+      category: 'paranormal', difficulty: 1, duration: UMBRELLA_SECONDS,
+      apply() { umbrella.group.visible = true; },
+      reset() {
+        umbrella.group.visible = false;
+        umbrella.setTime(0);
+      },
+      update: umbrella.setTime,
     },
   ];
 

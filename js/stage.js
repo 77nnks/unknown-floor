@@ -19,6 +19,7 @@ import { buildClockPieces } from './clock-pieces.js';
 import { buildSplitWall } from './split-wall.js';
 import { buildGlassPartition } from './glass-partition.js';
 import { buildBreathingDoor } from './breathing-door.js';
+import { buildUmbrella } from './umbrella.js';
 import {
   brushedMetal, canvasTexture, clockTexture, fixtureReflection, floorTexture, officePoster, plaster, radialTexture,
   seededRandom, signTexture, terrazzo, wallShadow,
@@ -458,6 +459,7 @@ export function buildHall(parent) {
     floor, floatingTiles: buildFloatingTiles(hall, HALL_WIDTH, HALL_DEPTH, floor.material),
     wallPhone: buildWallPhone(hall),
     glassPartition: buildGlassPartition(hall),
+    umbrella: buildUmbrella(hall),
     height: HALL_HEIGHT,
   };
 }

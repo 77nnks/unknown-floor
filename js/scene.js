@@ -114,11 +114,13 @@ export function createScene(canvas) {
     },
     render(game, traveling, fault) {
       const time = traveling ? game.phaseElapsed : 0;
-      const movement = traveling && !reduceMotion.matches ? Math.sin(Math.PI * time) : 0;
+      const motor = traveling ? Math.sin(Math.PI * time) : 0;
+      const movement = reduceMotion.matches ? 0 : motor;
       const direction = game.direction === 'up' ? 1 : -1;
       camera.position.y = EYE_HEIGHT + movement * (direction * 0.012 + Math.sin(time * 39) * 0.004);
       camera.rotation.set(LEVEL_PITCH + view.pitch, view.yaw, movement * Math.sin(time * 24) * 0.0015);
       elevator.setDoor(game.doorOpen);
+      elevator.setLighting(game.doorOpen, motor, stage.fixtures[0].light);
       elevator.setDisplay(game.floor, game.direction, fault);
       renderer.render(scene, camera);
     },

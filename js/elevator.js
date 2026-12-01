@@ -1,6 +1,6 @@
 import * as THREE from '../vendor/three/three.module.js';
 import { box, place, plane, standard } from './geometry.js';
-import { brushedMetal, floorTexture, signTexture } from './textures.js';
+import { brushedMetal, floorTexture, radialTexture, signTexture } from './textures.js';
 
 const APERTURE = 2.80;
 const DOOR_HEIGHT = 2.65;
@@ -95,13 +95,28 @@ export function buildElevator(parent) {
   box(cabin, edge, 1.55, 0.065, 0.82, 0, 3.089, 1.76);
   const cabinTube = standard(0xf5e9c9, { emissive: 0xf0dbac, emissiveIntensity: 1.6 });
   box(cabin, cabinTube, 1.40, 0.025, 0.69, 0, 3.045, 1.76);
-  place(cabin, new THREE.PointLight(0xf6dfb2, 18, 6.2, 2), 0, 2.85, 1.54);
+  const cabinLight = place(cabin, new THREE.PointLight(0xf6dfb2, 18, 6.2, 2), 0, 2.85, 1.54);
+  const spillMaterial = new THREE.MeshBasicMaterial({
+    map: radialTexture([[0, '#dbeedeb0'], [0.35, '#c7e8d07f'], [1, '#b3d6c200']]),
+    transparent: true, depthWrite: false, opacity: 0, blending: THREE.AdditiveBlending,
+  });
+  const spill = plane(cabin, spillMaterial, 2.85, 1.88, 0, 0.001, 0.67);
+  spill.rotation.x = -Math.PI / 2;
 
   let displayKey = '';
   let doorFraction = -1;
   return {
     hitAreas,
     floorPanel,
+    setLighting(open, motion, corridorLight) {
+      const spread = open * open * (3 - 2 * open);
+      spill.scale.x = Math.max(0.08, spread);
+      spill.visible = spread > 0.01 && floorPanel.visible && corridorLight.intensity > 0;
+      spillMaterial.color.copy(corridorLight.color);
+      spillMaterial.opacity = 0.39 * spread * Math.min(1, corridorLight.intensity / 19);
+      cabinLight.intensity = 18 - motion * 4.8;
+      cabinTube.emissiveIntensity = 1.6 - motion * 0.44;
+    },
     setDoor(fraction) {
       if (doorFraction === fraction) return;
       doorFraction = fraction;

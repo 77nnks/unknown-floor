@@ -77,7 +77,7 @@ export function plaster() {
 }
 
 export function terrazzo() {
-  return canvasTexture(512, 512, (ctx, width, height) => {
+  const { texture: map } = canvasTexture(512, 512, (ctx, width, height) => {
     const random = seededRandom(299);
     const tileSize = width / 4;
     ctx.fillStyle = '#3e4843';
@@ -94,7 +94,42 @@ export function terrazzo() {
       }
     }
     speckle(ctx, width, height, 683, 21000);
-  }, 1, 5).texture;
+  }, 1, 5);
+  const { texture: normalMap } = canvasTexture(512, 512, (ctx, width, height) => {
+    const field = ctx.createImageData(width, height);
+    const elevations = new Float32Array(width * height);
+    const random = seededRandom(9430);
+    const tile = width / 4;
+    for (let y = 0; y < height; y += 1) {
+      const localY = y % tile;
+      for (let x = 0; x < width; x += 1) {
+        const localX = x % tile;
+        const edge = Math.min(localX, tile - localX, localY, tile - localY);
+        const surface = THREE.MathUtils.smoothstep(edge, 1.3, 5.2);
+        elevations[y * width + x] = surface * (1 + (random() - 0.5) * 0.036);
+      }
+    }
+    for (let y = 0; y < height; y += 1) {
+      const row = y * width;
+      const north = ((y + height - 1) % height) * width;
+      const south = ((y + 1) % height) * width;
+      for (let x = 0; x < width; x += 1) {
+        const west = row + (x + width - 1) % width;
+        const east = row + (x + 1) % width;
+        const slopeX = (elevations[west] - elevations[east]) * 0.64;
+        const slopeY = (elevations[south + x] - elevations[north + x]) * 0.61;
+        const normalLength = Math.hypot(slopeX, slopeY, 1);
+        const pixel = (row + x) * 4;
+        field.data[pixel] = 127.5 * (1 + slopeX / normalLength);
+        field.data[pixel + 1] = 127.5 * (1 + slopeY / normalLength);
+        field.data[pixel + 2] = 127.5 * (1 + 1 / normalLength);
+        field.data[pixel + 3] = 255;
+      }
+    }
+    ctx.putImageData(field, 0, 0);
+  }, 1, 5);
+  normalMap.colorSpace = THREE.NoColorSpace;
+  return { map, normalMap };
 }
 
 export function radialTexture(colors) {

@@ -78,10 +78,13 @@ function buildHallExtension(hall, { trim, plasterMaterial, ceiling, floor, wallG
   const middle = -HALL_DEPTH - HALL_EXTENSION / 2;
   const fraction = HALL_EXTENSION / HALL_DEPTH;
   const floorSurface = floor.material.clone();
-  floorSurface.map = floor.material.map.clone();
-  floorSurface.map.offset.y += floor.material.map.repeat.y;
-  floorSurface.map.repeat.y *= fraction;
-  floorSurface.map.needsUpdate = true;
+  for (const key of ['map', 'normalMap']) {
+    const texture = floor.material[key].clone();
+    texture.offset.y += texture.repeat.y;
+    texture.repeat.y *= fraction;
+    texture.needsUpdate = true;
+    floorSurface[key] = texture;
+  }
   const tiles = floorMark(group, floorSurface, HALL_WIDTH, HALL_EXTENSION, 0, middle);
   tiles.position.y = 0;
   tiles.receiveShadow = true;
@@ -115,7 +118,7 @@ function putWalls(hall, trim) {
   const wallGuard = standard(0x66786c);
   const lining = standard(0x5b635a);
   const ceiling = standard(0x969d91);
-  const floor = floorMark(hall, standard(0xffffff, { map: terrazzo(), roughness: 0.71 }), HALL_WIDTH, HALL_DEPTH, 0, -9);
+  const floor = floorMark(hall, standard(0xffffff, { ...terrazzo(), roughness: 0.71 }), HALL_WIDTH, HALL_DEPTH, 0, -9);
   floor.position.y = 0;
   floor.receiveShadow = true;
   box(hall, ceiling, HALL_WIDTH + 0.02, 0.08, HALL_DEPTH + 0.04, 0, 2.84, -9);

@@ -31,6 +31,10 @@ function fixture() {
       setGap(gap) { this.gap = gap; },
     },
     poster: new Group(),
+    anglePoster: {
+      yaw: 0,
+      aim({ yaw }) { stage.anglePoster.yaw = yaw; },
+    },
     exitSign: { material: new MeshBasicMaterial({ map: new Texture() }) },
     abnormalExitSign: new Texture(),
     exitFacade: new Group(),
@@ -202,6 +206,7 @@ function snapshot(stage) {
     sign: stage.exitSign.material.map,
     clockSpread: stage.clockPieces.spread,
     wallGap: stage.wallSplit.gap,
+    posterYaw: stage.anglePoster.yaw,
     waterTime: stage.water.time,
     rainTime: stage.rain.time,
     vineTime: stage.vines.time,
@@ -230,7 +235,7 @@ test('each anomaly changes the stage and restores its baseline', () => {
   const stage = fixture();
   const controller = createAnomalyController(stage);
   const normal = snapshot(stage);
-  assert.equal(new Set(controller.anomalies.map(({ id }) => id)).size, 53);
+  assert.equal(new Set(controller.anomalies.map(({ id }) => id)).size, 54);
   for (const anomaly of controller.anomalies) {
     controller.load(anomaly);
     controller.face(LOOK_PRESETS[anomaly.lookDirection ?? (anomaly.gaze ? 'left' : 'front')]);

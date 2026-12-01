@@ -23,7 +23,7 @@ function revealBehindPanel(view, direction, panel, space) {
 export function createAnomalyController(stage) {
   const {
     hall, clock, hands, clockPieces, extinguisher, plant, missingDoor, movingDoor, ajarDoor, serviceRoom, roof, roofCover, poster,
-    rightOpening, wallSplit,
+    rightOpening, wallSplit, anglePoster,
     exitSign, abnormalExitSign, exitFacade, distantLift, fixtures, figure, extraPlants, height,
     clues, glassFigure, serviceHatch, ventEye, water, hanging, shadow, mist, loopPassage, cart, cabinFloor, shaft, rain,
     overlappingSign, vines, passing, papers, trackingLight, twistedHall, surveillance, cabinCeiling, overheadStairs,
@@ -635,6 +635,12 @@ export function createAnomalyController(stage) {
         umbrella.setTime(0);
       },
       update: umbrella.setTime,
+    },
+    {
+      id: 'a54', name: '角度で変わる案内ポスター', description: '右を向いて見る角度を変えると、案内ポスターの絵と文字が入れ替わる。',
+      category: 'subtle', difficulty: 2, lookDirection: 'right',
+      gaze: anglePoster.aim,
+      reset() { anglePoster.aim({ yaw: 0 }); },
     },
   ];
 

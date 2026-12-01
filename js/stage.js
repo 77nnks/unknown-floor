@@ -20,6 +20,7 @@ import { buildSplitWall } from './split-wall.js';
 import { buildGlassPartition } from './glass-partition.js';
 import { buildBreathingDoor } from './breathing-door.js';
 import { buildUmbrella } from './umbrella.js';
+import { buildAnglePoster } from './angle-poster.js';
 import {
   brushedMetal, canvasTexture, clockTexture, fixtureReflection, floorTexture, officePoster, plaster, radialTexture,
   seededRandom, signTexture, terrazzo, wallShadow,
@@ -408,7 +409,7 @@ export function buildHall(parent) {
   const poster = place(hall, new THREE.Group(), 1.665, 1.737, -1.758);
   poster.rotation.y = -HALF_PI;
   box(poster, trim, 0.645, 0.907, 0.039, 0, 0, 0);
-  plane(poster, standard(0xffffff, { map: officePoster() }), 0.599, 0.861, 0, 0, 0.021);
+  const posterFace = plane(poster, standard(0xffffff, { map: officePoster() }), 0.599, 0.861, 0, 0, 0.021);
 
   const { clock, hands, clockPieces } = makeClock(hall, trim);
   const extinguisher = makeExtinguisher(hall, dark, handle);
@@ -446,7 +447,7 @@ export function buildHall(parent) {
   const walker = makeFigure(hall);
   return {
     floorScene, hall, clock, hands, clockPieces, extinguisher, plant, missingDoor, movingDoor, breathingDoor, ajarDoor, serviceRoom,
-    roof, roofCover, rightOpening, wallSplit, poster,
+    roof, roofCover, rightOpening, wallSplit, poster, anglePoster: buildAnglePoster(posterFace),
     exitSign, abnormalExitSign, exitFacade, exitDoor, distantLift, exitGlow, exitLight, loopPassage, fixtures,
     figure: walker.figure, passing: buildPassingFigure(hall, walker), extraPlants,
     water, hanging, shadow: makeWanderingShadow(hall), mist: makeMist(hall),

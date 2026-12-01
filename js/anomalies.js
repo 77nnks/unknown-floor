@@ -32,7 +32,7 @@ function revealBehindPanel(view, direction, panel, space) {
 export function createAnomalyController(stage) {
   const {
     hall, clock, hands, clockPieces, extinguisher, plant, missingDoor, movingDoor, ajarDoor, serviceRoom, showMaintenanceRoom, roof, roofCover, poster,
-    rightOpening, wallSplit, anglePoster,
+    rightOpening, wallSplit, undergroundPlatform, anglePoster,
     exitSign, abnormalExitSign, exitFacade, endWall, distantLift, crossingLift, fixtures, extendHall, figure, walker, extraPlants, height,
     clues, glassFigure, observationPortal, glassCondensation, serviceHatch, escapeMap, ventEye, ventFasteners, climbingShadow,
     water, hanging, shadow, mist, loopPassage, cart, cabinFloor, shaft, rain,
@@ -905,6 +905,20 @@ export function createAnomalyController(stage) {
       },
       shouldAnimate() { return bootsStarted; },
       update: walkingBoots.setTime,
+    },
+    {
+      id: 'a73', name: '壁の向こうの０番線', description: '右を向くと、壁の向こうに地下のホームが見える。右を向いたまま見下ろすと、線路が見え、信号が赤に変わる。',
+      category: 'spatial', difficulty: 3, hardOnly: true, lookDirection: 'right',
+      reset() {
+        showRightOpening(undergroundPlatform.group, false);
+        undergroundPlatform.setSignal(0);
+      },
+      gaze(view) {
+        const threshold = undergroundPlatform.group.visible ? 0.18 : 0.44;
+        const revealed = clueOpacity(view, 'right') > threshold;
+        showRightOpening(undergroundPlatform.group, revealed);
+        undergroundPlatform.setSignal(revealed ? clueOpacity(view, 'down') : 0);
+      },
     },
   ];
 

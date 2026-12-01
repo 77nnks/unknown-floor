@@ -9,6 +9,7 @@ import { buildVines } from './vines.js';
 import { buildPassingFigure } from './passing-figure.js';
 import { buildWaterSurface } from './water.js';
 import { buildRoof } from './roof.js';
+import { buildUndergroundPlatform } from './underground-platform.js';
 import { buildPaperDrift } from './papers.js';
 import { buildTrackingLight } from './tracking-light.js';
 import { buildTwistedHall } from './twisted-hall.js';
@@ -441,6 +442,7 @@ export function buildHall(parent) {
   const serviceRoom = buildServiceRoom(hall, HALL_WIDTH / 2);
   const roof = buildRoof(rightOpening, HALL_WIDTH / 2, SERVICE_ROOM.z, ROOF_OPENING);
   const wallSplit = buildSplitWall(rightOpening, HALL_WIDTH / 2, ROOF_OPENING, plasterMaterial);
+  const undergroundPlatform = buildUndergroundPlatform(rightOpening, HALL_WIDTH / 2, ROOF_OPENING);
   makeOfficeDoor(hall, -1.693, -7.917, HALF_PI, 'A-02', materials);
   makeOfficeDoor(hall, 1.693, -8.538, -HALF_PI, 'B-02', materials);
   makeOfficeDoor(hall, -1.693, -12.528, HALF_PI, 'A-03', materials);
@@ -538,7 +540,7 @@ export function buildHall(parent) {
   figureContact.visible = false;
   return {
     floorScene, hall, clock, hands, clockPieces, extinguisher, plant, missingDoor, movingDoor, breathingDoor, ajarDoor, serviceRoom, showMaintenanceRoom,
-    roof, roofCover, rightOpening, wallSplit, poster, anglePoster: buildAnglePoster(posterFace),
+    roof, roofCover, rightOpening, wallSplit, undergroundPlatform, poster, anglePoster: buildAnglePoster(posterFace),
     exitSign, abnormalExitSign, exitFacade, exit, endWall, distantLift, loopPassage, fixtures, extendHall,
     figure: walker.figure, figureContact, walker, passing: buildPassingFigure(hall, walker), extraPlants,
     water, hanging, shadow: makeWanderingShadow(hall), mist: buildCorridorMist(hall),

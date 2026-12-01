@@ -3,6 +3,7 @@ import { buildCleaningCart } from './cart.js';
 import { beveledBox, box, place, plane, standard } from './geometry.js';
 import { buildExitPassages, EXIT_OPENING } from './passage.js';
 import { buildServiceRoom, SERVICE_ROOM } from './service-room.js';
+import { buildMaintenanceRoom, MAINTENANCE_ROOM } from './maintenance-room.js';
 import { buildUpwardRain } from './upward-rain.js';
 import { buildVines } from './vines.js';
 import { buildPassingFigure } from './passing-figure.js';
@@ -103,7 +104,10 @@ function buildHallExtension(hall, { trim, plasterMaterial, ceiling, floor, wallG
 function putWalls(hall, trim) {
   const roofCover = place(hall, new THREE.Group(), 0, 0, 0);
   const rightOpening = place(hall, new THREE.Group(), 0, 0, 0);
+  const leftCover = place(hall, new THREE.Group(), 0, 0, 0);
+  const leftOpening = place(hall, new THREE.Group(), 0, 0, 0);
   rightOpening.visible = false;
+  leftOpening.visible = false;
   const plasterMaterial = standard(0xffffff, { map: plaster() });
   const wallGuard = standard(0x66786c);
   const lining = standard(0x5b635a);
@@ -121,12 +125,12 @@ function putWalls(hall, trim) {
   upperShadow.opacity = 0.64;
   const finish = { lining, shadow, upperShadow };
 
-  function rightWallMaterial(start, end, bottom = 0) {
+  function wallSectionMaterial(side, start, end, bottom = 0) {
     const material = plasterMaterial.clone();
     const map = plasterMaterial.map.clone();
     const repeat = plasterMaterial.map.repeat.x;
     map.repeat.set(repeat * (end - start) / HALL_DEPTH, 1 - bottom / HALL_HEIGHT);
-    map.offset.set(repeat * (start + HALL_DEPTH) / HALL_DEPTH, bottom / HALL_HEIGHT);
+    map.offset.set(repeat * (side === 1 ? start + HALL_DEPTH : -end) / HALL_DEPTH, bottom / HALL_HEIGHT);
     map.needsUpdate = true;
     material.map = map;
     return material;
@@ -136,24 +140,22 @@ function putWalls(hall, trim) {
     box(endWall, plasterMaterial, sideWidth, HALL_HEIGHT, 0.13,
       side * (HALL_WIDTH - sideWidth) / 2, HALL_HEIGHT / 2, -18.06);
     const wallX = side * HALL_WIDTH / 2;
-    const { width: recessWidth, height: recessHeight, z: recessZ } = SERVICE_ROOM;
+    const { width: recessWidth, height: recessHeight, z: recessZ } = side === 1 ? SERVICE_ROOM : MAINTENANCE_ROOM;
     const nearEdge = recessZ + recessWidth / 2;
     const farEdge = recessZ - recessWidth / 2;
     const spans = side === 1 ? [
       [roofCover, -HALL_DEPTH, farEdge], [roofCover, nearEdge, 0],
       [rightOpening, -HALL_DEPTH, ROOF_OPENING.far], [rightOpening, ROOF_OPENING.near, 0],
-    ] : [[hall, -HALL_DEPTH, 0]];
+    ] : [[leftCover, -HALL_DEPTH, 0], [leftOpening, -HALL_DEPTH, farEdge], [leftOpening, nearEdge, 0]];
     for (const [parent, start, end] of spans) {
       const middle = (start + end) / 2;
       const length = end - start;
-      const material = side === 1 ? rightWallMaterial(start, end) : plasterMaterial;
+      const material = parent === leftCover ? plasterMaterial : wallSectionMaterial(side, start, end);
       wallSpan(parent, side, length, middle, material, trim, wallGuard);
     }
-    if (side === 1) {
-      const top = HALL_HEIGHT - recessHeight;
-      plane(roofCover, rightWallMaterial(farEdge, nearEdge, recessHeight),
-        recessWidth, top, wallX, HALL_HEIGHT - top / 2, recessZ).rotation.y = -HALF_PI;
-    }
+    const top = HALL_HEIGHT - recessHeight;
+    plane(side === 1 ? roofCover : leftOpening, wallSectionMaterial(side, farEdge, nearEdge, recessHeight),
+      recessWidth, top, wallX, HALL_HEIGHT - top / 2, recessZ).rotation.y = -side * HALF_PI;
     box(hall, trim, 0.49, HALL_HEIGHT, 0.076, side * 1.943, 1.4, -0.041);
     finishEdges(hall, side, HALL_DEPTH, -9, finish);
   }
@@ -161,7 +163,7 @@ function putWalls(hall, trim) {
     box(hall, lining, HALL_WIDTH, 0.013, 0.012, 0, 2.799, -1.25 * index);
   }
   const extension = buildHallExtension(hall, { trim, plasterMaterial, ceiling, floor, wallGuard, finish });
-  return { roofCover, rightOpening, floor, plasterMaterial, endWall, extension, shadowTexture: shadow.map };
+  return { roofCover, rightOpening, leftCover, leftOpening, floor, plasterMaterial, endWall, extension, shadowTexture: shadow.map };
 }
 
 function makeOfficeDoor(hall, x, z, turn, number, materials, { backed = true, canBend = false } = {}) {
@@ -407,11 +409,16 @@ export function buildHall(parent) {
   const handle = standard(0xa5a990, { metalness: 0.44, roughness: 0.40 });
   const door = standard(0x8b9b8c, { map: brushedMetal(), metalness: 0.21, roughness: 0.59 });
   const officeSign = standard(0xffffff, { map: signTexture('事務室', 'STAFF ONLY', '#383e32', '#bebca5') });
-  const { roofCover, rightOpening, floor, plasterMaterial, endWall, extension, shadowTexture } = putWalls(hall, trim);
+  const { roofCover, rightOpening, leftCover, leftOpening, floor, plasterMaterial, endWall, extension, shadowTexture } = putWalls(hall, trim);
   const trimShadow = new THREE.MeshBasicMaterial({ map: shadowTexture, transparent: true, depthWrite: false, opacity: 0.56 });
   const materials = { trim, dark, door, handle, officeSign, trimShadow };
-  const { opening: missingDoor, hinge: movingDoor, bending: breathingDoor } =
-    makeOfficeDoor(hall, -1.693, -3.306, HALF_PI, 'A-01', materials, { canBend: true });
+  const { opening: missingDoor, hinge: movingDoor, bending: breathingDoor, backing: movingDoorBacking } =
+    makeOfficeDoor(hall, -1.693, MAINTENANCE_ROOM.z, HALF_PI, 'A-01', materials, { canBend: true });
+  buildMaintenanceRoom(leftOpening, -HALL_WIDTH / 2);
+  function showMaintenanceRoom(visible) {
+    leftCover.visible = movingDoorBacking.visible = !visible;
+    leftOpening.visible = visible;
+  }
   const ajarDoor = makeOfficeDoor(roofCover, 1.693, SERVICE_ROOM.z, -HALF_PI, 'B-01', materials, { backed: false }).hinge;
   const serviceRoom = buildServiceRoom(hall, HALL_WIDTH / 2);
   const roof = buildRoof(rightOpening, HALL_WIDTH / 2, SERVICE_ROOM.z, ROOF_OPENING);
@@ -512,7 +519,7 @@ export function buildHall(parent) {
   figureContact.position.y = 0.010;
   figureContact.visible = false;
   return {
-    floorScene, hall, clock, hands, clockPieces, extinguisher, plant, missingDoor, movingDoor, breathingDoor, ajarDoor, serviceRoom,
+    floorScene, hall, clock, hands, clockPieces, extinguisher, plant, missingDoor, movingDoor, breathingDoor, ajarDoor, serviceRoom, showMaintenanceRoom,
     roof, roofCover, rightOpening, wallSplit, poster, anglePoster: buildAnglePoster(posterFace),
     exitSign, abnormalExitSign, exitFacade, exit, endWall, distantLift, loopPassage, fixtures, extendHall,
     figure: walker.figure, figureContact, walker, passing: buildPassingFigure(hall, walker), extraPlants,

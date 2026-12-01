@@ -29,7 +29,7 @@ function revealBehindPanel(view, direction, panel, space) {
 }
 export function createAnomalyController(stage) {
   const {
-    hall, clock, hands, clockPieces, extinguisher, plant, missingDoor, movingDoor, ajarDoor, serviceRoom, roof, roofCover, poster,
+    hall, clock, hands, clockPieces, extinguisher, plant, missingDoor, movingDoor, ajarDoor, serviceRoom, showMaintenanceRoom, roof, roofCover, poster,
     rightOpening, wallSplit, anglePoster,
     exitSign, abnormalExitSign, exitFacade, endWall, distantLift, crossingLift, fixtures, extendHall, figure, walker, extraPlants, height,
     clues, glassFigure, observationPortal, serviceHatch, escapeMap, ventEye, ventFasteners, climbingShadow,
@@ -263,10 +263,14 @@ export function createAnomalyController(stage) {
       reset() { extraPlants.visible = false; },
     },
     {
-      id: 'a16', name: 'ひとりでに開くドア', description: '左手前の扉が、誰もいないのにゆっくり開く。',
+      id: 'a16', name: 'ひとりでに開くドア', description: '左手前の扉が、誰もいないのにゆっくり開く。隙間から照明のついた配電室が見える。',
       category: 'subtle', difficulty: 3, duration: doorSeconds,
-      reset() { movingDoor.rotation.y = movingDoorAngle; },
-      update(time) { movingDoor.rotation.y = movingDoorAngle - 0.96 * ease(time, doorSeconds); },
+      apply() { showMaintenanceRoom(true); },
+      reset() {
+        showMaintenanceRoom(false);
+        movingDoor.rotation.y = movingDoorAngle;
+      },
+      update(time) { movingDoor.rotation.y = movingDoorAngle + 1.37 * ease(time, doorSeconds); },
     },
     {
       id: 'a17', name: '消えていく蛍光灯', description: '突き当たりから手前に向かって、蛍光灯が一基ずつ暗くなる。',

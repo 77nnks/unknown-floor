@@ -2,15 +2,13 @@ import * as THREE from '../vendor/three/three.module.js';
 import { buildElevator } from './elevator.js';
 import { buildHall } from './stage.js';
 import { buildCabinDetails, buildShaft } from './cabin-details.js';
-import { LOOK_PRESETS } from './view.js';
+import { LOOK_PRESETS, OBSERVER_POSITION } from './view.js';
 import { buildOverlappingSign } from './parallax-sign.js';
 import { MONITOR_LAYER } from './surveillance.js';
 import { buildOverheadStairs } from './overhead-stairs.js';
 import { buildInvertedCabin } from './inverted-cabin.js';
 
-const EYE_HEIGHT = 1.65;
 const LEVEL_PITCH = -0.004;
-const REST_POSITION = 2.87;
 const YAW_LIMIT = THREE.MathUtils.degToRad(35);
 const LEAN_RANGE = 0.40;
 const PITCH_LIMIT = THREE.MathUtils.degToRad(20);
@@ -23,7 +21,7 @@ export function createScene(canvas) {
   scene.background = new THREE.Color(0x101713);
   scene.fog = new THREE.FogExp2(0x15231e, 0.049);
   const camera = new THREE.PerspectiveCamera(BASE_FOV, 1, 0.055, 48);
-  camera.position.set(0, EYE_HEIGHT, REST_POSITION);
+  camera.position.set(0, OBSERVER_POSITION.height, OBSERVER_POSITION.depth);
   camera.rotation.order = 'YXZ';
   camera.layers.enable(MONITOR_LAYER);
 
@@ -149,7 +147,7 @@ export function createScene(canvas) {
       const viewWeight = 1 - opening;
       const yaw = view.yaw * viewWeight;
       camera.position.x = -yaw * LEAN_RANGE / YAW_LIMIT;
-      camera.position.y = EYE_HEIGHT + movement * (direction * 0.012 + Math.sin(time * 39) * 0.004);
+      camera.position.y = OBSERVER_POSITION.height + movement * (direction * 0.012 + Math.sin(time * 39) * 0.004);
       camera.rotation.set(LEVEL_PITCH + view.pitch * viewWeight, yaw, movement * Math.sin(time * 24) * 0.0015);
       stage.floorScene.visible = doorOpen > 0;
       scene.fog.color.copy(regularFog).lerp(exitFog, opening);

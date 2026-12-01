@@ -36,7 +36,7 @@ export function createAnomalyController(stage) {
     water, hanging, shadow, mist, loopPassage, cart, cabinFloor, shaft, rain,
     overlappingSign, vines, passing, papers, trackingLight, twistedHall, surveillance, cabinCeiling, overheadStairs, invertedCabin,
     mirrorFloor, floor, floorGlints, floatingTiles, wallPhone, glassPartition, breathingDoor, umbrella,
-    windowLight, rollingShutter, slidingDrawers, glassLens, thresholdGears, wallMarble, corridorProjection,
+    windowLight, rollingShutter, slidingDrawers, glassLens, thresholdGears, wallMarble, corridorProjection, splitTriangle,
   } = stage;
   const clockPosition = clock.position.clone();
   const clockScale = clock.scale.clone();
@@ -855,6 +855,12 @@ export function createAnomalyController(stage) {
         invertedCabin.aim(invertedCabin.group.visible ? view.yaw : 0);
       },
     },
+    {
+      id: 'a69', name: 'つながらない三角形', description: '正面では三角形に見える金属の枠が、横から見ると奥行きの違う三本に分かれている。',
+      category: 'spatial', difficulty: 1, lookDirection: 'right',
+      apply() { splitTriangle.visible = true; },
+      reset() { splitTriangle.visible = false; },
+    },
   ];
 
   let active = null;
@@ -864,8 +870,8 @@ export function createAnomalyController(stage) {
   }
 
   function load(encounter) {
-    if (active?.lookDirection && !active.gaze) {
-      const clue = clues[active.lookDirection];
+    const clue = active?.lookDirection && !active.gaze && clues[active.lookDirection];
+    if (clue) {
       clue.visible = false;
       clue.material.opacity = 0;
     }
@@ -896,8 +902,8 @@ export function createAnomalyController(stage) {
         return;
       }
       const direction = active?.lookDirection;
-      if (!direction) return;
-      const clue = clues[direction];
+      const clue = direction && clues[direction];
+      if (!clue) return;
       clue.material.opacity = clueOpacity(view, direction);
       clue.visible = clue.material.opacity > 0;
     },

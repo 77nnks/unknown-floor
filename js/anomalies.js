@@ -33,7 +33,7 @@ export function createAnomalyController(stage) {
     water, hanging, shadow, mist, loopPassage, cart, cabinFloor, shaft, rain,
     overlappingSign, vines, passing, papers, trackingLight, twistedHall, surveillance, cabinCeiling, overheadStairs,
     mirrorFloor, floor, floorGlints, floatingTiles, wallPhone, glassPartition, breathingDoor, umbrella,
-    windowLight, rollingShutter, slidingDrawers,
+    windowLight, rollingShutter, slidingDrawers, glassLens,
   } = stage;
   const clockPosition = clock.position.clone();
   const clockScale = clock.scale.clone();
@@ -762,6 +762,12 @@ export function createAnomalyController(stage) {
       category: 'subtle', difficulty: 3, hardOnly: true, lookDirection: 'down',
       reset() { floorGlints.setPhantom(0); },
       gaze(view) { floorGlints.setPhantom(clueOpacity(view, 'down')); },
+    },
+    {
+      id: 'a62', name: '向こう側がゆがむ透明な球', description: '右を向くと廊下に透明な球が浮かぶ。球越しに見ると、床や枠の線が曲がって見える。',
+      category: 'spatial', difficulty: 2, lookDirection: 'right',
+      reset() { glassLens.setCoverage(0); },
+      gaze(view) { glassLens.setCoverage(clueOpacity(view, 'right')); },
     },
   ];
 

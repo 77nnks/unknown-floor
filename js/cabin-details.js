@@ -2,6 +2,7 @@ import * as THREE from '../vendor/three/three.module.js';
 import { box, place, plane, standard } from './geometry.js';
 import { canvasTexture, floorTexture, radialTexture, signTexture } from './textures.js';
 import { buildVentFasteners } from './vent-fasteners.js';
+import { buildObservationPortal } from './observation-portal.js';
 
 function silhouetteTexture(draw) {
   return canvasTexture(256, 256, ctx => {
@@ -205,6 +206,7 @@ export function buildCabinDetails(scene, ceiling) {
   });
   plane(observation, glassSheen, 0.68, 0.64, 0, 0.057, 0.093);
   const glassFigure = buildGlassFigure(observation);
+  const observationPortal = buildObservationPortal(observation);
 
   const vent = place(ceiling, new THREE.Group(), 0, 3.08, 0.84);
   vent.rotation.x = Math.PI / 2;
@@ -218,7 +220,7 @@ export function buildCabinDetails(scene, ceiling) {
 
   const down = clue(scene, printsTexture(), 1.22, 1.32, -0.91, 0.005, 0.98);
   down.rotation.x = -Math.PI / 2;
-  return { clues: { left, down }, glassFigure, serviceHatch, ventEye, ventFasteners };
+  return { clues: { left, down }, glassFigure, observationPortal, serviceHatch, ventEye, ventFasteners };
 }
 
 export function buildShaft(scene) {

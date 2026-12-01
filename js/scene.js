@@ -142,6 +142,7 @@ export function createScene(canvas) {
       stage.floorGlints.update(stage.floorScene.visible && stage.floor.visible && !stage.water.group.visible);
       if (stage.floorScene.visible && stage.surveillance.group.visible) stage.surveillance.render(renderer, scene);
       if (stage.floorScene.visible && stage.mirrorFloor.mesh.visible) stage.mirrorFloor.render(renderer, scene, camera);
+      if (stage.observationPortal.pane.visible) stage.observationPortal.render(renderer, camera);
       renderer.render(scene, camera);
     },
   };

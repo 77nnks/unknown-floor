@@ -27,7 +27,8 @@ export function createAnomalyController(stage) {
     hall, clock, hands, clockPieces, extinguisher, plant, missingDoor, movingDoor, ajarDoor, serviceRoom, roof, roofCover, poster,
     rightOpening, wallSplit, anglePoster,
     exitSign, abnormalExitSign, exitFacade, distantLift, fixtures, figure, extraPlants, height,
-    clues, glassFigure, serviceHatch, ventEye, ventFasteners, water, hanging, shadow, mist, loopPassage, cart, cabinFloor, shaft, rain,
+    clues, glassFigure, observationPortal, serviceHatch, ventEye, ventFasteners,
+    water, hanging, shadow, mist, loopPassage, cart, cabinFloor, shaft, rain,
     overlappingSign, vines, passing, papers, trackingLight, twistedHall, surveillance, cabinCeiling, overheadStairs,
     mirrorFloor, floor, floatingTiles, wallPhone, glassPartition, breathingDoor, umbrella, windowLight,
   } = stage;
@@ -665,6 +666,12 @@ export function createAnomalyController(stage) {
       gaze(view) { unscrewing ||= clueOpacity(view, 'up') > 0.58; },
       shouldAnimate() { return unscrewing; },
       update: ventFasteners.setTime,
+    },
+    {
+      id: 'a57', name: 'ガラスの向こうの宿直室', description: '右のガラスをのぞくと、壁の向こうに机と明かりのついた宿直室が見える。横へ視点をずらすと、見える範囲も変わる。',
+      category: 'spatial', difficulty: 2, lookDirection: 'right',
+      reset() { observationPortal.setCoverage(0); },
+      gaze(view) { observationPortal.setCoverage(clueOpacity(view, 'right')); },
     },
   ];
 

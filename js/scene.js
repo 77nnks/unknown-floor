@@ -14,7 +14,7 @@ const YAW_LIMIT = THREE.MathUtils.degToRad(35);
 const LEAN_RANGE = 0.40;
 const PITCH_LIMIT = THREE.MathUtils.degToRad(20);
 const BASE_FOV = 65;
-const CATALOG_DETAIL_FOV = 46;
+const DETAIL_FOV = 46;
 const BASE_LOOK_SENSITIVITY = 0.0021;
 
 export function createScene(canvas) {
@@ -51,12 +51,12 @@ export function createScene(canvas) {
   const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
   const view = { yaw: 0, pitch: 0 };
   let screen = null;
-  let catalogZoom = false;
+  let zoomed = false;
   let lookSensitivity = BASE_LOOK_SENSITIVITY;
   let exitOpen = false;
 
   function projection() {
-    camera.fov = screen === 'catalog' && catalogZoom ? CATALOG_DETAIL_FOV : BASE_FOV;
+    camera.fov = zoomed ? DETAIL_FOV : BASE_FOV;
     const turn = view.yaw / YAW_LIMIT;
     const narrow = THREE.MathUtils.clamp((16 / 9 - camera.aspect) / (4 / 9), 0, 1);
     const catalogOffset = -12 + Math.max(0, turn) * 4.1 + turn * narrow * 5;
@@ -90,9 +90,9 @@ export function createScene(canvas) {
       screen = name;
       projection();
     },
-    zoomCatalog(enabled) {
-      if (enabled === catalogZoom) return;
-      catalogZoom = enabled;
+    zoom(enabled = !zoomed) {
+      if (enabled === zoomed) return;
+      zoomed = enabled;
       projection();
     },
     look(dx, dy) {

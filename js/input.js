@@ -8,6 +8,7 @@ export function bindInput({ canvas, dialog, game, world, actions, viewChanged, s
   let suppressClick = false;
   const canPlay = () => game.canPause;
   const canDrag = () => !pointerLocked && (canPlay() || game.state === State.CATALOG);
+  const canZoom = () => game.state === State.OBSERVING || game.state === State.TUTORIAL || game.state === State.CATALOG;
 
   function reportPointerLock() {
     setLookHint(pointerLocked ? 'マウスで視点操作' : pointerFailed ? 'ドラッグで視点移動' : 'クリックまたはドラッグで視点移動');
@@ -95,9 +96,9 @@ export function bindInput({ canvas, dialog, game, world, actions, viewChanged, s
   });
 
   canvas.addEventListener('wheel', event => {
-    if (game.state !== State.CATALOG || event.ctrlKey || event.metaKey || event.deltaY === 0) return;
+    if (!canZoom() || dialog.open || event.ctrlKey || event.metaKey || event.deltaY === 0) return;
     event.preventDefault();
-    actions.zoomCatalog(event.deltaY < 0);
+    actions.zoom(event.deltaY < 0);
   }, { passive: false });
 
   document.addEventListener('mousemove', event => {
@@ -114,6 +115,7 @@ export function bindInput({ canvas, dialog, game, world, actions, viewChanged, s
     if (key === 'escape' && game.state === State.CATALOG) action = actions.title;
     if (key === 'escape' && canPlay()) action = actions.pause;
     if (key === 'f') action = actions.fullscreen;
+    if (key === 'z' && canZoom()) action = () => actions.zoom();
     if ((canPlay() || game.state === State.CATALOG) && Object.hasOwn(LOOK_KEYS, key)) {
       action = () => actions.lookAt(LOOK_KEYS[key]);
     }

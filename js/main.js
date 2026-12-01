@@ -77,6 +77,11 @@ function startGame(world) {
     viewChanged();
   }
 
+  function zoomView(enabled) {
+    world.zoom(enabled);
+    invalidate();
+  }
+
   const catalog = createCatalog(element('catalog'), anomalies.anomalies, {
     onPreview(encounter) {
       anomalies.load(encounter);
@@ -85,10 +90,7 @@ function startGame(world) {
       invalidate();
     },
     onLook: lookAt,
-    onZoom(enabled) {
-      world.zoomCatalog(enabled);
-      invalidate();
-    },
+    onZoom: zoomView,
   });
 
   function refreshSettings() {
@@ -192,6 +194,7 @@ function startGame(world) {
     if (event.type === 'discovery') freshDiscovery = profile.discover(event.id);
     if (event.type === 'floor') {
       world.elevator.setDoor(0);
+      world.zoom(false);
       anomalies.load(session.encounter);
       world.showExit(event.exit);
       fault = event.correct === false;
@@ -205,6 +208,7 @@ function startGame(world) {
     anomalies.load(null);
     world.showExit(false);
     world.resetLook();
+    world.zoom(false);
     fault = false;
     freshDiscovery = false;
   }
@@ -251,7 +255,10 @@ function startGame(world) {
       game.resume();
     },
     lookAt,
-    zoomCatalog: catalog.zoom,
+    zoom(enabled) {
+      if (game.state === State.CATALOG) catalog.zoom(enabled);
+      else zoomView(enabled);
+    },
     async fullscreen() {
       try {
         if (document.fullscreenElement) await document.exitFullscreen();

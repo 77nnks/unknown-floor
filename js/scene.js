@@ -4,6 +4,7 @@ import { buildHall } from './stage.js';
 import { buildCabinDetails, buildShaft } from './cabin-details.js';
 import { LOOK_PRESETS } from './view.js';
 import { buildOverlappingSign } from './parallax-sign.js';
+import { MONITOR_LAYER } from './surveillance.js';
 
 const EYE_HEIGHT = 1.65;
 const LEVEL_PITCH = -0.004;
@@ -22,6 +23,7 @@ export function createScene(canvas) {
   const camera = new THREE.PerspectiveCamera(BASE_FOV, 1, 0.055, 48);
   camera.position.set(0, EYE_HEIGHT, REST_POSITION);
   camera.rotation.order = 'YXZ';
+  camera.layers.enable(MONITOR_LAYER);
 
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
   renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -134,6 +136,7 @@ export function createScene(canvas) {
       elevator.setDoor(doorOpen);
       elevator.setLighting(doorOpen, motor, stage.fixtures[0].light);
       elevator.setDisplay(game.floor, game.direction, fault);
+      if (stage.floorScene.visible && stage.surveillance.group.visible) stage.surveillance.render(renderer, scene);
       renderer.render(scene, camera);
     },
   };

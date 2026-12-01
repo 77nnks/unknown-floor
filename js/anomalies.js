@@ -14,7 +14,7 @@ export function createAnomalyController(stage) {
     hall, clock, hands, extinguisher, plant, missingDoor, movingDoor, ajarDoor, serviceRoom, roof, roofCover, poster,
     exitSign, abnormalExitSign, exitFacade, distantLift, fixtures, figure, extraPlants, height,
     clues, glassFigure, serviceHatch, ventEye, water, hanging, shadow, mist, loopPassage, cart, cabinFloor, shaft, rain,
-    overlappingSign, vines, passing, papers, trackingLight, twistedHall,
+    overlappingSign, vines, passing, papers, trackingLight, twistedHall, surveillance,
   } = stage;
   const clockPosition = clock.position.clone();
   const clockScale = clock.scale.clone();
@@ -515,6 +515,16 @@ export function createAnomalyController(stage) {
         twistedHall.setTime(0);
       },
       update: twistedHall.setTime,
+    },
+    {
+      id: 'a44', name: '監視画面だけの人影', description: '廊下に監視モニターが置かれ、映像にだけ人影が立っている。視点を動かすと映像の向きも変わる。',
+      category: 'paranormal', difficulty: 2,
+      apply() { surveillance.setVisible(true); },
+      reset() {
+        surveillance.setVisible(false);
+        surveillance.aim({ yaw: 0, pitch: 0 });
+      },
+      gaze: surveillance.aim,
     },
   ];
 

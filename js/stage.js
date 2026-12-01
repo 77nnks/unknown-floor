@@ -11,6 +11,7 @@ import { buildRoof } from './roof.js';
 import { buildPaperDrift } from './papers.js';
 import { buildTrackingLight } from './tracking-light.js';
 import { buildTwistedHall } from './twisted-hall.js';
+import { buildSurveillance } from './surveillance.js';
 import {
   brushedMetal, canvasTexture, clockTexture, fixtureReflection, floorTexture, officePoster, plaster, radialTexture,
   seededRandom, signTexture, terrazzo, wallShadow,
@@ -430,6 +431,7 @@ export function buildHall(parent) {
     cart: buildCleaningCart(hall), rain: buildUpwardRain(hall), vines: buildVines(hall, plant), papers: buildPaperDrift(hall),
     trackingLight: buildTrackingLight(hall),
     twistedHall: buildTwistedHall(floorScene, HALL_WIDTH, HALL_HEIGHT, HALL_DEPTH, trim, door),
+    surveillance: buildSurveillance(hall, walker.figure),
     height: HALL_HEIGHT,
   };
 }

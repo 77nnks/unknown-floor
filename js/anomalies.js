@@ -89,6 +89,7 @@ export function createAnomalyController(stage) {
   let doorPressing = false;
   let unscrewing = false;
   let shadowClimbing = false;
+  const closestGlance = Math.ceil((-4.8 - figurePosition.z) / 2.9) + 1;
 
   function showRightOpening(section, visible) {
     roofCover.visible = !visible;
@@ -121,6 +122,16 @@ export function createAnomalyController(stage) {
     figure.position.copy(figurePosition);
     figure.rotation.copy(figureRotation);
     setFigureStride(walker, 0);
+  }
+
+  function poseGlancingFigure() {
+    if (glanceCount === 0) return;
+    const step = glanceCount - 1;
+    figure.visible = true;
+    figure.position.z = Math.min(-4.8, figurePosition.z + step * 2.9);
+    const stride = step % 2 ? -0.54 : 0.64;
+    figure.rotation.z = figureRotation.z + stride * 0.046;
+    setFigureStride(walker, stride);
   }
 
   const anomalies = [
@@ -358,16 +369,17 @@ export function createAnomalyController(stage) {
         glanceCount = 0;
         resetFigure();
       },
+      snapshot() { return { lookedAway, glanceCount }; },
+      restore(state) {
+        ({ lookedAway, glanceCount } = state);
+        poseGlancingFigure();
+      },
       gaze({ yaw, pitch }) {
         if (Math.abs(yaw) >= 0.35 || Math.abs(pitch) >= 0.24) lookedAway = true;
         if (!lookedAway || Math.abs(yaw) > 0.13 || Math.abs(pitch) > 0.13) return;
         lookedAway = false;
-        figure.visible = true;
-        figure.position.z = Math.min(-4.8, figurePosition.z + glanceCount * 2.9);
-        const stride = glanceCount % 2 ? -0.54 : 0.64;
-        figure.rotation.z = figureRotation.z + stride * 0.046;
-        setFigureStride(walker, stride);
-        if (figure.position.z < -4.8) glanceCount += 1;
+        glanceCount = Math.min(glanceCount + 1, closestGlance);
+        poseGlancingFigure();
       },
     },
     {
@@ -434,6 +446,11 @@ export function createAnomalyController(stage) {
         cabinFloor.visible = true;
         shaft.visible = false;
       },
+      snapshot() { return shaft.visible; },
+      restore(visible) {
+        cabinFloor.visible = !visible;
+        shaft.visible = visible;
+      },
       gaze(view) {
         revealBehindPanel(view, 'down', cabinFloor, shaft);
       },
@@ -488,6 +505,8 @@ export function createAnomalyController(stage) {
         hatchTime = 0;
         serviceHatch.setOpen(0);
       },
+      snapshot() { return { watchingHatch, hatchTime }; },
+      restore(state) { ({ watchingHatch, hatchTime } = state); },
       gaze(view) {
         watchingHatch = clueOpacity(view, 'left') >= (watchingHatch ? 0.29 : 0.65);
         if (!watchingHatch && hatchTime < serviceHold) hatchTime = 0;
@@ -511,6 +530,8 @@ export function createAnomalyController(stage) {
         papers.group.visible = false;
         papers.setTime(0);
       },
+      snapshot() { return papersDrifting; },
+      restore(drifting) { papersDrifting = drifting; },
       gaze({ yaw }) { papersDrifting = Math.abs(yaw) > (papersDrifting ? 0.13 : 0.23); },
       shouldAnimate() { return papersDrifting; },
       update: papers.setTime,
@@ -562,6 +583,11 @@ export function createAnomalyController(stage) {
         cabinCeiling.visible = true;
         overheadStairs.visible = false;
       },
+      snapshot() { return overheadStairs.visible; },
+      restore(visible) {
+        cabinCeiling.visible = !visible;
+        overheadStairs.visible = visible;
+      },
       gaze(view) { revealBehindPanel(view, 'up', cabinCeiling, overheadStairs); },
     },
     {
@@ -609,6 +635,8 @@ export function createAnomalyController(stage) {
         showRightOpening(wallSplit.group, false);
         wallSplit.setGap(0);
       },
+      snapshot() { return { lastWallLook, wallOpening }; },
+      restore(state) { ({ lastWallLook, wallOpening } = state); },
       gaze({ yaw }) {
         if (wallOpening || Math.abs(yaw) < 0.37) return;
         const side = Math.sign(yaw);
@@ -638,6 +666,8 @@ export function createAnomalyController(stage) {
         doorPressing = false;
         breathingDoor.setTime(0);
       },
+      snapshot() { return doorPressing; },
+      restore(pressing) { doorPressing = pressing; },
       gaze(view) { doorPressing ||= clueOpacity(view, 'left') > 0.37; },
       shouldAnimate() { return doorPressing; },
       update: breathingDoor.setTime,
@@ -675,6 +705,8 @@ export function createAnomalyController(stage) {
         unscrewing = false;
         ventFasteners.setTime(0);
       },
+      snapshot() { return unscrewing; },
+      restore(turning) { unscrewing = turning; },
       gaze(view) { unscrewing ||= clueOpacity(view, 'up') > 0.58; },
       shouldAnimate() { return unscrewing; },
       update: ventFasteners.setTime,
@@ -692,6 +724,11 @@ export function createAnomalyController(stage) {
         shadowClimbing = false;
         climbingShadow.group.visible = false;
         climbingShadow.setTime(0);
+      },
+      snapshot() { return shadowClimbing; },
+      restore(climbing) {
+        shadowClimbing = climbing;
+        climbingShadow.group.visible = climbing;
       },
       gaze(view) {
         shadowClimbing ||= clueOpacity(view, 'down') > 0.46;
@@ -734,21 +771,32 @@ export function createAnomalyController(stage) {
     return Boolean(active?.update && time < (active.duration ?? Infinity) && (active.shouldAnimate?.() ?? true));
   }
 
+  function load(encounter) {
+    if (active?.lookDirection && !active.gaze) {
+      const clue = clues[active.lookDirection];
+      clue.visible = false;
+      clue.material.opacity = 0;
+    }
+    active?.reset?.();
+    time = 0;
+    active = encounter;
+    active?.apply?.();
+  }
+
   return {
     anomalies,
     get animating() {
       return animating();
     },
-    load(encounter) {
-      if (active?.lookDirection && !active.gaze) {
-        const clue = clues[active.lookDirection];
-        clue.visible = false;
-        clue.material.opacity = 0;
-      }
-      active?.reset?.();
-      time = 0;
-      active = encounter;
-      active?.apply?.();
+    load,
+    capturePreview() {
+      return active ? { encounter: active, time, state: active.snapshot?.() } : null;
+    },
+    restorePreview(preview) {
+      load(preview.encounter);
+      time = preview.time;
+      active.restore?.(preview.state);
+      if (time > 0) active.update?.(time, time);
     },
     face(view) {
       if (active?.gaze) {

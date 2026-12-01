@@ -19,12 +19,13 @@ export function createCatalog(section, anomalies, { onPreview, onLook, onZoom })
   let zoomed = false;
   let selected = null;
 
-  function preview(compareNormal) {
+  function preview(compareNormal, restart = false) {
+    if (!restart && normal.getAttribute('aria-pressed') === String(compareNormal)) return;
     normal.setAttribute('aria-pressed', String(compareNormal));
     anomalous.setAttribute('aria-pressed', String(!compareNormal));
     const canReplay = selected?.update || (selected?.gaze && !selected.lookDirection);
     replay.hidden = compareNormal || !canReplay;
-    onPreview(compareNormal ? null : selected);
+    onPreview(compareNormal ? null : selected, restart);
   }
 
   function select(anomaly) {
@@ -43,7 +44,7 @@ export function createCatalog(section, anomalies, { onPreview, onLook, onZoom })
       section.querySelector('#catalog-description').textContent = description;
     }
     onLook(selected?.lookDirection ?? 'front');
-    preview(!selected);
+    preview(!selected, true);
   }
 
   function card(anomaly, discovered) {
@@ -105,7 +106,7 @@ export function createCatalog(section, anomalies, { onPreview, onLook, onZoom })
   anomalous.addEventListener('click', () => preview(false));
   replay.addEventListener('click', () => {
     if (selected?.gaze) onLook(selected.lookDirection ?? 'front');
-    preview(false);
+    preview(false, true);
   });
   for (const button of section.querySelectorAll('[data-look]')) {
     button.addEventListener('click', () => onLook(button.dataset.look));

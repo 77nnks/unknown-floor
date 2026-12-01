@@ -45,6 +45,7 @@ function startGame(world) {
   let frameQueued = false;
   let lastState = null;
   let previousTime = performance.now();
+  let comparedPreview = null;
 
   function queueFrame() {
     if (frameQueued) return;
@@ -96,8 +97,13 @@ function startGame(world) {
   }
 
   const catalog = createCatalog(element('catalog'), anomalies.anomalies, {
-    onPreview(encounter) {
-      anomalies.load(encounter);
+    onPreview(encounter, restart) {
+      if (restart) comparedPreview = null;
+      if (!encounter && !restart) comparedPreview = anomalies.capturePreview();
+      if (encounter && comparedPreview?.encounter === encounter) {
+        anomalies.restorePreview(comparedPreview);
+        comparedPreview = null;
+      } else anomalies.load(encounter);
       inspectView();
       previousTime = performance.now();
       invalidate();
@@ -219,6 +225,7 @@ function startGame(world) {
   function resetLayout() {
     world.elevator.setDoor(0);
     anomalies.load(null);
+    comparedPreview = null;
     world.showExit(false);
     world.resetLook();
     world.zoom(false);

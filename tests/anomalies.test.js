@@ -287,20 +287,29 @@ function snapshot(stage) {
   };
 }
 
-test('each anomaly changes the stage and restores its baseline', () => {
+test('each anomaly can be compared to the baseline and restored at the same moment', () => {
   const stage = fixture();
   const controller = createAnomalyController(stage);
   const normal = snapshot(stage);
   assert.equal(new Set(controller.anomalies.map(({ id }) => id)).size, 61);
   for (const anomaly of controller.anomalies) {
     controller.load(anomaly);
-    controller.face(LOOK_PRESETS[anomaly.lookDirection ?? (anomaly.gaze ? 'left' : 'front')]);
+    let view = LOOK_PRESETS[anomaly.lookDirection ?? (anomaly.gaze ? 'left' : 'front')];
+    controller.face(view);
     if (anomaly.gaze && !anomaly.lookDirection) {
       controller.face(LOOK_PRESETS.right);
-      controller.face(LOOK_PRESETS.front);
+      view = LOOK_PRESETS.front;
+      controller.face(view);
     }
     controller.advance(1.25);
-    assert.notDeepEqual(snapshot(stage), normal, anomaly.name);
+    const animated = snapshot(stage);
+    assert.notDeepEqual(animated, normal, anomaly.name);
+    const preview = controller.capturePreview();
+    controller.load(null);
+    assert.deepEqual(snapshot(stage), normal, anomaly.name);
+    controller.restorePreview(preview);
+    controller.face(view);
+    assert.deepEqual(snapshot(stage), animated, anomaly.name);
     controller.load(null);
     assert.deepEqual(snapshot(stage), normal, anomaly.name);
     assert.equal(controller.advance(3), false);
@@ -562,6 +571,9 @@ test('a horizontal sweep activates the wall opening once and leaves it visible f
   controller.face(LOOK_PRESETS.left);
   assert.equal(controller.advance(5), false);
   assert.equal(stage.roofCover.visible, true);
+  const withOneGlance = controller.capturePreview();
+  controller.load(null);
+  controller.restorePreview(withOneGlance);
   controller.face(LOOK_PRESETS.right);
   controller.face(LOOK_PRESETS.front);
   assert.equal(controller.advance(0.8), true);

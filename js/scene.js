@@ -149,9 +149,12 @@ export function createScene(canvas) {
       stage.floorScene.visible = doorOpen > 0;
       scene.fog.color.copy(regularFog).lerp(exitFog, opening);
       scene.fog.density = THREE.MathUtils.lerp(0.049, 0.039, opening);
+      const nearestLight = stage.fixtures[0].light;
+      stage.fixtureShadow.color.copy(nearestLight.color);
+      stage.fixtureShadow.intensity = nearestLight.intensity * 0.38;
       elevator.setDoor(doorOpen);
       stage.thresholdGears.setDoor(doorOpen);
-      elevator.setLighting(doorOpen, motor, stage.fixtures[0].light);
+      elevator.setLighting(doorOpen, motor, nearestLight);
       elevator.setDisplay(game.floor, game.direction, fault);
       stage.floorGlints.update(stage.floorScene.visible && stage.floor.visible && !stage.water.group.visible);
       const { figure, figureContact } = stage;

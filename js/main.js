@@ -344,6 +344,7 @@ function startGame(world) {
   canvas.addEventListener('webglcontextrestored', () => {
     contextLost = false;
     previousTime = performance.now();
+    world.stage.fixtureShadow.shadow.needsUpdate = true;
     stateChanged(game);
   });
 

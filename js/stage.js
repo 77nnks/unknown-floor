@@ -339,6 +339,20 @@ function makeFixture(hall, housing, sockets, x, z, intensity, reflectionMap) {
   return { mount, tube, light, reflection };
 }
 
+function makeFixtureShadow(fixture) {
+  const light = place(fixture.mount, new THREE.SpotLight(0xc5e4d5, 0, 5.8, 0.83, 0.48, 2), 0, -0.14, 0);
+  light.target = place(fixture.mount, new THREE.Object3D(), 0, -2.77, -0.74);
+  light.castShadow = true;
+  light.shadow.mapSize.set(512, 512);
+  light.shadow.camera.near = 0.24;
+  light.shadow.intensity = 0.58;
+  light.shadow.bias = -0.0003;
+  light.shadow.normalBias = 0.023;
+  light.shadow.autoUpdate = false;
+  light.shadow.needsUpdate = true;
+  return light;
+}
+
 function makeWanderingShadow(hall) {
   const map = canvasTexture(128, 256, (context, width, height) => {
     context.fillStyle = '#07100f';
@@ -497,6 +511,11 @@ export function buildHall(parent) {
   });
   floorMark(plantModel, contact, 0.87, 0.77, 0, 0.025);
   const plant = place(hall, plantModel, 1.277, 0, -2.695);
+  for (const prop of [plant, extinguisher]) {
+    prop.traverse(object => {
+      if (object.isMesh && !object.material.transparent) object.castShadow = true;
+    });
+  }
   const extraPlants = place(hall, new THREE.Group(), 0, 0, 0);
   for (let index = 0; index < 8; index += 1) {
     const side = index % 2 ? 1 : -1;
@@ -504,17 +523,13 @@ export function buildHall(parent) {
     copy.rotation.y = 1.3 * index;
   }
   extraPlants.visible = false;
-  for (const prop of [plant, extinguisher]) {
-    prop.traverse(object => {
-      if (object.isMesh && !object.material.transparent) object.castShadow = true;
-    });
-  }
 
   const reflectionMap = fixtureReflection();
   const sockets = standard(0x92988a, { metalness: 0.23, roughness: 0.51 });
   const fixtures = [-1.66, -5.22, -8.67, -12.04, -15.48].map((z, index) =>
     makeFixture(hall, trim, sockets, 0, z, 19 - index * 2.6, reflectionMap),
   );
+  const fixtureShadow = makeFixtureShadow(fixtures[0]);
   const { clock, hands, clockPieces } = makeClock(hall, trim, fixtures[0]);
   for (const z of [-18.94, -22.48, -25.96]) makeFixture(extension, trim, sockets, 0, z, 9.2, reflectionMap);
   makeOfficeDoor(extension, -1.693, -19.26, HALF_PI, 'A-04', materials);
@@ -541,7 +556,7 @@ export function buildHall(parent) {
   return {
     floorScene, hall, clock, hands, clockPieces, extinguisher, plant, missingDoor, movingDoor, breathingDoor, ajarDoor, serviceRoom, showMaintenanceRoom,
     roof, roofCover, rightOpening, wallSplit, undergroundPlatform, poster, anglePoster: buildAnglePoster(posterFace),
-    exitSign, abnormalExitSign, exitFacade, exit, endWall, distantLift, loopPassage, fixtures, extendHall,
+    exitSign, abnormalExitSign, exitFacade, exit, endWall, distantLift, loopPassage, fixtures, fixtureShadow, extendHall,
     figure: walker.figure, figureContact, walker, passing: buildPassingFigure(hall, walker), extraPlants,
     water, hanging, shadow: makeWanderingShadow(hall), mist: buildCorridorMist(hall),
     cart: buildCleaningCart(hall), rain: buildUpwardRain(hall), vines: buildVines(hall, plant), papers: buildPaperDrift(hall),

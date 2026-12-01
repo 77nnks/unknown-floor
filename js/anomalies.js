@@ -957,6 +957,7 @@ export function createAnomalyController(stage) {
     time = 0;
     active = encounter;
     active?.apply?.();
+    stage.fixtureShadow.shadow.needsUpdate = true;
   }
 
   return {

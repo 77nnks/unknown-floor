@@ -247,6 +247,7 @@ function fixture() {
     },
     hanging: { drop: 0.64, tilt: -0.36, wires: new Group() },
     height: 2.8,
+    fixtureShadow: { shadow: { needsUpdate: false } },
     fixtures: Array.from({ length: 5 }, () => ({
       mount: new Group(),
       tube: new MeshStandardMaterial({ color: 0xe1e9d9, emissive: 0xd3e6ce, emissiveIntensity: 2.1 }),

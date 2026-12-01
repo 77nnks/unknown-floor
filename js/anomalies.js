@@ -6,6 +6,7 @@ import { PAPER_DRIFT_SECONDS } from './papers.js';
 import { TWIST_SECONDS } from './twisted-hall.js';
 import { PHONE_SECONDS } from './wall-phone.js';
 import { WALL_OPEN_SECONDS } from './split-wall.js';
+import { DOOR_PRESS_SECONDS } from './breathing-door.js';
 
 function ease(time, duration) {
   const t = Math.max(0, Math.min(1, time / duration));
@@ -25,7 +26,7 @@ export function createAnomalyController(stage) {
     exitSign, abnormalExitSign, exitFacade, distantLift, fixtures, figure, extraPlants, height,
     clues, glassFigure, serviceHatch, ventEye, water, hanging, shadow, mist, loopPassage, cart, cabinFloor, shaft, rain,
     overlappingSign, vines, passing, papers, trackingLight, twistedHall, surveillance, cabinCeiling, overheadStairs,
-    mirrorFloor, floor, floatingTiles, wallPhone, glassPartition,
+    mirrorFloor, floor, floatingTiles, wallPhone, glassPartition, breathingDoor,
   } = stage;
   const clockPosition = clock.position.clone();
   const clockScale = clock.scale.clone();
@@ -78,6 +79,7 @@ export function createAnomalyController(stage) {
   let papersDrifting = false;
   let lastWallLook = 0;
   let wallOpening = false;
+  let doorPressing = false;
 
   function showRightOpening(section, visible) {
     roofCover.visible = !visible;
@@ -611,6 +613,17 @@ export function createAnomalyController(stage) {
         glassPartition.aim({ pitch: 0 });
       },
       gaze: glassPartition.aim,
+    },
+    {
+      id: 'a52', name: '内側から押される扉', description: '左の事務室を向くと、閉じた扉の中央が何度も手前に膨らみ、たわみが残る。',
+      category: 'paranormal', difficulty: 2, lookDirection: 'left', duration: DOOR_PRESS_SECONDS,
+      reset() {
+        doorPressing = false;
+        breathingDoor.setTime(0);
+      },
+      gaze(view) { doorPressing ||= clueOpacity(view, 'left') > 0.37; },
+      shouldAnimate() { return doorPressing; },
+      update: breathingDoor.setTime,
     },
   ];
 

@@ -18,6 +18,7 @@ import { buildWallPhone } from './wall-phone.js';
 import { buildClockPieces } from './clock-pieces.js';
 import { buildSplitWall } from './split-wall.js';
 import { buildGlassPartition } from './glass-partition.js';
+import { buildBreathingDoor } from './breathing-door.js';
 import {
   brushedMetal, canvasTexture, clockTexture, fixtureReflection, floorTexture, officePoster, plaster, radialTexture,
   seededRandom, signTexture, terrazzo, wallShadow,
@@ -102,7 +103,7 @@ function putWalls(hall, trim) {
   return { roofCover, rightOpening, floor, plasterMaterial };
 }
 
-function makeOfficeDoor(hall, x, z, turn, number, materials, { backed = true } = {}) {
+function makeOfficeDoor(hall, x, z, turn, number, materials, { backed = true, canBend = false } = {}) {
   const { trim, dark, door, handle, officeSign } = materials;
   const opening = place(hall, new THREE.Group(), x, 0, z);
   opening.rotation.y = turn;
@@ -114,14 +115,15 @@ function makeOfficeDoor(hall, x, z, turn, number, materials, { backed = true } =
   box(opening, handle, 1.059, 0.015, 0.092, 0, 0.008, 0.084);
 
   const hinge = place(opening, new THREE.Group(), -0.512, 0, 0.055);
-  box(hinge, door, 1.025, 2.134, 0.043, 0.512, 1.077, 0);
+  const panel = box(hinge, door, 1.025, 2.134, 0.043, 0.512, 1.077, 0);
   box(hinge, dark, 0.092, 0.235, 0.009, 0.866, 1.061, 0.024);
   box(hinge, handle, 0.112, 0.027, 0.055, 0.817, 1.073, 0.057);
   box(hinge, handle, 0.019, 0.022, 0.035, 0.864, 1.006, 0.046);
   plane(hinge, officeSign, 0.37, 0.108, 0.509, 1.746, 0.023);
   const roomNumber = signTexture(number, 'OFFICE', '#dedcc1', '#48564b');
   plane(opening, standard(0xffffff, { map: roomNumber }), 0.226, 0.067, -0.418, 2.365, 0.016);
-  return { opening, hinge };
+  const bending = canBend ? buildBreathingDoor(panel, hinge.children.slice(1)) : null;
+  return { opening, hinge, bending };
 }
 
 function makeClock(hall, trim) {
@@ -373,7 +375,8 @@ export function buildHall(parent) {
   const officeSign = standard(0xffffff, { map: signTexture('事務室', 'STAFF ONLY', '#383e32', '#bebca5') });
   const materials = { trim, dark, door, handle, officeSign };
   const { roofCover, rightOpening, floor, plasterMaterial } = putWalls(hall, trim);
-  const { opening: missingDoor, hinge: movingDoor } = makeOfficeDoor(hall, -1.693, -3.306, HALF_PI, 'A-01', materials);
+  const { opening: missingDoor, hinge: movingDoor, bending: breathingDoor } =
+    makeOfficeDoor(hall, -1.693, -3.306, HALF_PI, 'A-01', materials, { canBend: true });
   const ajarDoor = makeOfficeDoor(roofCover, 1.693, SERVICE_ROOM.z, -HALF_PI, 'B-01', materials, { backed: false }).hinge;
   const serviceRoom = buildServiceRoom(hall, HALL_WIDTH / 2);
   const roof = buildRoof(rightOpening, HALL_WIDTH / 2, SERVICE_ROOM.z, ROOF_OPENING);
@@ -441,7 +444,7 @@ export function buildHall(parent) {
   hanging.wires = makeHangingWires(hall, fixtures[0].mount, hanging.drop, hanging.tilt);
   const walker = makeFigure(hall);
   return {
-    floorScene, hall, clock, hands, clockPieces, extinguisher, plant, missingDoor, movingDoor, ajarDoor, serviceRoom,
+    floorScene, hall, clock, hands, clockPieces, extinguisher, plant, missingDoor, movingDoor, breathingDoor, ajarDoor, serviceRoom,
     roof, roofCover, rightOpening, wallSplit, poster,
     exitSign, abnormalExitSign, exitFacade, exitDoor, distantLift, exitGlow, exitLight, loopPassage, fixtures,
     figure: walker.figure, passing: buildPassingFigure(hall, walker), extraPlants,

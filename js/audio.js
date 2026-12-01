@@ -103,6 +103,12 @@ export function createAudio() {
       tone(452, 441, 0.22, 0.070, 'triangle', 0, pan);
       tone(690, 660, 0.18, 0.032, 'sine', 0.013, pan);
     },
+    doorStrain(pan) {
+      if (mix.muted || mix.volume === 0) return;
+      tone(173, 141, 0.42, 0.059, 'triangle', 0, pan);
+      tone(421, 289, 0.29, 0.026, 'triangle', 0.032, pan);
+      tone(644, 517, 0.13, 0.014, 'sine', 0.086, pan);
+    },
     fault() {
       tone(111, 62, 0.72, 0.14, 'triangle');
       tone(54, 48, 0.62, 0.054, 'sine');

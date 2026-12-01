@@ -3,6 +3,8 @@ import test from 'node:test';
 import { Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, PointLight, Texture } from '../vendor/three/three.module.js';
 import { createAnomalyController } from '../js/anomalies.js';
 import { buildGlassPartition } from '../js/glass-partition.js';
+import { buildBreathingDoor } from '../js/breathing-door.js';
+import { box } from '../js/geometry.js';
 import { LOOK_PRESETS, clueOpacity } from '../js/view.js';
 
 function fixture() {
@@ -136,6 +138,10 @@ function fixture() {
     })),
   };
   stage.clock.position.set(-1.61, 2.2, -1.3);
+  const doorMaterial = new MeshStandardMaterial();
+  const doorPanel = box(stage.movingDoor, doorMaterial, 1.025, 2.134, 0.043, 0.512, 1.077, 0);
+  const handle = box(stage.movingDoor, doorMaterial, 0.112, 0.027, 0.055, 0.817, 1.073, 0.057);
+  stage.breathingDoor = buildBreathingDoor(doorPanel, [handle]);
   stage.extinguisher.position.set(-1.4, 0.1, -2);
   stage.extinguisher.rotation.y = 0.54;
   stage.plant.position.set(1.277, 0, -2.695);
@@ -173,7 +179,7 @@ function fixture() {
 function snapshot(stage) {
   const nodes = [
     stage.hall, stage.clock, ...stage.hands, stage.extinguisher, stage.plant,
-    stage.missingDoor, stage.movingDoor, stage.ajarDoor, stage.serviceRoom, stage.roof, stage.roofCover,
+    stage.missingDoor, stage.movingDoor, ...stage.movingDoor.children, stage.ajarDoor, stage.serviceRoom, stage.roof, stage.roofCover,
     stage.rightOpening, stage.wallSplit.group,
     stage.poster, stage.figure, stage.extraPlants,
     stage.exitFacade, stage.distantLift,
@@ -217,7 +223,7 @@ test('each anomaly changes the stage and restores its baseline', () => {
   const stage = fixture();
   const controller = createAnomalyController(stage);
   const normal = snapshot(stage);
-  assert.equal(new Set(controller.anomalies.map(({ id }) => id)).size, 51);
+  assert.equal(new Set(controller.anomalies.map(({ id }) => id)).size, 52);
   for (const anomaly of controller.anomalies) {
     controller.load(anomaly);
     controller.face(LOOK_PRESETS[anomaly.lookDirection ?? (anomaly.gaze ? 'left' : 'front')]);
@@ -521,6 +527,39 @@ test('looking up assembles the glass shards in one plane and looking down scatte
   assert.ok(shards.every(shard => shard.position.z === 0 && shard.rotation.x === 0));
   controller.load(null);
   assert.equal(stage.glassPartition.group.visible, false);
+});
+
+test('the door deforms only after a leftward glance, leaving its frame anchored and its handle attached', () => {
+  const stage = fixture();
+  const controller = createAnomalyController(stage);
+  const press = controller.anomalies.find(({ id }) => id === 'a52');
+  const [flat, handle, bent] = stage.movingDoor.children;
+  const rest = handle.position.clone();
+  const positions = bent.geometry.getAttribute('position');
+  const cues = [];
+  const recordCue = (...cue) => cues.push(cue);
+  controller.load(press);
+  controller.face(LOOK_PRESETS.front);
+  assert.equal(controller.advance(3, recordCue), false);
+  assert.equal(flat.visible, true);
+  assert.deepEqual(cues, []);
+  controller.face(LOOK_PRESETS.left);
+  controller.advance(0.8, recordCue);
+  assert.equal(bent.visible, true);
+  assert.equal(flat.visible, false);
+  assert.ok(positions.array.some((value, index) => index % 3 === 2 && value > 0.27));
+  assert.ok(positions.getZ(0) < 0.022);
+  assert.ok(handle.position.z > rest.z + 0.017);
+  controller.advance(0.1, recordCue);
+  assert.deepEqual(cues, [['doorStrain', -1.5]]);
+  controller.face(LOOK_PRESETS.front);
+  controller.advance(press.duration);
+  assert.equal(controller.animating, false);
+  assert.ok(positions.array.some((value, index) => index % 3 === 2 && value > 0.12));
+  controller.load(null);
+  assert.equal(flat.visible, true);
+  assert.equal(bent.visible, false);
+  assert.ok(handle.position.equals(rest));
 });
 
 test('replacing a dynamic anomaly resets its progress before the new one starts', () => {

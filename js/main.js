@@ -86,8 +86,8 @@ function startGame(world) {
     audio[effect](pan);
   }
 
-  function lookAt(direction) {
-    world.lookAt(direction);
+  function lookAt(direction, keepOtherAxis) {
+    world.lookAt(direction, keepOtherAxis);
     viewChanged();
   }
 
@@ -284,7 +284,7 @@ function startGame(world) {
       audio.start();
       game.resume();
     },
-    lookAt,
+    lookAt(direction) { lookAt(direction, true); },
     zoom(enabled, anchor) {
       if (game.state === State.CATALOG) catalog.zoom(enabled, anchor);
       else zoomView(enabled, anchor);

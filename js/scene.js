@@ -114,9 +114,15 @@ export function createScene(canvas) {
     setLookSensitivity(multiplier) {
       lookSensitivity = BASE_LOOK_SENSITIVITY * multiplier;
     },
-    lookAt(direction) {
+    lookAt(direction, keepOtherAxis = false) {
       const { yaw, pitch } = LOOK_PRESETS[direction];
-      setView(yaw, pitch);
+      if (!keepOtherAxis || direction === 'front') {
+        setView(yaw, pitch);
+      } else if (yaw) {
+        setView(yaw, view.pitch);
+      } else {
+        setView(view.yaw, pitch);
+      }
     },
     resetLook() {
       setView(0, 0);

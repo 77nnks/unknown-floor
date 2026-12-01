@@ -109,7 +109,7 @@ export function createCatalog(section, anomalies, { onPreview, onLook, onZoom })
     preview(false, true);
   });
   for (const button of section.querySelectorAll('[data-look]')) {
-    button.addEventListener('click', () => onLook(button.dataset.look));
+    button.addEventListener('click', () => onLook(button.dataset.look, true));
   }
   function zoom(enabled = !zoomed, anchor) {
     zoomed = enabled;

@@ -144,6 +144,7 @@ test('the cleaning cart rolls, comes to a stop, and returns to its starting pose
   controller.load(cart);
   const { frame, wheels } = stage.cart;
   assert.equal(frame.visible, true);
+  assert.equal(controller.animating, true);
   controller.advance(cart.duration / 2);
   assert.ok(frame.position.x < 1.04);
   assert.ok(frame.position.z > -11.55);
@@ -151,6 +152,7 @@ test('the cleaning cart rolls, comes to a stop, and returns to its starting pose
   controller.advance(cart.duration);
   const end = frame.position.clone();
   assert.equal(controller.advance(1), false);
+  assert.equal(controller.animating, false);
   assert.deepEqual(frame.position, end);
   controller.load(null);
   assert.equal(frame.visible, false);

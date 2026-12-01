@@ -43,9 +43,21 @@ function startGame(world) {
   let fault = false;
   let freshDiscovery = false;
   let contextLost = false;
+  let frameQueued = false;
   let lastState = null;
   let previousTime = performance.now();
-  const invalidate = () => { dirty = true; };
+
+  function queueFrame() {
+    if (frameQueued) return;
+    frameQueued = true;
+    requestAnimationFrame(frame);
+  }
+
+  function invalidate() {
+    dirty = true;
+    queueFrame();
+  }
+
   function inspectView() {
     if (game.state === State.OBSERVING || game.state === State.CATALOG) anomalies.face(world.view);
   }
@@ -280,11 +292,12 @@ function startGame(world) {
   });
   canvas.addEventListener('webglcontextrestored', () => {
     contextLost = false;
+    previousTime = performance.now();
     stateChanged(game);
-    invalidate();
   });
 
   function frame(time) {
+    frameQueued = false;
     const delta = Math.max(0, (time - previousTime) / 1000);
     previousTime = time;
     const previousState = game.state;
@@ -292,16 +305,18 @@ function startGame(world) {
     const canAnimate = !contextLost && previousState === game.state
       && (game.state === State.OBSERVING || game.state === State.CATALOG);
     if (canAnimate && anomalies.advance(delta)) {
-      invalidate();
+      dirty = true;
     }
-    if (!contextLost && (dirty || Object.hasOwn(DURATION, game.state))) {
+    const moving = Object.hasOwn(DURATION, game.state);
+    if (!contextLost && (dirty || moving)) {
       inspectView();
       world.render(game, game.effectiveState === State.TRAVELING, fault);
       dirty = false;
     }
-    requestAnimationFrame(frame);
+    const runInProgress = game.state !== State.PAUSED && (game.clockRunning || moving);
+    const animatingPreview = game.state === State.CATALOG && anomalies.animating;
+    if (!contextLost && (runInProgress || animatingPreview)) queueFrame();
   }
-  requestAnimationFrame(frame);
 }
 
 element('loading').hidden = true;

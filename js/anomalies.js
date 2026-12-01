@@ -375,6 +375,9 @@ export function createAnomalyController(stage) {
   let time = 0;
   return {
     anomalies,
+    get animating() {
+      return Boolean(active?.update && time < (active.duration ?? Infinity));
+    },
     load(encounter) {
       if (active?.lookDirection) {
         const clue = clues[active.lookDirection];

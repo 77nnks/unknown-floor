@@ -27,19 +27,20 @@ export const MODES = Object.freeze({
 const EXIT_FLOOR = 1;
 const CATEGORY_WEIGHTS = { subtle: 0.7, paranormal: 0.2, spatial: 0.1 };
 const HARD_DIFFICULTY_WEIGHTS = [0.35, 1.1, 3.25];
+const RECENT_ANOMALY_LIMIT = 4;
 
 export function createEncounterPicker(anomalies, random = Math.random) {
   const normalAnomalies = anomalies.filter(anomaly => !anomaly.hardOnly);
   let lastHadAnomaly = null;
   let streak = 0;
-  let lastAnomaly = null;
+  const recentAnomalies = [];
   let pickedViewAnomaly = false;
 
   return {
     reset() {
       lastHadAnomaly = null;
       streak = 0;
-      lastAnomaly = null;
+      recentAnomalies.length = 0;
       pickedViewAnomaly = false;
     },
     next(floor, mode = Mode.NORMAL) {
@@ -51,7 +52,8 @@ export function createEncounterPicker(anomalies, random = Math.random) {
       lastHadAnomaly = hasAnomaly;
       if (!hasAnomaly) return null;
 
-      const candidates = pool.length > 1 ? pool.filter(({ id }) => id !== lastAnomaly) : pool;
+      const recent = recentAnomalies.slice(0, Math.min(RECENT_ANOMALY_LIMIT, pool.length - 1));
+      const candidates = pool.filter(({ id }) => !recent.includes(id));
       const counts = {};
       for (const { category } of candidates) {
         counts[category] = (counts[category] ?? 0) + 1;
@@ -75,7 +77,8 @@ export function createEncounterPicker(anomalies, random = Math.random) {
         }
       }
 
-      lastAnomaly = encounter.id;
+      recentAnomalies.unshift(encounter.id);
+      if (recentAnomalies.length > RECENT_ANOMALY_LIMIT) recentAnomalies.pop();
       pickedViewAnomaly ||= isViewAnomaly(encounter);
       return encounter;
     },

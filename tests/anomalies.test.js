@@ -4,8 +4,9 @@ import { Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, PointLight, Textu
 import { createAnomalyController } from '../js/anomalies.js';
 import { buildGlassPartition } from '../js/glass-partition.js';
 import { buildBreathingDoor } from '../js/breathing-door.js';
-import { box } from '../js/geometry.js';
+import { box, standard } from '../js/geometry.js';
 import { buildVentFasteners } from '../js/vent-fasteners.js';
+import { buildThresholdGears } from '../js/threshold-gears.js';
 import { LOOK_PRESETS, clueOpacity } from '../js/view.js';
 
 function fixture() {
@@ -90,6 +91,7 @@ function fixture() {
     loopPassage: new Group(),
     cart: { frame: new Group(), wheels: Array.from({ length: 4 }, () => new Group()) },
     cabinFloor: new Group(),
+    thresholdCover: new Group(),
     shaft: new Group(),
     cabinCeiling: new Group(),
     overheadStairs: new Group(),
@@ -196,6 +198,7 @@ function fixture() {
     })),
   };
   stage.clock.position.set(-1.61, 2.2, -1.3);
+  stage.thresholdGears = buildThresholdGears(new Group(), stage.thresholdCover, standard(0x45453b), standard(0x91907d));
   const doorMaterial = new MeshStandardMaterial();
   const doorPanel = box(stage.movingDoor, doorMaterial, 1.025, 2.134, 0.043, 0.512, 1.077, 0);
   const handle = box(stage.movingDoor, doorMaterial, 0.112, 0.027, 0.055, 0.817, 1.073, 0.057);
@@ -242,6 +245,8 @@ function fixture() {
 }
 
 function snapshot(stage) {
+  const thresholdParts = [];
+  stage.thresholdGears.group.traverse(node => { if (node.isGroup) thresholdParts.push(node); });
   const nodes = [
     stage.hall, stage.clock, ...stage.hands, stage.extinguisher, stage.plant,
     stage.missingDoor, stage.movingDoor, ...stage.movingDoor.children, stage.ajarDoor, stage.serviceRoom, stage.roof, stage.roofCover,
@@ -256,6 +261,7 @@ function snapshot(stage) {
     stage.glassPartition.group, ...stage.glassPartition.group.children, stage.umbrella.group, stage.windowLight.group,
     ...stage.ventFasteners.holder.children, stage.observationPortal.pane, stage.climbingShadow.group,
     stage.rollingShutter.group, stage.slidingDrawers.group, stage.glassLens.mesh,
+    stage.thresholdCover, ...thresholdParts,
     ...stage.fixtures.map(fixture => fixture.mount),
   ];
   return {
@@ -301,7 +307,7 @@ test('each anomaly can be compared to the baseline and restored at the same mome
   const stage = fixture();
   const controller = createAnomalyController(stage);
   const normal = snapshot(stage);
-  assert.equal(new Set(controller.anomalies.map(({ id }) => id)).size, 62);
+  assert.equal(new Set(controller.anomalies.map(({ id }) => id)).size, 63);
   for (const anomaly of controller.anomalies) {
     controller.load(anomaly);
     let view = LOOK_PRESETS[anomaly.lookDirection ?? (anomaly.gaze ? 'left' : 'front')];
@@ -672,6 +678,30 @@ test('looking up unscrews two fasteners from the vent while their neighbors stay
   assert.equal(screws[2].position.z, depth[2]);
   controller.load(null);
   assert.deepEqual(screws.map(screw => screw.position.z), depth);
+});
+
+test('the exposed mechanism retracts before the doors close and pauses outside the downward view', () => {
+  const stage = fixture();
+  const controller = createAnomalyController(stage);
+  const gears = controller.anomalies.find(({ id }) => id === 'a63');
+  const mechanism = stage.thresholdGears;
+  const cues = [];
+  controller.load(gears);
+  controller.face(LOOK_PRESETS.down);
+  assert.equal(mechanism.group.visible, true);
+  assert.ok(stage.thresholdCover.rotation.x < -1.5);
+  controller.advance(0.8, (...cue) => cues.push(cue));
+  assert.deepEqual(cues, [['gearClack', 0]]);
+  mechanism.setDoor(0.79);
+  assert.ok(stage.thresholdCover.rotation.x > -1.1 && stage.thresholdCover.rotation.x < -0.6);
+  mechanism.setDoor(0.60);
+  assert.equal(mechanism.group.visible, false);
+  assert.ok(Math.abs(stage.thresholdCover.rotation.x) < 1e-12);
+  mechanism.setDoor(1);
+  controller.face(LOOK_PRESETS.front);
+  assert.equal(controller.advance(3), false);
+  assert.equal(mechanism.group.visible, false);
+  assert.equal(controller.capturePreview().time, 0.8);
 });
 
 test('replacing a dynamic anomaly resets its progress before the new one starts', () => {

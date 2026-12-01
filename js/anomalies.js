@@ -12,6 +12,7 @@ import { WINDOW_LIGHT_SECONDS } from './window-light.js';
 import { FASTENER_SECONDS } from './vent-fasteners.js';
 import { SHADOW_CLIMB_SECONDS } from './climbing-shadow.js';
 import { SHUTTER_SECONDS } from './rolling-shutter.js';
+import { GEAR_SECONDS } from './threshold-gears.js';
 
 function ease(time, duration) {
   const t = Math.max(0, Math.min(1, time / duration));
@@ -33,7 +34,7 @@ export function createAnomalyController(stage) {
     water, hanging, shadow, mist, loopPassage, cart, cabinFloor, shaft, rain,
     overlappingSign, vines, passing, papers, trackingLight, twistedHall, surveillance, cabinCeiling, overheadStairs,
     mirrorFloor, floor, floorGlints, floatingTiles, wallPhone, glassPartition, breathingDoor, umbrella,
-    windowLight, rollingShutter, slidingDrawers, glassLens,
+    windowLight, rollingShutter, slidingDrawers, glassLens, thresholdGears,
   } = stage;
   const clockPosition = clock.position.clone();
   const clockScale = clock.scale.clone();
@@ -89,6 +90,7 @@ export function createAnomalyController(stage) {
   let doorPressing = false;
   let unscrewing = false;
   let shadowClimbing = false;
+  let thresholdOpen = 0;
   const closestGlance = Math.ceil((-4.8 - figurePosition.z) / 2.9) + 1;
 
   function showRightOpening(section, visible) {
@@ -768,6 +770,21 @@ export function createAnomalyController(stage) {
       category: 'spatial', difficulty: 2, lookDirection: 'right',
       reset() { glassLens.setCoverage(0); },
       gaze(view) { glassLens.setCoverage(clueOpacity(view, 'right')); },
+    },
+    {
+      id: 'a63', name: '敷居からせり上がる歯車', description: '扉の足元に視点を下げると、敷居が開いて噛み合った歯車がせり上がる。正面に戻ると敷居は閉じる。',
+      category: 'paranormal', difficulty: 2, lookDirection: 'down', duration: GEAR_SECONDS,
+      reset() {
+        thresholdOpen = 0;
+        thresholdGears.setOpen(0);
+        thresholdGears.setTime(0);
+      },
+      gaze(view) {
+        thresholdOpen = clueOpacity(view, 'down');
+        thresholdGears.setOpen(thresholdOpen);
+      },
+      shouldAnimate() { return thresholdOpen > 0.60; },
+      update: thresholdGears.setTime,
     },
   ];
 

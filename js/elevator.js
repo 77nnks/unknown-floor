@@ -1,6 +1,7 @@
 import * as THREE from '../vendor/three/three.module.js';
 import { beveledBox, box, place, plane, standard } from './geometry.js';
 import { brushedMetal, floorTexture, radialTexture, signTexture } from './textures.js';
+import { buildThresholdGears } from './threshold-gears.js';
 
 const APERTURE = 2.80;
 const DOOR_HEIGHT = 2.65;
@@ -73,9 +74,11 @@ export function buildElevator(parent) {
   beveledBox(cabin, edge, 2.961, 0.11, 0.39, 0, 2.714, 0.215, 0.014);
   box(cabin, highlight, 2.849, 0.025, 0.026, 0, 2.663, 0.412);
   box(cabin, dark, 2.986, 0.030, 0.238, 0, 0.006, 0.185);
+  const thresholdCover = place(cabin, new THREE.Group(), 0, 0, 0.065);
   for (let index = 0; index < 5; index += 1) {
-    box(cabin, index % 2 ? edge : highlight, 2.87, 0.016, 0.012, 0, 0.021, 0.10 + index * 0.042);
+    box(thresholdCover, index % 2 ? edge : highlight, 2.87, 0.016, 0.012, 0, 0.021, 0.035 + index * 0.042);
   }
+  const thresholdGears = buildThresholdGears(cabin, thresholdCover, edge, highlight);
 
   const doors = [];
   for (const side of [-1, 1]) {
@@ -112,6 +115,7 @@ export function buildElevator(parent) {
     hitAreas,
     floorPanel,
     ceiling,
+    thresholdGears,
     setLighting(open, motion, corridorLight) {
       const spread = open * open * (3 - 2 * open);
       spill.scale.x = Math.max(0.08, spread);

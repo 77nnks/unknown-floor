@@ -43,6 +43,7 @@ export function createScene(canvas) {
   const elevator = buildElevator(scene);
   Object.assign(stage, buildCabinDetails(scene, elevator.ceiling));
   stage.cabinFloor = elevator.floorPanel;
+  stage.thresholdGears = elevator.thresholdGears;
   stage.shaft = buildShaft(scene);
   stage.cabinCeiling = elevator.ceiling;
   stage.overheadStairs = buildOverheadStairs(scene);
@@ -137,6 +138,7 @@ export function createScene(canvas) {
       scene.fog.color.setHex(seeExit ? 0x847964 : 0x15231e);
       scene.fog.density = seeExit ? 0.039 : 0.049;
       elevator.setDoor(doorOpen);
+      stage.thresholdGears.setDoor(doorOpen);
       elevator.setLighting(doorOpen, motor, stage.fixtures[0].light);
       elevator.setDisplay(game.floor, game.direction, fault);
       stage.floorGlints.update(stage.floorScene.visible && stage.floor.visible && !stage.water.group.visible);

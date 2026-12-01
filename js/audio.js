@@ -179,6 +179,11 @@ export function createAudio() {
       tone(421, 289, 0.29, 0.026, 'triangle', 0.032, pan);
       tone(644, 517, 0.13, 0.014, 'sine', 0.086, pan);
     },
+    gearClack(pan) {
+      if (mix.muted || mix.volume === 0) return;
+      tone(163, 97, 0.14, 0.056, 'triangle', 0, pan);
+      tone(728, 294, 0.12, 0.036, 'triangle', 0.041, pan);
+    },
     fault() {
       tone(111, 62, 0.72, 0.14, 'triangle');
       tone(54, 48, 0.62, 0.054, 'sine');

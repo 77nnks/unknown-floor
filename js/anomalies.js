@@ -25,7 +25,7 @@ export function createAnomalyController(stage) {
     exitSign, abnormalExitSign, exitFacade, distantLift, fixtures, figure, extraPlants, height,
     clues, glassFigure, serviceHatch, ventEye, water, hanging, shadow, mist, loopPassage, cart, cabinFloor, shaft, rain,
     overlappingSign, vines, passing, papers, trackingLight, twistedHall, surveillance, cabinCeiling, overheadStairs,
-    mirrorFloor, floor, floatingTiles, wallPhone,
+    mirrorFloor, floor, floatingTiles, wallPhone, glassPartition,
   } = stage;
   const clockPosition = clock.position.clone();
   const clockScale = clock.scale.clone();
@@ -601,6 +601,16 @@ export function createAnomalyController(stage) {
         showRightOpening(wallSplit.group, true);
         wallSplit.setGap(ease(time, WALL_OPEN_SECONDS));
       },
+    },
+    {
+      id: 'a51', name: '見上げると元に戻るガラス', description: '廊下に浮いたガラス片が、見上げると元の一枚に集まり、見下ろすとまた散らばる。',
+      category: 'spatial', difficulty: 1,
+      apply() { glassPartition.group.visible = true; },
+      reset() {
+        glassPartition.group.visible = false;
+        glassPartition.aim({ pitch: 0 });
+      },
+      gaze: glassPartition.aim,
     },
   ];
 

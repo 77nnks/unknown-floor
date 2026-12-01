@@ -17,6 +17,7 @@ import { buildFloatingTiles } from './floating-tiles.js';
 import { buildWallPhone } from './wall-phone.js';
 import { buildClockPieces } from './clock-pieces.js';
 import { buildSplitWall } from './split-wall.js';
+import { buildGlassPartition } from './glass-partition.js';
 import {
   brushedMetal, canvasTexture, clockTexture, fixtureReflection, floorTexture, officePoster, plaster, radialTexture,
   seededRandom, signTexture, terrazzo, wallShadow,
@@ -453,6 +454,7 @@ export function buildHall(parent) {
     mirrorFloor: buildMirrorFloor(hall, HALL_WIDTH, HALL_DEPTH, { exitDoor, exitGlow, exitLight }),
     floor, floatingTiles: buildFloatingTiles(hall, HALL_WIDTH, HALL_DEPTH, floor.material),
     wallPhone: buildWallPhone(hall),
+    glassPartition: buildGlassPartition(hall),
     height: HALL_HEIGHT,
   };
 }

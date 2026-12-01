@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, PointLight, Texture } from '../vendor/three/three.module.js';
 import { createAnomalyController } from '../js/anomalies.js';
+import { buildGlassPartition } from '../js/glass-partition.js';
 import { LOOK_PRESETS, clueOpacity } from '../js/view.js';
 
 function fixture() {
@@ -115,6 +116,7 @@ function fixture() {
       time: 0,
       setTime(time) { stage.wallPhone.time = time; },
     },
+    glassPartition: buildGlassPartition(new Group()),
     passing: {
       time: 0,
       apply() { stage.passing.time = 0; },
@@ -180,6 +182,7 @@ function snapshot(stage) {
     stage.rain.group, stage.overlappingSign,
     stage.vines.group, stage.papers.group, stage.trackingLight.group, stage.twistedHall.group, stage.surveillance.group,
     stage.mirrorFloor.mesh, stage.floor, stage.floatingTiles.group, stage.wallPhone.group,
+    stage.glassPartition.group, ...stage.glassPartition.group.children,
     ...stage.fixtures.map(fixture => fixture.mount),
   ];
   return {
@@ -210,11 +213,11 @@ function snapshot(stage) {
   };
 }
 
-test('each of the fifty anomalies changes the stage and restores its baseline', () => {
+test('each anomaly changes the stage and restores its baseline', () => {
   const stage = fixture();
   const controller = createAnomalyController(stage);
   const normal = snapshot(stage);
-  assert.equal(new Set(controller.anomalies.map(({ id }) => id)).size, 50);
+  assert.equal(new Set(controller.anomalies.map(({ id }) => id)).size, 51);
   for (const anomaly of controller.anomalies) {
     controller.load(anomaly);
     controller.face(LOOK_PRESETS[anomaly.lookDirection ?? (anomaly.gaze ? 'left' : 'front')]);
@@ -499,6 +502,25 @@ test('a horizontal sweep activates the wall opening once and leaves it visible f
   assert.equal(stage.wallSplit.group.visible, false);
   assert.equal(stage.rightOpening.visible, false);
   assert.equal(stage.roofCover.visible, true);
+});
+
+test('looking up assembles the glass shards in one plane and looking down scatters them into the corridor', () => {
+  const stage = fixture();
+  const controller = createAnomalyController(stage);
+  const glass = controller.anomalies.find(({ id }) => id === 'a51');
+  const shards = stage.glassPartition.group.children.filter(child => child.isGroup);
+  controller.load(glass);
+  assert.equal(stage.glassPartition.group.visible, true);
+  assert.equal(shards.length, 32);
+  controller.face(LOOK_PRESETS.up);
+  assert.ok(shards.every(shard => shard.position.z === 0 && shard.rotation.x === 0));
+  controller.face(LOOK_PRESETS.down);
+  assert.ok(shards.some(shard => shard.position.z > 0.8));
+  assert.ok(shards.some(shard => shard.position.z < -0.8));
+  controller.face(LOOK_PRESETS.up);
+  assert.ok(shards.every(shard => shard.position.z === 0 && shard.rotation.x === 0));
+  controller.load(null);
+  assert.equal(stage.glassPartition.group.visible, false);
 });
 
 test('replacing a dynamic anomaly resets its progress before the new one starts', () => {

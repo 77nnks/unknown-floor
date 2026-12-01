@@ -508,6 +508,7 @@ kbd {
 #webgl-error h1 { font-size: clamp(1.5rem, 2.7vw, 2.4rem); }
 #webgl-error p { line-height: 1.7; }
 .boot-message { position: fixed; inset: 50% 1rem auto; margin: 0; text-align: center; color: var(--muted); }
+.boot-message p { margin: 0 0 0.7rem; }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 @media (max-height: 660px) {

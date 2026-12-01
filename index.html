@@ -166,7 +166,10 @@
       <button type="button" class="primary" data-action="reload">再読み込み</button>
     </section>
     <noscript><p class="boot-message">プレイするには、ブラウザでJavaScriptを有効にしてください。</p></noscript>
-    <p id="loading" class="boot-message" role="status">エレベーターを起動しています…</p>
+    <div id="loading" class="boot-message" hidden>
+      <p id="loading-message" role="status">エレベーターを起動しています…</p>
+      <button id="loading-retry" class="primary" type="button" hidden>再読み込み</button>
+    </div>
   </main>
 
   <dialog id="details" class="details">
@@ -217,6 +220,17 @@
       <button type="submit" class="text-button dialog-close">閉じる <kbd>Esc</kbd></button>
     </form>
   </dialog>
-  <script type="module" src="./js/main.js"></script>
+  <script type="module">
+    const loading = document.getElementById('loading');
+    loading.hidden = false;
+    import('./js/main.js').catch(error => {
+      console.error(error);
+      loading.hidden = false;
+      document.getElementById('loading-message').textContent = 'ゲームを読み込めませんでした。';
+      const retry = document.getElementById('loading-retry');
+      retry.hidden = false;
+      retry.addEventListener('click', () => location.reload(), { once: true });
+    });
+  </script>
 </body>
 </html>

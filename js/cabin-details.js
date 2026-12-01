@@ -4,6 +4,7 @@ import { canvasTexture, floorTexture, radialTexture, signTexture } from './textu
 import { buildVentFasteners } from './vent-fasteners.js';
 import { buildObservationPortal } from './observation-portal.js';
 import { buildEscapeMap } from './escape-map.js';
+import { buildGlassCondensation } from './glass-condensation.js';
 import { buildClimbingShadow } from './climbing-shadow.js';
 
 function silhouetteTexture(draw) {
@@ -209,6 +210,7 @@ export function buildCabinDetails(scene, ceiling) {
   plane(observation, glassSheen, 0.68, 0.64, 0, 0.057, 0.093);
   const glassFigure = buildGlassFigure(observation);
   const observationPortal = buildObservationPortal(observation);
+  const glassCondensation = buildGlassCondensation(observation);
 
   const vent = place(ceiling, new THREE.Group(), 0, 3.08, 0.84);
   vent.rotation.x = Math.PI / 2;
@@ -223,7 +225,8 @@ export function buildCabinDetails(scene, ceiling) {
   const down = clue(scene, printsTexture(), 1.22, 1.32, -0.91, 0.005, 0.98);
   down.rotation.x = -Math.PI / 2;
   return {
-    clues: { left, down }, glassFigure, observationPortal, serviceHatch, ventEye, ventFasteners, escapeMap: buildEscapeMap(service),
+    clues: { left, down }, glassFigure, observationPortal, glassCondensation, serviceHatch, ventEye, ventFasteners,
+    escapeMap: buildEscapeMap(service),
     climbingShadow: buildClimbingShadow(scene),
   };
 }

@@ -71,6 +71,12 @@ function fixture() {
         this.pane.visible = amount > 0;
       },
     },
+    glassCondensation: {
+      amount: 0,
+      time: 0,
+      setCoverage(amount) { this.amount = amount; },
+      setTime(time) { this.time = time; },
+    },
     serviceHatch: {
       progress: 0,
       setOpen(progress) { this.progress = progress; },
@@ -326,6 +332,7 @@ function snapshot(stage) {
     crossingLiftTime: stage.crossingLift.time,
     glassFigure: stage.glassFigure.pose,
     observationCoverage: stage.observationPortal.coverage,
+    condensation: [stage.glassCondensation.amount, stage.glassCondensation.time],
     climbingShadowTime: stage.climbingShadow.time,
     serviceHatch: stage.serviceHatch.progress,
     relief: stage.escapeMap.amount,
@@ -344,7 +351,7 @@ test('each anomaly can be compared to the baseline and restored at the same mome
   const stage = fixture();
   const controller = createAnomalyController(stage);
   const normal = snapshot(stage);
-  assert.equal(new Set(controller.anomalies.map(({ id }) => id)).size, 69);
+  assert.equal(new Set(controller.anomalies.map(({ id }) => id)).size, 70);
   for (const anomaly of controller.anomalies) {
     controller.load(anomaly);
     let view = LOOK_PRESETS[anomaly.lookDirection ?? (anomaly.gaze ? 'left' : 'front')];
@@ -452,7 +459,7 @@ test('the cleaning cart rolls, comes to a stop, and returns to its starting pose
 test('directional clues only appear in their own direction and clear when the player looks away', () => {
   const stage = fixture();
   const controller = createAnomalyController(stage);
-  const lookout = controller.anomalies.filter(anomaly => anomaly.lookDirection && !anomaly.gaze);
+  const lookout = controller.anomalies.filter(({ lookDirection, gaze }) => !gaze && stage.clues[lookDirection]);
   assert.equal(lookout.length, 2);
   for (const anomaly of lookout) {
     controller.load(anomaly);

@@ -15,6 +15,7 @@ import { SHUTTER_SECONDS } from './rolling-shutter.js';
 import { GEAR_SECONDS } from './threshold-gears.js';
 import { MARBLE_SECONDS } from './wall-marble.js';
 import { CROSSING_LIFT_SECONDS } from './crossing-lift.js';
+import { CONDENSATION_SECONDS } from './glass-condensation.js';
 
 function ease(time, duration) {
   const t = Math.max(0, Math.min(1, time / duration));
@@ -32,7 +33,7 @@ export function createAnomalyController(stage) {
     hall, clock, hands, clockPieces, extinguisher, plant, missingDoor, movingDoor, ajarDoor, serviceRoom, showMaintenanceRoom, roof, roofCover, poster,
     rightOpening, wallSplit, anglePoster,
     exitSign, abnormalExitSign, exitFacade, endWall, distantLift, crossingLift, fixtures, extendHall, figure, walker, extraPlants, height,
-    clues, glassFigure, observationPortal, serviceHatch, escapeMap, ventEye, ventFasteners, climbingShadow,
+    clues, glassFigure, observationPortal, glassCondensation, serviceHatch, escapeMap, ventEye, ventFasteners, climbingShadow,
     water, hanging, shadow, mist, loopPassage, cart, cabinFloor, shaft, rain,
     overlappingSign, vines, passing, papers, trackingLight, twistedHall, surveillance, cabinCeiling, overheadStairs, invertedCabin,
     mirrorFloor, floor, floorGlints, floatingTiles, wallPhone, glassPartition, breathingDoor, umbrella,
@@ -94,6 +95,7 @@ export function createAnomalyController(stage) {
   let shadowClimbing = false;
   let thresholdOpen = 0;
   let marbleSide = 0;
+  let fogCoverage = 0;
   const closestGlance = Math.ceil((-4.8 - figurePosition.z) / 2.9) + 1;
 
   function showRightOpening(section, visible) {
@@ -860,6 +862,21 @@ export function createAnomalyController(stage) {
       category: 'spatial', difficulty: 1, lookDirection: 'right',
       apply() { splitTriangle.visible = true; },
       reset() { splitTriangle.visible = false; },
+    },
+    {
+      id: 'a70', name: '曇りガラスに残る「00」', description: '右のガラスを見ていると、内側から曇り始める。水滴が流れ、指でなぞったような「00」が残る。',
+      category: 'subtle', difficulty: 2, lookDirection: 'right', duration: CONDENSATION_SECONDS,
+      reset() {
+        fogCoverage = 0;
+        glassCondensation.setCoverage(0);
+        glassCondensation.setTime(0);
+      },
+      gaze(view) {
+        fogCoverage = clueOpacity(view, 'right');
+        glassCondensation.setCoverage(fogCoverage);
+      },
+      shouldAnimate() { return fogCoverage > 0.55; },
+      update: glassCondensation.setTime,
     },
   ];
 

@@ -9,7 +9,7 @@ export function createAnomalyController(stage) {
   const {
     hall, clock, hands, extinguisher, plant, missingDoor, movingDoor, ajarDoor, serviceRoom, poster,
     exitSign, abnormalExitSign, exitFacade, distantLift, fixtures, figure, extraPlants, height,
-    clues, water, rippleMap, hanging, shadow, mist, loopPassage, cart, cabinFloor, shaft, rain,
+    clues, water, rippleMap, hanging, shadow, mist, loopPassage, cart, cabinFloor, shaft, rain, overlappingSign,
   } = stage;
   const clockPosition = clock.position.clone();
   const clockScale = clock.scale.clone();
@@ -398,6 +398,12 @@ export function createAnomalyController(stage) {
         rain.setTime(0);
       },
       update: rain.setTime,
+    },
+    {
+      id: 'a36', name: '重なった非常口の標識', description: '正面では一枚に見える非常口の標識が、左右に視点を振ると手前と奥の二枚に分かれる。',
+      category: 'spatial', difficulty: 3, lookDirection: 'left',
+      reset() { overlappingSign.visible = false; },
+      gaze({ yaw }) { overlappingSign.visible = Math.abs(yaw) > 0.07; },
     },
   ];
 

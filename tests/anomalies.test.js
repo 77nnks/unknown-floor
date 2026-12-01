@@ -34,6 +34,7 @@ function fixture() {
     cart: { frame: new Group(), wheels: Array.from({ length: 4 }, () => new Group()) },
     cabinFloor: new Group(),
     shaft: new Group(),
+    overlappingSign: new Group(),
     rain: {
       group: new Group(),
       time: 0,
@@ -65,6 +66,7 @@ function fixture() {
   stage.loopPassage.visible = false;
   stage.cart.frame.visible = false;
   stage.shaft.visible = false;
+  stage.overlappingSign.visible = false;
   stage.rain.group.visible = false;
   stage.cart.frame.position.set(1.04, 0, -11.55);
   stage.hanging.wires.visible = false;
@@ -77,7 +79,8 @@ function snapshot(stage) {
     stage.missingDoor, stage.movingDoor, stage.ajarDoor, stage.serviceRoom, stage.poster, stage.figure, stage.extraPlants,
     stage.exitFacade, stage.distantLift,
     stage.water, stage.shadow, stage.mist, stage.loopPassage, stage.hanging.wires,
-    stage.cart.frame, ...stage.cart.wheels, stage.cabinFloor, stage.shaft, stage.rain.group, ...stage.fixtures.map(fixture => fixture.mount),
+    stage.cart.frame, ...stage.cart.wheels, stage.cabinFloor, stage.shaft, stage.rain.group, stage.overlappingSign,
+    ...stage.fixtures.map(fixture => fixture.mount),
   ];
   return {
     nodes: nodes.map(node => [node.position.toArray(), node.scale.toArray(), node.rotation.toArray(), node.visible]),
@@ -93,11 +96,11 @@ function snapshot(stage) {
   };
 }
 
-test('each of the thirty-five anomalies changes the stage and restores its baseline', () => {
+test('each of the thirty-six anomalies changes the stage and restores its baseline', () => {
   const stage = fixture();
   const controller = createAnomalyController(stage);
   const normal = snapshot(stage);
-  assert.equal(new Set(controller.anomalies.map(({ id }) => id)).size, 35);
+  assert.equal(new Set(controller.anomalies.map(({ id }) => id)).size, 36);
   for (const anomaly of controller.anomalies) {
     controller.load(anomaly);
     controller.face(LOOK_PRESETS[anomaly.lookDirection ?? (anomaly.gaze ? 'left' : 'front')]);
@@ -218,6 +221,19 @@ test('a partially turned view reveals a partial clue', () => {
   const opacity = clueOpacity({ yaw: 0.38, pitch: 0.12 }, 'left');
   assert.ok(opacity > 0 && opacity < 1);
   assert.equal(clueOpacity({ yaw: -0.38, pitch: 0.12 }, 'left'), 0);
+});
+
+test('the two exit signs only separate when looking sideways', () => {
+  const stage = fixture();
+  const controller = createAnomalyController(stage);
+  controller.load(controller.anomalies.find(({ id }) => id === 'a36'));
+  for (const [direction, view] of Object.entries(LOOK_PRESETS)) {
+    controller.face(view);
+    assert.equal(stage.overlappingSign.visible, direction === 'left' || direction === 'right');
+  }
+  controller.face(LOOK_PRESETS.left);
+  controller.load(null);
+  assert.equal(stage.overlappingSign.visible, false);
 });
 
 test('replacing a dynamic anomaly resets its progress before the new one starts', () => {

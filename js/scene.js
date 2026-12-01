@@ -3,11 +3,13 @@ import { buildElevator } from './elevator.js';
 import { buildHall } from './stage.js';
 import { buildCabinDetails, buildShaft } from './cabin-details.js';
 import { LOOK_PRESETS } from './view.js';
+import { buildOverlappingSign } from './parallax-sign.js';
 
 const EYE_HEIGHT = 1.65;
 const LEVEL_PITCH = -0.004;
 const REST_POSITION = 2.87;
 const YAW_LIMIT = THREE.MathUtils.degToRad(35);
+const LEAN_RANGE = 0.40;
 const PITCH_LIMIT = THREE.MathUtils.degToRad(20);
 const BASE_FOV = 65;
 const CATALOG_DETAIL_FOV = 46;
@@ -32,6 +34,7 @@ export function createScene(canvas) {
   scene.add(bounce);
 
   const stage = buildHall(scene);
+  stage.overlappingSign = buildOverlappingSign(stage.hall, stage.exitSign, camera.position);
   const elevator = buildElevator(scene);
   stage.clues = buildCabinDetails(scene);
   stage.cabinFloor = elevator.floorPanel;
@@ -46,8 +49,9 @@ export function createScene(canvas) {
 
   function projection() {
     camera.fov = screen === 'catalog' && catalogZoom ? CATALOG_DETAIL_FOV : BASE_FOV;
-    const rightTurn = THREE.MathUtils.clamp(-view.yaw / YAW_LIMIT, 0, 1);
-    const catalogOffset = THREE.MathUtils.lerp(-12.0, -4.6, rightTurn);
+    const turn = view.yaw / YAW_LIMIT;
+    const narrow = THREE.MathUtils.clamp((16 / 9 - camera.aspect) / (4 / 9), 0, 1);
+    const catalogOffset = -12 + Math.max(0, turn) * 4.1 + turn * narrow * 5;
     const offset = { title: -5.35, catalog: catalogOffset }[screen] ?? 0;
     const scale = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) / Math.tan(THREE.MathUtils.degToRad(BASE_FOV / 2));
     camera.filmOffset = offset * scale;
@@ -117,6 +121,7 @@ export function createScene(canvas) {
       const motor = traveling ? Math.sin(Math.PI * time) : 0;
       const movement = reduceMotion.matches ? 0 : motor;
       const direction = game.direction === 'up' ? 1 : -1;
+      camera.position.x = -view.yaw * LEAN_RANGE / YAW_LIMIT;
       camera.position.y = EYE_HEIGHT + movement * (direction * 0.012 + Math.sin(time * 39) * 0.004);
       camera.rotation.set(LEVEL_PITCH + view.pitch, view.yaw, movement * Math.sin(time * 24) * 0.0015);
       elevator.setDoor(game.doorOpen);

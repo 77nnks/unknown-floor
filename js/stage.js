@@ -447,11 +447,17 @@ export function buildHall(parent) {
   const hanging = { drop: 0.64, tilt: -0.36 };
   hanging.wires = makeHangingWires(hall, fixtures[0].mount, hanging.drop, hanging.tilt);
   const walker = makeFigure(hall);
+  const figureContact = floorMark(hall, new THREE.MeshBasicMaterial({
+    map: radialTexture([[0, '#10201abd'], [0.39, '#10201a72'], [1, '#10201a00']]),
+    transparent: true, depthWrite: false, opacity: 0.72,
+  }), 0.69, 0.84, 0, 0);
+  figureContact.position.y = 0.010;
+  figureContact.visible = false;
   return {
     floorScene, hall, clock, hands, clockPieces, extinguisher, plant, missingDoor, movingDoor, breathingDoor, ajarDoor, serviceRoom,
     roof, roofCover, rightOpening, wallSplit, poster, anglePoster: buildAnglePoster(posterFace),
     exitSign, abnormalExitSign, exitFacade, exitDoor, distantLift, exitGlow, exitLight, loopPassage, fixtures,
-    figure: walker.figure, passing: buildPassingFigure(hall, walker), extraPlants,
+    figure: walker.figure, figureContact, walker, passing: buildPassingFigure(hall, walker), extraPlants,
     water, hanging, shadow: makeWanderingShadow(hall), mist: makeMist(hall),
     cart: buildCleaningCart(hall), rain: buildUpwardRain(hall), vines: buildVines(hall, plant), papers: buildPaperDrift(hall),
     trackingLight: buildTrackingLight(hall),

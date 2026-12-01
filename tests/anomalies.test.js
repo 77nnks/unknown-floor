@@ -41,6 +41,7 @@ function fixture() {
     exitFacade: new Group(),
     distantLift: new Group(),
     figure: new Group(),
+    walker: { arms: [new Group(), new Group()], legs: [new Group(), new Group()] },
     extraPlants: new Group(),
     clues: Object.fromEntries(['left', 'down'].map(direction => {
       const clue = new Mesh(undefined, new MeshBasicMaterial({ opacity: 0 }));
@@ -208,7 +209,7 @@ function snapshot(stage) {
     stage.hall, stage.clock, ...stage.hands, stage.extinguisher, stage.plant,
     stage.missingDoor, stage.movingDoor, ...stage.movingDoor.children, stage.ajarDoor, stage.serviceRoom, stage.roof, stage.roofCover,
     stage.rightOpening, stage.wallSplit.group,
-    stage.poster, stage.figure, stage.extraPlants,
+    stage.poster, stage.figure, ...stage.walker.arms, ...stage.walker.legs, stage.extraPlants,
     stage.exitFacade, stage.distantLift,
     stage.water.group, stage.shadow, stage.mist, stage.loopPassage, stage.hanging.wires,
     stage.cart.frame, ...stage.cart.wheels, stage.cabinFloor, stage.shaft, stage.cabinCeiling, stage.overheadStairs,
@@ -624,9 +625,11 @@ test('replacing a dynamic anomaly resets its progress before the new one starts'
   controller.load(moving);
   controller.advance(1.25);
   assert.ok(stage.figure.position.z > -13.75);
+  assert.notEqual(stage.walker.legs[0].rotation.x, 0);
   controller.load(stationary);
   assert.equal(stage.figure.visible, true);
   assert.equal(stage.figure.position.z, -13.75);
+  assert.ok(stage.walker.legs.every(leg => leg.rotation.x === 0));
   assert.equal(controller.advance(3), false);
   controller.load(moving);
   controller.advance(0.1);

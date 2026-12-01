@@ -19,7 +19,15 @@ function depthOffset(x) {
   return (RIGHT_EDGE - x) * CROSSING_SLOPE;
 }
 
-export function buildPassingFigure(hall, { figure, arms, legs }) {
+export function setFigureStride({ arms, legs }, stride) {
+  for (const [index, side] of [-1, 1].entries()) {
+    legs[index].rotation.x = stride ? side * stride * 0.35 : 0;
+    arms[index].rotation.x = stride ? -side * stride * 0.27 : 0;
+  }
+}
+
+export function buildPassingFigure(hall, walker) {
+  const { figure } = walker;
   const marks = place(hall, new THREE.Group(), 0, 0, CROSSING_DEPTH);
   const sole = canvasTexture(64, 128, ctx => {
     ctx.fillStyle = '#192521';
@@ -48,7 +56,6 @@ export function buildPassingFigure(hall, { figure, arms, legs }) {
     reset() {
       marks.visible = false;
       steps.forEach(({ mark }) => { mark.visible = false; });
-      for (const limb of [...arms, ...legs]) limb.rotation.x = 0;
     },
     setTime(time, previous, playCue) {
       figure.visible = time >= CROSSING_START && time < CROSSING_END;
@@ -58,10 +65,7 @@ export function buildPassingFigure(hall, { figure, arms, legs }) {
         const x = positionAt(time);
         figure.position.set(x, (1 - Math.abs(stride)) * 0.05, CROSSING_DEPTH + depthOffset(x));
         figure.rotation.y = -Math.PI / 2 + CROSSING_ANGLE;
-        for (const [index, side] of [-1, 1].entries()) {
-          legs[index].rotation.x = side * stride * 0.35;
-          arms[index].rotation.x = -side * stride * 0.27;
-        }
+        setFigureStride(walker, stride);
       }
       for (const { at, mark } of steps) mark.visible = time >= at;
       if (playCue) {

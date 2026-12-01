@@ -140,6 +140,9 @@ export function createScene(canvas) {
       elevator.setLighting(doorOpen, motor, stage.fixtures[0].light);
       elevator.setDisplay(game.floor, game.direction, fault);
       stage.floorGlints.update(stage.floorScene.visible && stage.floor.visible && !stage.water.group.visible);
+      const { figure, figureContact } = stage;
+      figureContact.visible = figure.visible && figure.position.y < 0.19;
+      if (figureContact.visible) figureContact.position.set(figure.position.x, 0.010, figure.position.z);
       if (stage.floorScene.visible && stage.surveillance.group.visible) stage.surveillance.render(renderer, scene);
       if (stage.floorScene.visible && stage.mirrorFloor.mesh.visible) stage.mirrorFloor.render(renderer, scene, camera);
       if (stage.observationPortal.pane.visible) stage.observationPortal.render(renderer, camera);

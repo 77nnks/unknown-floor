@@ -1,7 +1,7 @@
 import { clueOpacity } from './view.js';
 import { WHEEL_RADIUS } from './cart.js';
 import { GROWTH_SECONDS } from './vines.js';
-import { CROSSING_END } from './passing-figure.js';
+import { CROSSING_END, setFigureStride } from './passing-figure.js';
 import { PAPER_DRIFT_SECONDS } from './papers.js';
 import { TWIST_SECONDS } from './twisted-hall.js';
 import { PHONE_SECONDS } from './wall-phone.js';
@@ -26,7 +26,7 @@ export function createAnomalyController(stage) {
   const {
     hall, clock, hands, clockPieces, extinguisher, plant, missingDoor, movingDoor, ajarDoor, serviceRoom, roof, roofCover, poster,
     rightOpening, wallSplit, anglePoster,
-    exitSign, abnormalExitSign, exitFacade, distantLift, fixtures, figure, extraPlants, height,
+    exitSign, abnormalExitSign, exitFacade, distantLift, fixtures, figure, walker, extraPlants, height,
     clues, glassFigure, observationPortal, serviceHatch, ventEye, ventFasteners,
     water, hanging, shadow, mist, loopPassage, cart, cabinFloor, shaft, rain,
     overlappingSign, vines, passing, papers, trackingLight, twistedHall, surveillance, cabinCeiling, overheadStairs,
@@ -59,6 +59,7 @@ export function createAnomalyController(stage) {
   const unlitTube = lampStates[0].tubeColor.clone().setHex(0x35463d);
   const approachSpeed = 1.62;
   const approachEnd = -4.3;
+  const approachSeconds = (approachEnd - figurePosition.z) / approachSpeed;
   const doorSeconds = 3.1;
   const lampDelay = 0.56;
   const lampFade = 0.55;
@@ -116,6 +117,7 @@ export function createAnomalyController(stage) {
     figure.visible = false;
     figure.position.copy(figurePosition);
     figure.rotation.copy(figureRotation);
+    setFigureStride(walker, 0);
   }
 
   const anomalies = [
@@ -210,11 +212,18 @@ export function createAnomalyController(stage) {
       },
     },
     {
-      id: 'a12', name: '近づく人影', description: '廊下の奥の人影がゆっくり近づく。', category: 'paranormal', difficulty: 2,
-      duration: (approachEnd - figurePosition.z) / approachSpeed,
+      id: 'a12', name: '近づく人影', description: '廊下の奥の人影が、手足を振りながらゆっくり歩いて近づく。', category: 'paranormal', difficulty: 2,
+      duration: approachSeconds,
       apply() { figure.visible = true; },
       reset: resetFigure,
-      update(time) { figure.position.z = Math.min(approachEnd, figurePosition.z + time * approachSpeed); },
+      update(time) {
+        const strength = ease(time, 0.37) * ease(approachSeconds - time, 0.60);
+        const stride = Math.sin(Math.PI * time / 0.42) * strength;
+        figure.position.z = Math.min(approachEnd, figurePosition.z + time * approachSpeed);
+        figure.position.y = figurePosition.y - 0.74 * (1 - Math.cos(stride * 0.35));
+        figure.rotation.z = figureRotation.z + stride * 0.036;
+        setFigureStride(walker, stride);
+      },
     },
     {
       id: 'a13', name: '長すぎる廊下', description: '廊下の奥行きが伸びる。', category: 'spatial', difficulty: 2,
@@ -352,7 +361,10 @@ export function createAnomalyController(stage) {
         lookedAway = false;
         figure.visible = true;
         figure.position.z = Math.min(-4.8, figurePosition.z + glanceCount * 2.9);
-        glanceCount += 1;
+        const stride = glanceCount % 2 ? -0.54 : 0.64;
+        figure.rotation.z = figureRotation.z + stride * 0.046;
+        setFigureStride(walker, stride);
+        if (figure.position.z < -4.8) glanceCount += 1;
       },
     },
     {

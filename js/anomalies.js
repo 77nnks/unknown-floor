@@ -203,8 +203,11 @@ export function createAnomalyController(stage) {
       id: 'a09', name: '逆回転する時計', description: '時計の針が反時計回りに進む。', category: 'subtle', difficulty: 3,
       reset() { hands.forEach((hand, index) => { hand.rotation.z = handAngles[index]; }); },
       update(time) {
-        const rates = [0.13, 0.54, 2.15];
-        hands.forEach((hand, index) => { hand.rotation.z = handAngles[index] + rates[index] * time; });
+        const ticks = time / 0.43;
+        const step = Math.floor(ticks);
+        hands[0].rotation.z = handAngles[0] + 0.13 * time;
+        hands[1].rotation.z = handAngles[1] + 0.46 * time;
+        hands[2].rotation.z = handAngles[2] + 0.82 * (step + ease(ticks - step, 0.24));
       },
     },
     {

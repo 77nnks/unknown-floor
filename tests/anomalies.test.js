@@ -339,6 +339,24 @@ test('each anomaly can be compared to the baseline and restored at the same mome
   }
 });
 
+test('the reverse clock pauses between visible backward ticks and restores all three hands', () => {
+  const stage = fixture();
+  const controller = createAnomalyController(stage);
+  const reverseClock = controller.anomalies.find(({ id }) => id === 'a09');
+  const original = stage.hands.map(hand => hand.rotation.z);
+  controller.load(reverseClock);
+  controller.advance(0.18);
+  const firstTick = stage.hands[2].rotation.z;
+  assert.ok(firstTick > original[2] + 0.6);
+  controller.advance(0.16);
+  assert.equal(stage.hands[2].rotation.z, firstTick);
+  controller.advance(0.25);
+  assert.ok(stage.hands[2].rotation.z > firstTick + 0.6);
+  assert.ok(stage.hands[1].rotation.z > original[1]);
+  controller.load(null);
+  assert.deepEqual(stage.hands.map(hand => hand.rotation.z), original);
+});
+
 test('a returned glance moves the approaching figure once and resetting removes that progress', () => {
   const stage = fixture();
   const controller = createAnomalyController(stage);

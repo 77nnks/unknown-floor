@@ -49,6 +49,8 @@ export function createScene(canvas) {
   stage.overheadStairs = buildOverheadStairs(scene);
   const ray = new THREE.Raycaster();
   const mouse = new THREE.Vector2();
+  const regularFog = scene.fog.color.clone();
+  const exitFog = new THREE.Color(0x847964);
   const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
   const view = { yaw: 0, pitch: 0 };
   let screen = null;
@@ -61,7 +63,7 @@ export function createScene(canvas) {
     const turn = view.yaw / YAW_LIMIT;
     const narrow = THREE.MathUtils.clamp((16 / 9 - camera.aspect) / (4 / 9), 0, 1);
     const catalogOffset = -12 + Math.max(0, turn) * 4.1 + turn * narrow * 5;
-    const offset = { title: -5.35, catalog: catalogOffset }[screen] ?? 0;
+    const offset = ({ title: -5.35, catalog: catalogOffset }[screen] ?? 0) - 5.35 * stage.exit.opening;
     const scale = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) / Math.tan(THREE.MathUtils.degToRad(BASE_FOV / 2));
     camera.filmOffset = offset * scale;
     camera.updateProjectionMatrix();
@@ -120,9 +122,6 @@ export function createScene(canvas) {
     },
     showExit(show) {
       exitOpen = show;
-      stage.exitGlow.visible = show;
-      stage.exitDoor.visible = !show;
-      stage.exitLight.intensity = show ? 64 : 0;
     },
     render(game, traveling, fault) {
       const time = traveling ? game.phaseElapsed : 0;
@@ -130,13 +129,19 @@ export function createScene(canvas) {
       const movement = reduceMotion.matches ? 0 : motor;
       const direction = game.direction === 'up' ? 1 : -1;
       const doorOpen = game.doorOpen;
-      camera.position.x = -view.yaw * LEAN_RANGE / YAW_LIMIT;
+      const opening = exitOpen ? THREE.MathUtils.smoothstep(doorOpen, 0.20, 0.97) : 0;
+      if (stage.exit.opening !== opening) {
+        stage.exit.setOpening(opening);
+        projection();
+      }
+      const viewWeight = 1 - opening;
+      const yaw = view.yaw * viewWeight;
+      camera.position.x = -yaw * LEAN_RANGE / YAW_LIMIT;
       camera.position.y = EYE_HEIGHT + movement * (direction * 0.012 + Math.sin(time * 39) * 0.004);
-      camera.rotation.set(LEVEL_PITCH + view.pitch, view.yaw, movement * Math.sin(time * 24) * 0.0015);
+      camera.rotation.set(LEVEL_PITCH + view.pitch * viewWeight, yaw, movement * Math.sin(time * 24) * 0.0015);
       stage.floorScene.visible = doorOpen > 0;
-      const seeExit = exitOpen && stage.floorScene.visible;
-      scene.fog.color.setHex(seeExit ? 0x847964 : 0x15231e);
-      scene.fog.density = seeExit ? 0.039 : 0.049;
+      scene.fog.color.copy(regularFog).lerp(exitFog, opening);
+      scene.fog.density = THREE.MathUtils.lerp(0.049, 0.039, opening);
       elevator.setDoor(doorOpen);
       stage.thresholdGears.setDoor(doorOpen);
       elevator.setLighting(doorOpen, motor, stage.fixtures[0].light);

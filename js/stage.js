@@ -16,6 +16,7 @@ import { buildMirrorFloor } from './mirror-floor.js';
 import { buildFloatingTiles } from './floating-tiles.js';
 import { buildWallPhone } from './wall-phone.js';
 import { buildClockPieces } from './clock-pieces.js';
+import { buildClockGlass } from './clock-glass.js';
 import { buildSplitWall } from './split-wall.js';
 import { buildGlassPartition } from './glass-partition.js';
 import { buildBreathingDoor } from './breathing-door.js';
@@ -165,7 +166,7 @@ function makeOfficeDoor(hall, x, z, turn, number, materials, { backed = true, ca
   const { trim, dark, door, handle, officeSign, trimShadow } = materials;
   const opening = place(hall, new THREE.Group(), x, 0, z);
   opening.rotation.y = turn;
-  if (backed) box(opening, dark, 1.113, 2.218, 0.018, 0, 1.105, 0.008);
+  const backing = backed ? box(opening, dark, 1.113, 2.218, 0.018, 0, 1.105, 0.008) : null;
   for (const side of [-1, 1]) {
     beveledBox(opening, trim, 0.068, 2.215, 0.074, side * 0.555, 1.107, 0.041, 0.006);
     plane(opening, trimShadow, 0.155, 2.23, side * 0.648, 1.116, 0.017).rotation.z = side === 1 ? 0 : Math.PI;
@@ -183,10 +184,10 @@ function makeOfficeDoor(hall, x, z, turn, number, materials, { backed = true, ca
   const roomNumber = signTexture(number, 'OFFICE', '#dedcc1', '#48564b');
   plane(opening, standard(0xffffff, { map: roomNumber }), 0.226, 0.067, -0.418, 2.365, 0.016);
   const bending = canBend ? buildBreathingDoor(panel, hinge.children.slice(1)) : null;
-  return { opening, hinge, bending };
+  return { opening, hinge, bending, backing };
 }
 
-function makeClock(hall, trim) {
+function makeClock(hall, trim, fixture) {
   const clock = place(hall, new THREE.Group(), -1.617, 2.236, -1.314);
   clock.rotation.y = 1.38;
   const assembled = place(clock, new THREE.Group(), 0, 0, 0);
@@ -195,19 +196,27 @@ function makeClock(hall, trim) {
   const face = standard(0xffffff, { map: clockTexture(), roughness: 0.69 });
   place(assembled, new THREE.Mesh(new THREE.CircleGeometry(0.237, 48), face), 0, 0, 0.037);
   const darkHand = standard(0x242f27);
-  const redHand = standard(0x993422);
+  const redHand = standard(0xa83f2a);
   function hand(angle, length, width, material, z) {
     const pivot = place(assembled, new THREE.Group(), 0, 0, z);
     pivot.rotation.z = angle;
-    box(pivot, material, width, length, 0.010, 0, length / 2 - 0.018, 0);
+    const outline = new THREE.Shape();
+    outline.moveTo(-width / 2, -0.021);
+    outline.lineTo(width / 2, -0.021);
+    outline.lineTo(width / 2, length * 0.58);
+    outline.lineTo(0, length);
+    outline.lineTo(-width / 2, length * 0.58);
+    outline.closePath();
+    place(pivot, new THREE.Mesh(new THREE.ExtrudeGeometry(outline, { depth: 0.006, bevelEnabled: false }), material), 0, 0, 0);
     return pivot;
   }
   const hands = [
     hand(0.93, 0.135, 0.023, darkHand, 0.047),
     hand(-1.04, 0.189, 0.016, darkHand, 0.059),
-    hand(-2.48, 0.218, 0.011, redHand, 0.069),
+    hand(-2.48, 0.214, 0.016, redHand, 0.069),
   ];
   place(assembled, new THREE.Mesh(new THREE.CircleGeometry(0.021, 16), darkHand), 0, 0, 0.076);
+  buildClockGlass(assembled, trim, fixture);
   return { clock, hands, clockPieces: buildClockPieces(clock, assembled, hands, trim) };
 }
 
@@ -410,7 +419,7 @@ export function buildHall(parent) {
   makeOfficeDoor(hall, -1.693, -12.528, HALF_PI, 'A-03', materials);
   makeOfficeDoor(hall, 1.693, -13.138, -HALF_PI, 'B-03', materials);
   const exitFacade = place(hall, new THREE.Group(), 0, 0, 0);
-  const exitDoor = makeOfficeDoor(exitFacade, 0, -17.974, 0, '非常口', { ...materials, officeSign: dark }).opening;
+  const exitDoor = makeOfficeDoor(exitFacade, 0, -17.974, 0, '非常口', { ...materials, officeSign: dark });
 
   const sign = new THREE.MeshBasicMaterial({
     map: signTexture('非常口', 'EXIT', '#ecffe2', '#3b9165'), toneMapped: false, fog: false,
@@ -427,13 +436,25 @@ export function buildHall(parent) {
     transparent: true, depthWrite: false,
   });
   floorMark(exitGlow, brightFloor, 2.92, 6.14, 0, 1.965).position.y = 0.011;
+  let opening = 0;
+  const exit = {
+    get opening() { return opening; },
+    setOpening(amount) {
+      if (opening === amount) return;
+      opening = amount;
+      exitDoor.backing.visible = amount === 0;
+      exitDoor.hinge.rotation.y = 1.54 * amount;
+      exitGlow.visible = amount > 0;
+      exitLight.intensity = 64 * amount * amount;
+      brightFloor.opacity = amount * amount;
+    },
+  };
 
   const poster = place(hall, new THREE.Group(), 1.665, 1.737, -1.758);
   poster.rotation.y = -HALF_PI;
   box(poster, trim, 0.645, 0.907, 0.039, 0, 0, 0);
   const posterFace = plane(poster, standard(0xffffff, { map: officePoster() }), 0.599, 0.861, 0, 0, 0.021);
 
-  const { clock, hands, clockPieces } = makeClock(hall, trim);
   const extinguisher = makeExtinguisher(hall, dark, handle);
   const plantModel = makePlant({
     pot: standard(0x817762), soil: standard(0x363326),
@@ -465,6 +486,7 @@ export function buildHall(parent) {
   const fixtures = [-1.66, -5.22, -8.67, -12.04, -15.48].map((z, index) =>
     makeFixture(hall, trim, sockets, 0, z, 19 - index * 2.6, reflectionMap),
   );
+  const { clock, hands, clockPieces } = makeClock(hall, trim, fixtures[0]);
   for (const z of [-18.94, -22.48, -25.96]) makeFixture(extension, trim, sockets, 0, z, 9.2, reflectionMap);
   makeOfficeDoor(extension, -1.693, -19.26, HALF_PI, 'A-04', materials);
   makeOfficeDoor(extension, 1.693, -20.19, -HALF_PI, 'B-04', materials);
@@ -490,7 +512,7 @@ export function buildHall(parent) {
   return {
     floorScene, hall, clock, hands, clockPieces, extinguisher, plant, missingDoor, movingDoor, breathingDoor, ajarDoor, serviceRoom,
     roof, roofCover, rightOpening, wallSplit, poster, anglePoster: buildAnglePoster(posterFace),
-    exitSign, abnormalExitSign, exitFacade, exitDoor, distantLift, exitGlow, exitLight, loopPassage, fixtures, extendHall,
+    exitSign, abnormalExitSign, exitFacade, exit, distantLift, loopPassage, fixtures, extendHall,
     figure: walker.figure, figureContact, walker, passing: buildPassingFigure(hall, walker), extraPlants,
     water, hanging, shadow: makeWanderingShadow(hall), mist: buildCorridorMist(hall),
     cart: buildCleaningCart(hall), rain: buildUpwardRain(hall), vines: buildVines(hall, plant), papers: buildPaperDrift(hall),
@@ -498,7 +520,7 @@ export function buildHall(parent) {
     twistedHall: buildTwistedHall(floorScene, HALL_WIDTH, HALL_HEIGHT, HALL_DEPTH,
       { trim, door, wall: plasterMaterial, floor: floor.material }),
     surveillance: buildSurveillance(hall, walker.figure),
-    mirrorFloor: buildMirrorFloor(hall, HALL_WIDTH, HALL_DEPTH, { exitDoor, exitGlow, exitLight }),
+    mirrorFloor: buildMirrorFloor(hall, HALL_WIDTH, HALL_DEPTH, exit),
     floor, floatingTiles: buildFloatingTiles(hall, HALL_WIDTH, HALL_DEPTH, floor.material),
     wallPhone: buildWallPhone(hall),
     glassPartition: buildGlassPartition(hall),

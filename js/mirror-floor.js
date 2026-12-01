@@ -4,7 +4,7 @@ import { renderToTarget } from './render-target.js';
 
 const FLOOR_HEIGHT = 0.021;
 
-export function buildMirrorFloor(hall, width, depth, { exitDoor, exitGlow, exitLight }) {
+export function buildMirrorFloor(hall, width, depth, exit) {
   const target = new THREE.WebGLRenderTarget(544, 304, { minFilter: THREE.LinearFilter });
   const camera = new THREE.PerspectiveCamera();
   const up = new THREE.Vector3(0, 1, 0);
@@ -68,21 +68,15 @@ export function buildMirrorFloor(hall, width, depth, { exitDoor, exitGlow, exitL
       textureTransform.copy(normalToUV).multiply(camera.projectionMatrix).multiply(camera.matrixWorldInverse);
 
       const clippingPlanes = renderer.clippingPlanes;
-      const door = exitDoor.visible;
-      const landing = exitGlow.visible;
-      const light = exitLight.intensity;
+      const opening = exit.opening;
       mesh.visible = false;
-      exitDoor.visible = false;
-      exitGlow.visible = true;
-      exitLight.intensity = 64;
+      exit.setOpening(1);
       renderer.clippingPlanes = [clip];
       try {
         renderToTarget(renderer, target, scene, camera);
       } finally {
         renderer.clippingPlanes = clippingPlanes;
-        exitLight.intensity = light;
-        exitGlow.visible = landing;
-        exitDoor.visible = door;
+        exit.setOpening(opening);
         mesh.visible = true;
       }
     },

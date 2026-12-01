@@ -14,6 +14,7 @@ import { SHADOW_CLIMB_SECONDS } from './climbing-shadow.js';
 import { SHUTTER_SECONDS } from './rolling-shutter.js';
 import { GEAR_SECONDS } from './threshold-gears.js';
 import { MARBLE_SECONDS } from './wall-marble.js';
+import { CROSSING_LIFT_SECONDS } from './crossing-lift.js';
 
 function ease(time, duration) {
   const t = Math.max(0, Math.min(1, time / duration));
@@ -30,7 +31,7 @@ export function createAnomalyController(stage) {
   const {
     hall, clock, hands, clockPieces, extinguisher, plant, missingDoor, movingDoor, ajarDoor, serviceRoom, roof, roofCover, poster,
     rightOpening, wallSplit, anglePoster,
-    exitSign, abnormalExitSign, exitFacade, distantLift, fixtures, extendHall, figure, walker, extraPlants, height,
+    exitSign, abnormalExitSign, exitFacade, endWall, distantLift, crossingLift, fixtures, extendHall, figure, walker, extraPlants, height,
     clues, glassFigure, observationPortal, serviceHatch, ventEye, ventFasteners, climbingShadow,
     water, hanging, shadow, mist, loopPassage, cart, cabinFloor, shaft, rain,
     overlappingSign, vines, passing, papers, trackingLight, twistedHall, surveillance, cabinCeiling, overheadStairs,
@@ -807,6 +808,20 @@ export function createAnomalyController(stage) {
       },
       shouldAnimate() { return marbleSide !== 0; },
       update(time) { wallMarble.setTime(time, marbleSide); },
+    },
+    {
+      id: 'a65', name: '横切るエレベーター', description: '非常口があった場所に横向きのレールが現れ、明かりのついた別のエレベーターが左から右へ通り過ぎる。',
+      category: 'spatial', difficulty: 1, duration: CROSSING_LIFT_SECONDS,
+      apply() {
+        endWall.visible = exitFacade.visible = false;
+        crossingLift.bay.visible = true;
+      },
+      reset() {
+        endWall.visible = exitFacade.visible = true;
+        crossingLift.bay.visible = false;
+        crossingLift.setTime(0);
+      },
+      update: crossingLift.setTime,
     },
   ];
 

@@ -30,6 +30,7 @@ import { buildCorridorMist } from './corridor-mist.js';
 import { leafBlade } from './leaf-blade.js';
 import { buildGlassLens } from './glass-lens.js';
 import { buildWallMarble } from './wall-marble.js';
+import { buildCrossingLift } from './crossing-lift.js';
 import {
   brushedMetal, canvasTexture, clockTexture, fixtureReflection, floorTexture, officePoster, plaster, radialTexture,
   seededRandom, signTexture, terrazzo, wallShadow,
@@ -512,7 +513,7 @@ export function buildHall(parent) {
   return {
     floorScene, hall, clock, hands, clockPieces, extinguisher, plant, missingDoor, movingDoor, breathingDoor, ajarDoor, serviceRoom,
     roof, roofCover, rightOpening, wallSplit, poster, anglePoster: buildAnglePoster(posterFace),
-    exitSign, abnormalExitSign, exitFacade, exit, distantLift, loopPassage, fixtures, extendHall,
+    exitSign, abnormalExitSign, exitFacade, exit, endWall, distantLift, loopPassage, fixtures, extendHall,
     figure: walker.figure, figureContact, walker, passing: buildPassingFigure(hall, walker), extraPlants,
     water, hanging, shadow: makeWanderingShadow(hall), mist: buildCorridorMist(hall),
     cart: buildCleaningCart(hall), rain: buildUpwardRain(hall), vines: buildVines(hall, plant), papers: buildPaperDrift(hall),
@@ -531,6 +532,7 @@ export function buildHall(parent) {
     slidingDrawers: buildSlidingDrawers(hall),
     glassLens: buildGlassLens(hall),
     wallMarble: buildWallMarble(hall, HALL_WIDTH, HALL_HEIGHT),
+    crossingLift: buildCrossingLift(hall, -HALL_DEPTH, HALL_WIDTH, HALL_HEIGHT, door.map),
     height: HALL_HEIGHT,
   };
 }

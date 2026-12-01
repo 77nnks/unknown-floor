@@ -42,7 +42,13 @@ function fixture() {
     exitSign: { material: new MeshBasicMaterial({ map: new Texture() }) },
     abnormalExitSign: new Texture(),
     exitFacade: new Group(),
+    endWall: new Group(),
     distantLift: new Group(),
+    crossingLift: {
+      bay: new Group(),
+      time: 0,
+      setTime(time) { this.time = time; },
+    },
     figure: new Group(),
     walker: { arms: [new Group(), new Group()], legs: [new Group(), new Group()] },
     extraPlants: new Group(),
@@ -220,6 +226,7 @@ function fixture() {
   stage.rightOpening.visible = false;
   stage.wallSplit.group.visible = false;
   stage.distantLift.visible = false;
+  stage.crossingLift.bay.visible = false;
   stage.water.group.visible = false;
   stage.shadow.visible = false;
   stage.mist.group.visible = false;
@@ -258,7 +265,7 @@ function snapshot(stage) {
     stage.missingDoor, stage.movingDoor, ...stage.movingDoor.children, stage.ajarDoor, stage.serviceRoom, stage.roof, stage.roofCover,
     stage.rightOpening, stage.wallSplit.group,
     stage.poster, stage.figure, ...stage.walker.arms, ...stage.walker.legs, stage.extraPlants,
-    stage.exitFacade, stage.distantLift,
+    stage.exitFacade, stage.endWall, stage.distantLift, stage.crossingLift.bay,
     stage.water.group, stage.shadow, stage.mist.group, stage.loopPassage, stage.hanging.wires,
     stage.cart.frame, ...stage.cart.wheels, stage.cabinFloor, stage.shaft, stage.cabinCeiling, stage.overheadStairs,
     stage.rain.group, stage.overlappingSign,
@@ -296,6 +303,7 @@ function snapshot(stage) {
     lensCoverage: stage.glassLens.coverage,
     marbleMotion: stage.wallMarble.motion,
     passingTime: stage.passing.time,
+    crossingLiftTime: stage.crossingLift.time,
     glassFigure: stage.glassFigure.pose,
     observationCoverage: stage.observationPortal.coverage,
     climbingShadowTime: stage.climbingShadow.time,
@@ -314,7 +322,7 @@ test('each anomaly can be compared to the baseline and restored at the same mome
   const stage = fixture();
   const controller = createAnomalyController(stage);
   const normal = snapshot(stage);
-  assert.equal(new Set(controller.anomalies.map(({ id }) => id)).size, 64);
+  assert.equal(new Set(controller.anomalies.map(({ id }) => id)).size, 65);
   for (const anomaly of controller.anomalies) {
     controller.load(anomaly);
     let view = LOOK_PRESETS[anomaly.lookDirection ?? (anomaly.gaze ? 'left' : 'front')];

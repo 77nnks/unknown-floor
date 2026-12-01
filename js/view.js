@@ -13,6 +13,10 @@ export const LOOK_KEYS = {
 
 const VIEW_RANGE = { left: [0.30, 0.48], right: [0.30, 0.48], up: [0.18, 0.28], down: [0.18, 0.28] };
 
+export function isViewAnomaly(anomaly) {
+  return Boolean(anomaly?.lookDirection || anomaly?.gaze);
+}
+
 export function clueOpacity(view, direction) {
   const target = LOOK_PRESETS[direction];
   const angle = target.yaw ? view.yaw * Math.sign(target.yaw) : view.pitch * Math.sign(target.pitch);

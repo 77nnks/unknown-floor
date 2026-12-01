@@ -383,7 +383,8 @@ export function createAnomalyController(stage) {
         shaft.visible = false;
       },
       gaze(view) {
-        const exposed = clueOpacity(view, 'down') > 0.35;
+        const threshold = shaft.visible ? 0.16 : 0.43;
+        const exposed = clueOpacity(view, 'down') > threshold;
         cabinFloor.visible = !exposed;
         shaft.visible = exposed;
       },

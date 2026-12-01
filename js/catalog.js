@@ -1,3 +1,5 @@
+import { isViewAnomaly } from './view.js';
+
 const CATEGORY_LABELS = { subtle: '微細な変化', paranormal: '心霊現象', spatial: '空間の異常' };
 
 export function createCatalog(section, anomalies, { onPreview, onLook, onZoom }) {
@@ -33,9 +35,9 @@ export function createCatalog(section, anomalies, { onPreview, onLook, onZoom })
       if (!button.disabled) button.setAttribute('aria-pressed', String(id === selected?.id));
     }
     if (selected) {
-      const { name, category, description, hardOnly, lookDirection } = selected;
+      const { name, category, description, hardOnly } = selected;
       section.querySelector('#catalog-category').textContent = [
-        CATEGORY_LABELS[category], hardOnly && 'ハード限定', (lookDirection || selected.gaze) && '視点で変化',
+        CATEGORY_LABELS[category], hardOnly && 'ハード限定', isViewAnomaly(selected) && '視点で変化',
       ].filter(Boolean).join(' · ');
       section.querySelector('#catalog-name').textContent = name;
       section.querySelector('#catalog-description').textContent = description;
@@ -71,11 +73,16 @@ export function createCatalog(section, anomalies, { onPreview, onLook, onZoom })
   }
 
   function listEntries() {
-    const visible = filter === 'found' ? anomalies.filter(({ id }) => known.has(id)) : anomalies;
+    const visible = filter === 'all' ? anomalies : anomalies.filter(anomaly =>
+      known.has(anomaly.id) && (filter !== 'view' || isViewAnomaly(anomaly)),
+    );
     buttons.clear();
     entries.replaceChildren(...visible.map(anomaly => card(anomaly, known.has(anomaly.id))));
     entries.hidden = visible.length === 0;
     noResults.hidden = visible.length > 0;
+    noResults.textContent = filter === 'view'
+      ? '視点で変化する異変はまだ発見していません。'
+      : '発見した異変はまだありません。';
     entries.scrollTop = 0;
     for (const button of filters) {
       button.setAttribute('aria-pressed', String(button.dataset.catalogFilter === filter));
@@ -84,8 +91,12 @@ export function createCatalog(section, anomalies, { onPreview, onLook, onZoom })
 
   for (const button of filters) {
     button.addEventListener('click', () => {
+      if (filter === button.dataset.catalogFilter) return;
       filter = button.dataset.catalogFilter;
       listEntries();
+      if (!buttons.has(selected?.id)) {
+        select(anomalies.find(({ id }) => buttons.has(id) && known.has(id)) ?? null);
+      }
     });
   }
 
@@ -118,7 +129,7 @@ export function createCatalog(section, anomalies, { onPreview, onLook, onZoom })
       progress.value = unlocked.length;
 
       listEntries();
-      const last = discoveries.findLast(id => byId.has(id));
+      const last = discoveries.findLast(id => buttons.has(id));
       const initial = byId.get(last) ?? null;
       select(initial);
       if (initial) buttons.get(initial.id).scrollIntoView({ block: 'nearest' });

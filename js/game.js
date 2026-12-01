@@ -1,3 +1,5 @@
+import { isViewAnomaly } from './view.js';
+
 export const State = Object.freeze({
   TITLE: 'title',
   CATALOG: 'catalog',
@@ -25,7 +27,6 @@ export const MODES = Object.freeze({
 const EXIT_FLOOR = 1;
 const CATEGORY_WEIGHTS = { subtle: 0.7, paranormal: 0.2, spatial: 0.1 };
 const HARD_DIFFICULTY_WEIGHTS = [0.35, 1.1, 3.25];
-const respondsToView = anomaly => Boolean(anomaly.lookDirection || anomaly.gaze);
 
 export function createEncounterPicker(anomalies, random = Math.random) {
   const normalAnomalies = anomalies.filter(anomaly => !anomaly.hardOnly);
@@ -61,7 +62,7 @@ export function createEncounterPicker(anomalies, random = Math.random) {
       const introduceViewAnomaly = mode === Mode.NORMAL && !pickedViewAnomaly;
       const weights = candidates.map(anomaly => {
         const { category, difficulty } = anomaly;
-        const viewWeight = introduceViewAnomaly && respondsToView(anomaly) ? 2 : 1;
+        const viewWeight = introduceViewAnomaly && isViewAnomaly(anomaly) ? 2 : 1;
         return (CATEGORY_WEIGHTS[category] ?? 0.1) * difficultyWeights[difficulty - 1] * viewWeight / counts[category];
       });
       let draw = random() * weights.reduce((sum, weight) => sum + weight, 0);
@@ -75,7 +76,7 @@ export function createEncounterPicker(anomalies, random = Math.random) {
       }
 
       lastAnomaly = encounter.id;
-      pickedViewAnomaly ||= respondsToView(encounter);
+      pickedViewAnomaly ||= isViewAnomaly(encounter);
       return encounter;
     },
   };

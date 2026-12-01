@@ -198,8 +198,13 @@ test('the shaft replaces the cabin floor only while looking down and returns the
   controller.face(LOOK_PRESETS.front);
   assert.equal(stage.cabinFloor.visible, true);
   assert.equal(stage.shaft.visible, false);
+  const slightTilt = { yaw: 0, pitch: -0.213 };
+  controller.face(slightTilt);
+  assert.equal(stage.shaft.visible, false);
   controller.face(LOOK_PRESETS.down);
   assert.equal(stage.cabinFloor.visible, false);
+  assert.equal(stage.shaft.visible, true);
+  controller.face(slightTilt);
   assert.equal(stage.shaft.visible, true);
   controller.face(LOOK_PRESETS.up);
   assert.equal(stage.cabinFloor.visible, true);

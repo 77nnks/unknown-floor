@@ -32,7 +32,8 @@ export function createAnomalyController(stage) {
     clues, glassFigure, observationPortal, serviceHatch, ventEye, ventFasteners, climbingShadow,
     water, hanging, shadow, mist, loopPassage, cart, cabinFloor, shaft, rain,
     overlappingSign, vines, passing, papers, trackingLight, twistedHall, surveillance, cabinCeiling, overheadStairs,
-    mirrorFloor, floor, floatingTiles, wallPhone, glassPartition, breathingDoor, umbrella, windowLight, rollingShutter, slidingDrawers,
+    mirrorFloor, floor, floorGlints, floatingTiles, wallPhone, glassPartition, breathingDoor, umbrella,
+    windowLight, rollingShutter, slidingDrawers,
   } = stage;
   const clockPosition = clock.position.clone();
   const clockScale = clock.scale.clone();
@@ -718,6 +719,12 @@ export function createAnomalyController(stage) {
         slidingDrawers.aim({ yaw: 0 });
       },
       gaze: slidingDrawers.aim,
+    },
+    {
+      id: 'a61', name: '床にだけ映る青い蛍光灯', description: '見下ろすと、廊下の床の左右に青い蛍光灯が映る。天井にある照明の色と位置は普段のまま。',
+      category: 'subtle', difficulty: 3, hardOnly: true, lookDirection: 'down',
+      reset() { floorGlints.setPhantom(0); },
+      gaze(view) { floorGlints.setPhantom(clueOpacity(view, 'down')); },
     },
   ];
 

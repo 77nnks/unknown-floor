@@ -134,6 +134,10 @@ function fixture() {
       },
     },
     floor: new Group(),
+    floorGlints: {
+      phantom: 0,
+      setPhantom(amount) { this.phantom = amount; },
+    },
     floatingTiles: {
       group: new Group(),
       view: LOOK_PRESETS.front,
@@ -261,6 +265,7 @@ function snapshot(stage) {
     twistTime: stage.twistedHall.time,
     surveillanceView: stage.surveillance.view,
     mirrorCoverage: stage.mirrorFloor.coverage,
+    phantomReflections: stage.floorGlints.phantom,
     tileView: stage.floatingTiles.view,
     phoneTime: stage.wallPhone.time,
     umbrellaTime: stage.umbrella.time,
@@ -286,7 +291,7 @@ test('each anomaly changes the stage and restores its baseline', () => {
   const stage = fixture();
   const controller = createAnomalyController(stage);
   const normal = snapshot(stage);
-  assert.equal(new Set(controller.anomalies.map(({ id }) => id)).size, 60);
+  assert.equal(new Set(controller.anomalies.map(({ id }) => id)).size, 61);
   for (const anomaly of controller.anomalies) {
     controller.load(anomaly);
     controller.face(LOOK_PRESETS[anomaly.lookDirection ?? (anomaly.gaze ? 'left' : 'front')]);

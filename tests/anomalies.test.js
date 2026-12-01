@@ -63,6 +63,11 @@ function fixture() {
       time: 0,
       setTime(time) { stage.vines.time = time; },
     },
+    papers: {
+      group: new Group(),
+      time: 0,
+      setTime(time) { stage.papers.time = time; },
+    },
     passing: {
       time: 0,
       apply() { stage.passing.time = 0; },
@@ -101,6 +106,7 @@ function fixture() {
   stage.overlappingSign.visible = false;
   stage.rain.group.visible = false;
   stage.vines.group.visible = false;
+  stage.papers.group.visible = false;
   stage.cart.frame.position.set(1.04, 0, -11.55);
   stage.hanging.wires.visible = false;
   return stage;
@@ -113,7 +119,8 @@ function snapshot(stage) {
     stage.poster, stage.figure, stage.extraPlants,
     stage.exitFacade, stage.distantLift,
     stage.water.group, stage.shadow, stage.mist, stage.loopPassage, stage.hanging.wires,
-    stage.cart.frame, ...stage.cart.wheels, stage.cabinFloor, stage.shaft, stage.rain.group, stage.overlappingSign, stage.vines.group,
+    stage.cart.frame, ...stage.cart.wheels, stage.cabinFloor, stage.shaft, stage.rain.group, stage.overlappingSign,
+    stage.vines.group, stage.papers.group,
     ...stage.fixtures.map(fixture => fixture.mount),
   ];
   return {
@@ -122,6 +129,7 @@ function snapshot(stage) {
     waterTime: stage.water.time,
     rainTime: stage.rain.time,
     vineTime: stage.vines.time,
+    paperTime: stage.papers.time,
     passingTime: stage.passing.time,
     glassFigure: stage.glassFigure.pose,
     serviceHatch: stage.serviceHatch.progress,
@@ -135,11 +143,11 @@ function snapshot(stage) {
   };
 }
 
-test('each of the forty anomalies changes the stage and restores its baseline', () => {
+test('each of the forty-one anomalies changes the stage and restores its baseline', () => {
   const stage = fixture();
   const controller = createAnomalyController(stage);
   const normal = snapshot(stage);
-  assert.equal(new Set(controller.anomalies.map(({ id }) => id)).size, 40);
+  assert.equal(new Set(controller.anomalies.map(({ id }) => id)).size, 41);
   for (const anomaly of controller.anomalies) {
     controller.load(anomaly);
     controller.face(LOOK_PRESETS[anomaly.lookDirection ?? (anomaly.gaze ? 'left' : 'front')]);
@@ -334,6 +342,31 @@ test('the service hatch only opens after an uninterrupted look, completes when t
   assert.equal(controller.advance(1), false);
   controller.load(null);
   assert.equal(stage.serviceHatch.progress, 0);
+});
+
+test('papers drift when looking sideways and freeze in place whenever the player faces front', () => {
+  const stage = fixture();
+  const controller = createAnomalyController(stage);
+  const papers = controller.anomalies.find(({ id }) => id === 'a41');
+  controller.load(papers);
+  assert.equal(stage.papers.group.visible, true);
+  controller.face(LOOK_PRESETS.front);
+  assert.equal(controller.animating, false);
+  assert.equal(controller.advance(2), false);
+  assert.equal(stage.papers.time, 0);
+  controller.face(LOOK_PRESETS.left);
+  assert.equal(controller.advance(0.5), true);
+  assert.equal(stage.papers.time, 0.5);
+  controller.face(LOOK_PRESETS.front);
+  assert.equal(controller.advance(30), false);
+  assert.equal(stage.papers.time, 0.5);
+  controller.face(LOOK_PRESETS.right);
+  assert.equal(controller.advance(papers.duration), true);
+  assert.equal(stage.papers.time, papers.duration);
+  assert.equal(controller.animating, false);
+  controller.load(null);
+  assert.equal(stage.papers.time, 0);
+  assert.equal(stage.papers.group.visible, false);
 });
 
 test('replacing a dynamic anomaly resets its progress before the new one starts', () => {

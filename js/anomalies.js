@@ -2,6 +2,7 @@ import { clueOpacity } from './view.js';
 import { WHEEL_RADIUS } from './cart.js';
 import { GROWTH_SECONDS } from './vines.js';
 import { CROSSING_END } from './passing-figure.js';
+import { PAPER_DRIFT_SECONDS } from './papers.js';
 
 function ease(time, duration) {
   const t = Math.max(0, Math.min(1, time / duration));
@@ -12,7 +13,7 @@ export function createAnomalyController(stage) {
     hall, clock, hands, extinguisher, plant, missingDoor, movingDoor, ajarDoor, serviceRoom, roof, roofCover, poster,
     exitSign, abnormalExitSign, exitFacade, distantLift, fixtures, figure, extraPlants, height,
     clues, glassFigure, serviceHatch, ventEye, water, hanging, shadow, mist, loopPassage, cart, cabinFloor, shaft, rain,
-    overlappingSign, vines, passing,
+    overlappingSign, vines, passing, papers,
   } = stage;
   const clockPosition = clock.position.clone();
   const clockScale = clock.scale.clone();
@@ -62,6 +63,7 @@ export function createAnomalyController(stage) {
   let glanceCount = 0;
   let watchingHatch = false;
   let hatchTime = 0;
+  let papersDrifting = false;
 
   function dimFixture(index, amount) {
     const { tube, light, reflection } = fixtures[index];
@@ -469,6 +471,19 @@ export function createAnomalyController(stage) {
         serviceHatch.setOpen(ease(hatchTime - serviceHold, serviceOpen));
         return true;
       },
+    },
+    {
+      id: 'a41', name: '正面に戻すと止まる書類', description: '廊下の書類が空中で止まっている。視点を左右に振ると舞い落ち、正面に戻すと再び動きを止める。',
+      category: 'paranormal', difficulty: 2, duration: PAPER_DRIFT_SECONDS,
+      apply() { papers.group.visible = true; },
+      reset() {
+        papersDrifting = false;
+        papers.group.visible = false;
+        papers.setTime(0);
+      },
+      gaze({ yaw }) { papersDrifting = Math.abs(yaw) > (papersDrifting ? 0.13 : 0.23); },
+      shouldAnimate() { return papersDrifting; },
+      update: papers.setTime,
     },
   ];
 

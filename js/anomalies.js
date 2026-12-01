@@ -11,6 +11,7 @@ import { UMBRELLA_SECONDS } from './umbrella.js';
 import { WINDOW_LIGHT_SECONDS } from './window-light.js';
 import { FASTENER_SECONDS } from './vent-fasteners.js';
 import { SHADOW_CLIMB_SECONDS } from './climbing-shadow.js';
+import { SHUTTER_SECONDS } from './rolling-shutter.js';
 
 function ease(time, duration) {
   const t = Math.max(0, Math.min(1, time / duration));
@@ -31,7 +32,7 @@ export function createAnomalyController(stage) {
     clues, glassFigure, observationPortal, serviceHatch, ventEye, ventFasteners, climbingShadow,
     water, hanging, shadow, mist, loopPassage, cart, cabinFloor, shaft, rain,
     overlappingSign, vines, passing, papers, trackingLight, twistedHall, surveillance, cabinCeiling, overheadStairs,
-    mirrorFloor, floor, floatingTiles, wallPhone, glassPartition, breathingDoor, umbrella, windowLight,
+    mirrorFloor, floor, floatingTiles, wallPhone, glassPartition, breathingDoor, umbrella, windowLight, rollingShutter,
   } = stage;
   const clockPosition = clock.position.clone();
   const clockScale = clock.scale.clone();
@@ -701,6 +702,16 @@ export function createAnomalyController(stage) {
       },
       shouldAnimate() { return shadowClimbing; },
       update: climbingShadow.setTime,
+    },
+    {
+      id: 'a59', name: '途中で止まる防火シャッター', description: '廊下の途中で、天井に巻かれた防火シャッターが降りてくる。床まで来る手前で止まり、下に隙間が残る。',
+      category: 'spatial', difficulty: 1, duration: SHUTTER_SECONDS,
+      apply() { rollingShutter.group.visible = true; },
+      reset() {
+        rollingShutter.group.visible = false;
+        rollingShutter.setTime(0);
+      },
+      update: rollingShutter.setTime,
     },
   ];
 

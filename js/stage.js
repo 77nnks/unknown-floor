@@ -23,6 +23,7 @@ import { buildUmbrella } from './umbrella.js';
 import { buildAnglePoster } from './angle-poster.js';
 import { buildWindowLight } from './window-light.js';
 import { buildFloorGlints } from './floor-glints.js';
+import { buildRollingShutter } from './rolling-shutter.js';
 import {
   brushedMetal, canvasTexture, clockTexture, fixtureReflection, floorTexture, officePoster, plaster, radialTexture,
   seededRandom, signTexture, terrazzo, wallShadow,
@@ -471,6 +472,7 @@ export function buildHall(parent) {
     umbrella: buildUmbrella(hall),
     windowLight: buildWindowLight(hall),
     floorGlints: buildFloorGlints(floor, hall, fixtures),
+    rollingShutter: buildRollingShutter(hall),
     height: HALL_HEIGHT,
   };
 }

@@ -54,24 +54,47 @@ function handTexture() {
   });
 }
 
-function reflectionTexture() {
-  return silhouetteTexture(ctx => {
-    const glow = ctx.createRadialGradient(50, 45, 3, 50, 45, 39);
-    glow.addColorStop(0, '#c0e7cb80');
-    glow.addColorStop(1, '#7cbca400');
-    ctx.fillStyle = glow;
-    ctx.fillRect(7, 4, 86, 86);
-    ctx.fillStyle = '#0a1715';
-    ctx.beginPath();
-    ctx.ellipse(50, 43, 12.4, 17.6, -0.10, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.beginPath();
-    ctx.ellipse(50, 73, 26, 19, 0, Math.PI, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = '#c3e0ccae';
-    ctx.fillRect(46.1, 41.9, 1.5, 1.15);
-    ctx.fillRect(53.3, 41.7, 1.5, 1.15);
+function buildGlassFigure(observation) {
+  const group = place(observation, new THREE.Group(), 0.045, -0.015, 0.103);
+  const glow = new THREE.MeshBasicMaterial({
+    map: radialTexture([[0, '#a3cabcbe'], [0.43, '#6d9488a0'], [1, '#57867800']]),
+    transparent: true, depthWrite: false, toneMapped: false,
   });
+  plane(group, glow, 0.56, 0.59, 0, 0.007, 0);
+
+  const skin = standard(0x131c1b, { transparent: true, roughness: 0.83 });
+  const coat = standard(0x0a1412, { transparent: true, roughness: 0.93 });
+  const eyes = new THREE.MeshBasicMaterial({ color: 0xc7e0cf, transparent: true, toneMapped: false });
+  const shape = new THREE.SphereGeometry(1, 14, 10);
+  function oval(parent, material, x, y, z, width, height, depth) {
+    const part = place(parent, new THREE.Mesh(shape, material), x, y, z);
+    part.scale.set(width, height, depth);
+    part.renderOrder = 2;
+  }
+
+  const shoulders = new THREE.LatheGeometry([
+    [0, -0.235], [0.128, -0.235], [0.147, -0.18], [0.16, -0.108],
+    [0.149, -0.077], [0.102, -0.056], [0.045, -0.031], [0.035, 0], [0, 0],
+  ].map(([radius, height]) => new THREE.Vector2(radius, height)), 18);
+  const body = place(group, new THREE.Mesh(shoulders, coat), 0, -0.035, 0.052);
+  body.scale.z = 0.43;
+  body.renderOrder = 2;
+  const head = place(group, new THREE.Group(), 0, 0.045, 0.06);
+  oval(head, skin, 0, 0, 0, 0.066, 0.10, 0.057);
+  oval(head, skin, 0, -0.006, 0.047, 0.011, 0.019, 0.016);
+  for (const side of [-1, 1]) {
+    oval(head, eyes, side * 0.024, 0.015, 0.054, 0.007, 0.0038, 0.004);
+  }
+  group.visible = false;
+
+  return {
+    setPose(opacity, yaw, pitch) {
+      group.visible = opacity > 0;
+      glow.opacity = skin.opacity = coat.opacity = opacity;
+      eyes.opacity = opacity * 0.79;
+      head.rotation.set(pitch * 1.03, 0.73 + (yaw + 0.53) * 2.2, 0.07);
+    },
+  };
 }
 
 function eyeTexture() {
@@ -129,7 +152,7 @@ export function buildCabinDetails(scene) {
     transparent: true, depthWrite: false,
   });
   plane(observation, glassSheen, 0.68, 0.64, 0, 0.057, 0.093);
-  const right = clue(observation, reflectionTexture(), 0.70, 0.70, 0, 0.013, 0.096);
+  const glassFigure = buildGlassFigure(observation);
 
   const vent = place(scene, new THREE.Group(), 0, 3.08, 0.84);
   vent.rotation.x = Math.PI / 2;
@@ -142,7 +165,7 @@ export function buildCabinDetails(scene) {
 
   const down = clue(scene, printsTexture(), 1.22, 1.32, -0.91, 0.005, 0.98);
   down.rotation.x = -Math.PI / 2;
-  return { left, right, up, down };
+  return { clues: { left, up, down }, glassFigure };
 }
 
 export function buildShaft(scene) {

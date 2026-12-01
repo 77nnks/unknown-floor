@@ -36,7 +36,7 @@ export function createScene(canvas) {
   const stage = buildHall(scene);
   stage.overlappingSign = buildOverlappingSign(stage.hall, stage.exitSign, camera.position);
   const elevator = buildElevator(scene);
-  stage.clues = buildCabinDetails(scene);
+  Object.assign(stage, buildCabinDetails(scene));
   stage.cabinFloor = elevator.floorPanel;
   stage.shaft = buildShaft(scene);
   const ray = new THREE.Raycaster();

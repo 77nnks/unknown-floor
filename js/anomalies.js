@@ -9,7 +9,7 @@ export function createAnomalyController(stage) {
   const {
     hall, clock, hands, extinguisher, plant, missingDoor, movingDoor, ajarDoor, serviceRoom, poster,
     exitSign, abnormalExitSign, exitFacade, distantLift, fixtures, figure, extraPlants, height,
-    clues, water, rippleMap, hanging, shadow, mist, loopPassage, cart, cabinFloor, shaft, rain, overlappingSign,
+    clues, glassFigure, water, rippleMap, hanging, shadow, mist, loopPassage, cart, cabinFloor, shaft, rain, overlappingSign,
   } = stage;
   const clockPosition = clock.position.clone();
   const clockScale = clock.scale.clone();
@@ -263,8 +263,10 @@ export function createAnomalyController(stage) {
       category: 'subtle', difficulty: 2, lookDirection: 'left',
     },
     {
-      id: 'a24', name: '映り込む同乗者', description: '右のガラスを正面に捉えると、人の姿が映り込む。',
+      id: 'a24', name: '映り込む同乗者', description: '右のガラスに人の姿が映り込み、視点をずらすと顔の向きが変わる。',
       category: 'paranormal', difficulty: 3, hardOnly: true, lookDirection: 'right',
+      reset() { glassFigure.setPose(0, 0, 0); },
+      gaze(view) { glassFigure.setPose(clueOpacity(view, 'right'), view.yaw, view.pitch); },
     },
     {
       id: 'a25', name: '通気口の目', description: '上を向くと、天井の通気口の隙間から目がこちらを見ている。',

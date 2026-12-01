@@ -22,11 +22,15 @@ function fixture() {
     distantLift: new Group(),
     figure: new Group(),
     extraPlants: new Group(),
-    clues: Object.fromEntries(['left', 'right', 'up', 'down'].map(direction => {
+    clues: Object.fromEntries(['left', 'up', 'down'].map(direction => {
       const clue = new Mesh(undefined, new MeshBasicMaterial({ opacity: 0 }));
       clue.visible = false;
       return [direction, clue];
     })),
+    glassFigure: {
+      pose: [0, 0, 0],
+      setPose(...pose) { this.pose = pose; },
+    },
     water: new Group(),
     shadow: new Group(),
     mist: new Group(),
@@ -87,6 +91,7 @@ function snapshot(stage) {
     sign: stage.exitSign.material.map,
     ripple: stage.rippleMap.offset.toArray(),
     rainTime: stage.rain.time,
+    glassFigure: stage.glassFigure.pose,
     clues: Object.values(stage.clues).map(clue => [clue.visible, clue.material.opacity]),
     lamps: stage.fixtures.map(({ tube, light, reflection }) => [
       tube.color.getHex(), tube.emissive.getHex(), tube.emissiveIntensity,
@@ -179,7 +184,7 @@ test('directional clues only appear in their own direction and clear when the pl
   const stage = fixture();
   const controller = createAnomalyController(stage);
   const lookout = controller.anomalies.filter(anomaly => anomaly.lookDirection && !anomaly.gaze);
-  assert.equal(lookout.length, 4);
+  assert.equal(lookout.length, 3);
   for (const anomaly of lookout) {
     controller.load(anomaly);
     const clue = stage.clues[anomaly.lookDirection];
@@ -192,6 +197,22 @@ test('directional clues only appear in their own direction and clear when the pl
     assert.equal(clue.visible, false);
     assert.equal(clue.material.opacity, 0);
   }
+});
+
+test('the glass figure reacts to changes in yaw and pitch and disappears outside the right view', () => {
+  const stage = fixture();
+  const controller = createAnomalyController(stage);
+  controller.load(controller.anomalies.find(({ id }) => id === 'a24'));
+  controller.face(LOOK_PRESETS.front);
+  assert.equal(stage.glassFigure.pose[0], 0);
+  controller.face(LOOK_PRESETS.right);
+  assert.deepEqual(stage.glassFigure.pose, [1, -0.53, 0]);
+  controller.face({ yaw: -0.55, pitch: 0.12 });
+  assert.deepEqual(stage.glassFigure.pose, [1, -0.55, 0.12]);
+  controller.face(LOOK_PRESETS.left);
+  assert.equal(stage.glassFigure.pose[0], 0);
+  controller.load(null);
+  assert.deepEqual(stage.glassFigure.pose, [0, 0, 0]);
 });
 
 test('the shaft replaces the cabin floor only while looking down and returns the regular floor on reset', () => {

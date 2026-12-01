@@ -34,7 +34,7 @@ export function createAnomalyController(stage) {
     exitSign, abnormalExitSign, exitFacade, endWall, distantLift, crossingLift, fixtures, extendHall, figure, walker, extraPlants, height,
     clues, glassFigure, observationPortal, serviceHatch, escapeMap, ventEye, ventFasteners, climbingShadow,
     water, hanging, shadow, mist, loopPassage, cart, cabinFloor, shaft, rain,
-    overlappingSign, vines, passing, papers, trackingLight, twistedHall, surveillance, cabinCeiling, overheadStairs,
+    overlappingSign, vines, passing, papers, trackingLight, twistedHall, surveillance, cabinCeiling, overheadStairs, invertedCabin,
     mirrorFloor, floor, floorGlints, floatingTiles, wallPhone, glassPartition, breathingDoor, umbrella,
     windowLight, rollingShutter, slidingDrawers, glassLens, thresholdGears, wallMarble, corridorProjection,
   } = stage;
@@ -840,6 +840,19 @@ export function createAnomalyController(stage) {
       gaze(view) {
         const amount = clueOpacity(view, 'down');
         corridorProjection.setView(amount, amount > 0 ? view.yaw : 0);
+      },
+    },
+    {
+      id: 'a68', name: '天井の向こうの逆さのかご', description: '見上げると天井の向こうに、上下が逆のエレベーターが見える。そのまま左右に視点を動かすと、向いた側と反対の扉が開く。',
+      category: 'spatial', difficulty: 3, hardOnly: true, lookDirection: 'up',
+      reset() {
+        cabinCeiling.visible = true;
+        invertedCabin.group.visible = false;
+        invertedCabin.aim(0);
+      },
+      gaze(view) {
+        revealBehindPanel(view, 'up', cabinCeiling, invertedCabin.group);
+        invertedCabin.aim(invertedCabin.group.visible ? view.yaw : 0);
       },
     },
   ];

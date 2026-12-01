@@ -107,6 +107,11 @@ function fixture() {
     shaft: new Group(),
     cabinCeiling: new Group(),
     overheadStairs: new Group(),
+    invertedCabin: {
+      group: new Group(),
+      yaw: 0,
+      aim(yaw) { this.yaw = yaw; },
+    },
     overlappingSign: new Group(),
     rain: {
       group: new Group(),
@@ -244,6 +249,7 @@ function fixture() {
   stage.cart.frame.visible = false;
   stage.shaft.visible = false;
   stage.overheadStairs.visible = false;
+  stage.invertedCabin.group.visible = false;
   stage.overlappingSign.visible = false;
   stage.rain.group.visible = false;
   stage.vines.group.visible = false;
@@ -277,7 +283,7 @@ function snapshot(stage) {
     stage.poster, stage.figure, ...stage.walker.arms, ...stage.walker.legs, stage.extraPlants,
     stage.exitFacade, stage.endWall, stage.distantLift, stage.crossingLift.bay,
     stage.water.group, stage.shadow, stage.mist.group, stage.loopPassage, stage.hanging.wires,
-    stage.cart.frame, ...stage.cart.wheels, stage.cabinFloor, stage.shaft, stage.cabinCeiling, stage.overheadStairs,
+    stage.cart.frame, ...stage.cart.wheels, stage.cabinFloor, stage.shaft, stage.cabinCeiling, stage.overheadStairs, stage.invertedCabin.group,
     stage.rain.group, stage.overlappingSign,
     stage.vines.group, stage.papers.group, stage.trackingLight.group, stage.twistedHall.group, stage.surveillance.group,
     stage.mirrorFloor.mesh, stage.floor, stage.floatingTiles.group, stage.wallPhone.group,
@@ -321,6 +327,7 @@ function snapshot(stage) {
     climbingShadowTime: stage.climbingShadow.time,
     serviceHatch: stage.serviceHatch.progress,
     relief: stage.escapeMap.amount,
+    invertedDoors: stage.invertedCabin.yaw,
     ventEye: stage.ventEye.pose,
     clues: Object.values(stage.clues).map(clue => [clue.visible, clue.material.opacity]),
     lamps: stage.fixtures.map(({ tube, light, reflection }) => [
@@ -335,7 +342,7 @@ test('each anomaly can be compared to the baseline and restored at the same mome
   const stage = fixture();
   const controller = createAnomalyController(stage);
   const normal = snapshot(stage);
-  assert.equal(new Set(controller.anomalies.map(({ id }) => id)).size, 67);
+  assert.equal(new Set(controller.anomalies.map(({ id }) => id)).size, 68);
   for (const anomaly of controller.anomalies) {
     controller.load(anomaly);
     let view = LOOK_PRESETS[anomaly.lookDirection ?? (anomaly.gaze ? 'left' : 'front')];

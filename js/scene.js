@@ -6,6 +6,7 @@ import { LOOK_PRESETS } from './view.js';
 import { buildOverlappingSign } from './parallax-sign.js';
 import { MONITOR_LAYER } from './surveillance.js';
 import { buildOverheadStairs } from './overhead-stairs.js';
+import { buildInvertedCabin } from './inverted-cabin.js';
 
 const EYE_HEIGHT = 1.65;
 const LEVEL_PITCH = -0.004;
@@ -47,6 +48,7 @@ export function createScene(canvas) {
   stage.shaft = buildShaft(scene);
   stage.cabinCeiling = elevator.ceiling;
   stage.overheadStairs = buildOverheadStairs(scene);
+  stage.invertedCabin = buildInvertedCabin(scene);
   const ray = new THREE.Raycaster();
   const mouse = new THREE.Vector2();
   const regularFog = scene.fog.color.clone();

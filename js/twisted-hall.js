@@ -1,17 +1,15 @@
 import * as THREE from '../vendor/three/three.module.js';
 import { box, place, plane, standard } from './geometry.js';
-import { plaster, signTexture, terrazzo } from './textures.js';
+import { signTexture } from './textures.js';
 
 export const TWIST_SECONDS = 3.85;
 
-export function buildTwistedHall(parent, width, height, depth, trim, door) {
+export function buildTwistedHall(parent, width, height, depth, { trim, door, wall, floor }) {
   const group = place(parent, new THREE.Group(), 0, 0, 0);
   const halfWidth = width / 2;
   const halfHeight = height / 2;
   const distances = [0, 1.6, 2.8, 4.15, 5.5, 6.85, 8.2, 9.55, 10.9, 12.25, 13.6, 15, 16.45, depth];
   const corners = [[-halfWidth, -halfHeight], [halfWidth, -halfHeight], [halfWidth, halfHeight], [-halfWidth, halfHeight]];
-  const wall = standard(0xffffff, { map: plaster() });
-  const floor = standard(0xffffff, { map: terrazzo(), roughness: 0.71 });
   const ceiling = standard(0x92978a);
   const rail = standard(0x636f62);
   const led = standard(0xbbcfc1, { emissive: 0xb0dfd1, emissiveIntensity: 1.92 });

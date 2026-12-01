@@ -25,6 +25,8 @@ const HALL_HEIGHT = 2.8;
 const HALL_DEPTH = 18;
 const HALF_PI = Math.PI * 0.5;
 const ROOF_OPENING = { near: -2.14, far: -6.14, height: HALL_HEIGHT };
+const FLUORESCENT_TUBE = new THREE.CylinderGeometry(0.027, 0.027, 1.198, 14);
+const TUBE_END = new THREE.CylinderGeometry(0.032, 0.032, 0.042, 12);
 
 function floorMark(parent, material, width, depth, x, z) {
   const mark = plane(parent, material, width, depth, x, 0.007, z);
@@ -94,7 +96,7 @@ function putWalls(hall, trim) {
   for (let index = 1; index <= 14; index += 1) {
     box(hall, lining, HALL_WIDTH, 0.013, 0.012, 0, 2.799, -1.25 * index);
   }
-  return { roofCover, roof, floor };
+  return { roofCover, roof, floor, plasterMaterial };
 }
 
 function makeOfficeDoor(hall, x, z, turn, number, materials, { backed = true } = {}) {
@@ -217,14 +219,20 @@ function makeFigure(hall) {
   return { figure, arms, legs };
 }
 
-function makeFixture(hall, housing, x, z, intensity, reflectionMap) {
+function makeFixture(hall, housing, sockets, x, z, intensity, reflectionMap) {
   const color = 0xc5e4d5;
   const tube = standard(0xe1e9d9, { emissive: color, emissiveIntensity: 2.1, roughness: 0.45 });
   const mount = place(hall, new THREE.Group(), x, 2.771, z);
-  box(mount, housing, 1.408, 0.043, 0.276, 0, 0, 0);
-  box(mount, housing, 1.323, 0.041, 0.226, 0, -0.034, 0);
-  for (const offset of [-0.061, 0.061]) {
-    box(mount, tube, 1.198, 0.035, 0.081, 0, -0.061, offset);
+  box(mount, housing, 1.408, 0.038, 0.276, 0, 0, 0);
+  box(mount, sockets, 1.323, 0.027, 0.226, 0, -0.025, 0);
+  for (const zOffset of [-0.061, 0.061]) {
+    place(mount, new THREE.Mesh(FLUORESCENT_TUBE, tube), 0, -0.061, zOffset).rotation.z = HALF_PI;
+    for (const side of [-1, 1]) {
+      place(mount, new THREE.Mesh(TUBE_END, sockets), side * 0.611, -0.061, zOffset).rotation.z = HALF_PI;
+    }
+  }
+  for (const edge of [-1, 1]) {
+    box(mount, housing, 1.363, 0.071, 0.025, 0, -0.027, edge * 0.122);
   }
   const light = place(mount, new THREE.PointLight(color, intensity, 6.9, 2), 0, -0.136, 0);
   const reflection = floorMark(hall, new THREE.MeshBasicMaterial({
@@ -360,7 +368,7 @@ export function buildHall(parent) {
   const door = standard(0x8b9b8c, { map: brushedMetal(), metalness: 0.21, roughness: 0.59 });
   const officeSign = standard(0xffffff, { map: signTexture('事務室', 'STAFF ONLY', '#383e32', '#bebca5') });
   const materials = { trim, dark, door, handle, officeSign };
-  const { roofCover, roof, floor } = putWalls(hall, trim);
+  const { roofCover, roof, floor, plasterMaterial } = putWalls(hall, trim);
   const { opening: missingDoor, hinge: movingDoor } = makeOfficeDoor(hall, -1.693, -3.306, HALF_PI, 'A-01', materials);
   const ajarDoor = makeOfficeDoor(roofCover, 1.693, SERVICE_ROOM.z, -HALF_PI, 'B-01', materials, { backed: false }).hinge;
   const serviceRoom = buildServiceRoom(hall, HALL_WIDTH / 2);
@@ -419,8 +427,9 @@ export function buildHall(parent) {
   }
 
   const reflectionMap = fixtureReflection();
+  const sockets = standard(0x92988a, { metalness: 0.23, roughness: 0.51 });
   const fixtures = [-1.66, -5.22, -8.67, -12.04, -15.48].map((z, index) =>
-    makeFixture(hall, trim, 0, z, 19 - index * 2.6, reflectionMap),
+    makeFixture(hall, trim, sockets, 0, z, 19 - index * 2.6, reflectionMap),
   );
   const water = buildWaterSurface(hall, HALL_WIDTH, HALL_DEPTH, fixtures);
   const hanging = { drop: 0.64, tilt: -0.36 };
@@ -433,7 +442,8 @@ export function buildHall(parent) {
     water, hanging, shadow: makeWanderingShadow(hall), mist: makeMist(hall),
     cart: buildCleaningCart(hall), rain: buildUpwardRain(hall), vines: buildVines(hall, plant), papers: buildPaperDrift(hall),
     trackingLight: buildTrackingLight(hall),
-    twistedHall: buildTwistedHall(floorScene, HALL_WIDTH, HALL_HEIGHT, HALL_DEPTH, trim, door),
+    twistedHall: buildTwistedHall(floorScene, HALL_WIDTH, HALL_HEIGHT, HALL_DEPTH,
+      { trim, door, wall: plasterMaterial, floor: floor.material }),
     surveillance: buildSurveillance(hall, walker.figure),
     mirrorFloor: buildMirrorFloor(hall, HALL_WIDTH, HALL_DEPTH, { exitDoor, exitGlow, exitLight }),
     floor, floatingTiles: buildFloatingTiles(hall, HALL_WIDTH, HALL_DEPTH, floor.material),

@@ -78,8 +78,9 @@ export function createScene(canvas) {
     },
     showExit(show) {
       stage.exitGlow.visible = show;
+      stage.exitDoor.visible = !show;
       stage.exitLight.intensity = show ? 64 : 0;
-      scene.fog.color.setHex(show ? 0x779477 : 0x15231e);
+      scene.fog.color.setHex(show ? 0x847964 : 0x15231e);
       scene.fog.density = show ? 0.039 : 0.049;
     },
     render(game, traveling, fault) {

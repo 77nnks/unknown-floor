@@ -8,7 +8,7 @@ export function createAnomalyController(stage) {
   const {
     hall, clock, hands, extinguisher, plant, missingDoor, movingDoor, ajarDoor, poster,
     exitSign, abnormalExitSign, exitFacade, distantLift, fixtures, figure, extraPlants, height,
-    clues, water, rippleMap, hanging, shadow, mist,
+    clues, water, rippleMap, hanging, shadow, mist, loopPassage,
   } = stage;
   const clockPosition = clock.position.clone();
   const clockScale = clock.scale.clone();
@@ -328,6 +328,18 @@ export function createAnomalyController(stage) {
       update(time) {
         mist.position.x = mistPosition.x + Math.sin(time * 0.54) * 0.21;
         mist.position.z = mistPosition.z + Math.sin(time * 0.39) * 0.49;
+      },
+    },
+    {
+      id: 'a32', name: '出口の奥にも続く廊下', description: '非常口が消え、その先に同じ枠を何度もくぐる通路が続いている。',
+      category: 'spatial', difficulty: 2,
+      apply() {
+        exitFacade.visible = false;
+        loopPassage.visible = true;
+      },
+      reset() {
+        exitFacade.visible = true;
+        loopPassage.visible = false;
       },
     },
   ];

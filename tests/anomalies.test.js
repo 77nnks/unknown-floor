@@ -29,6 +29,7 @@ function fixture() {
     water: new Group(),
     shadow: new Group(),
     mist: new Group(),
+    loopPassage: new Group(),
     rippleMap: new Texture(),
     hanging: { drop: 0.64, tilt: -0.36, wires: new Group() },
     height: 2.8,
@@ -51,6 +52,7 @@ function fixture() {
   stage.water.visible = false;
   stage.shadow.visible = false;
   stage.mist.visible = false;
+  stage.loopPassage.visible = false;
   stage.hanging.wires.visible = false;
   return stage;
 }
@@ -60,7 +62,7 @@ function snapshot(stage) {
     stage.hall, stage.clock, ...stage.hands, stage.extinguisher, stage.plant,
     stage.missingDoor, stage.movingDoor, stage.ajarDoor, stage.poster, stage.figure, stage.extraPlants,
     stage.exitFacade, stage.distantLift,
-    stage.water, stage.shadow, stage.mist, stage.hanging.wires, ...stage.fixtures.map(fixture => fixture.mount),
+    stage.water, stage.shadow, stage.mist, stage.loopPassage, stage.hanging.wires, ...stage.fixtures.map(fixture => fixture.mount),
   ];
   return {
     nodes: nodes.map(node => [node.position.toArray(), node.scale.toArray(), node.rotation.toArray(), node.visible]),
@@ -75,11 +77,11 @@ function snapshot(stage) {
   };
 }
 
-test('each of the thirty-one anomalies changes the stage and restores its baseline', () => {
+test('each of the thirty-two anomalies changes the stage and restores its baseline', () => {
   const stage = fixture();
   const controller = createAnomalyController(stage);
   const normal = snapshot(stage);
-  assert.equal(new Set(controller.anomalies.map(({ id }) => id)).size, 31);
+  assert.equal(new Set(controller.anomalies.map(({ id }) => id)).size, 32);
   for (const anomaly of controller.anomalies) {
     controller.load(anomaly);
     controller.face(LOOK_PRESETS[anomaly.lookDirection ?? (anomaly.gaze ? 'left' : 'front')]);

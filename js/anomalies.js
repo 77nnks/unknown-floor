@@ -9,7 +9,7 @@ export function createAnomalyController(stage) {
   const {
     hall, clock, hands, extinguisher, plant, missingDoor, movingDoor, ajarDoor, serviceRoom, poster,
     exitSign, abnormalExitSign, exitFacade, distantLift, fixtures, figure, extraPlants, height,
-    clues, water, rippleMap, hanging, shadow, mist, loopPassage, cart, cabinFloor, shaft,
+    clues, water, rippleMap, hanging, shadow, mist, loopPassage, cart, cabinFloor, shaft, rain,
   } = stage;
   const clockPosition = clock.position.clone();
   const clockScale = clock.scale.clone();
@@ -387,6 +387,16 @@ export function createAnomalyController(stage) {
         cabinFloor.visible = !exposed;
         shaft.visible = exposed;
       },
+    },
+    {
+      id: 'a35', name: '床から昇る雨', description: '小さな水滴が、廊下の水たまりから天井へ向かって昇っていく。',
+      category: 'paranormal', difficulty: 2,
+      apply() { rain.group.visible = true; },
+      reset() {
+        rain.group.visible = false;
+        rain.setTime(0);
+      },
+      update: rain.setTime,
     },
   ];
 

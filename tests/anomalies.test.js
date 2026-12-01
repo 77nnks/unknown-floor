@@ -34,6 +34,11 @@ function fixture() {
     cart: { frame: new Group(), wheels: Array.from({ length: 4 }, () => new Group()) },
     cabinFloor: new Group(),
     shaft: new Group(),
+    rain: {
+      group: new Group(),
+      time: 0,
+      setTime(time) { stage.rain.time = time; },
+    },
     rippleMap: new Texture(),
     hanging: { drop: 0.64, tilt: -0.36, wires: new Group() },
     height: 2.8,
@@ -60,6 +65,7 @@ function fixture() {
   stage.loopPassage.visible = false;
   stage.cart.frame.visible = false;
   stage.shaft.visible = false;
+  stage.rain.group.visible = false;
   stage.cart.frame.position.set(1.04, 0, -11.55);
   stage.hanging.wires.visible = false;
   return stage;
@@ -71,12 +77,13 @@ function snapshot(stage) {
     stage.missingDoor, stage.movingDoor, stage.ajarDoor, stage.serviceRoom, stage.poster, stage.figure, stage.extraPlants,
     stage.exitFacade, stage.distantLift,
     stage.water, stage.shadow, stage.mist, stage.loopPassage, stage.hanging.wires,
-    stage.cart.frame, ...stage.cart.wheels, stage.cabinFloor, stage.shaft, ...stage.fixtures.map(fixture => fixture.mount),
+    stage.cart.frame, ...stage.cart.wheels, stage.cabinFloor, stage.shaft, stage.rain.group, ...stage.fixtures.map(fixture => fixture.mount),
   ];
   return {
     nodes: nodes.map(node => [node.position.toArray(), node.scale.toArray(), node.rotation.toArray(), node.visible]),
     sign: stage.exitSign.material.map,
     ripple: stage.rippleMap.offset.toArray(),
+    rainTime: stage.rain.time,
     clues: Object.values(stage.clues).map(clue => [clue.visible, clue.material.opacity]),
     lamps: stage.fixtures.map(({ tube, light, reflection }) => [
       tube.color.getHex(), tube.emissive.getHex(), tube.emissiveIntensity,
@@ -86,11 +93,11 @@ function snapshot(stage) {
   };
 }
 
-test('each of the thirty-four anomalies changes the stage and restores its baseline', () => {
+test('each of the thirty-five anomalies changes the stage and restores its baseline', () => {
   const stage = fixture();
   const controller = createAnomalyController(stage);
   const normal = snapshot(stage);
-  assert.equal(new Set(controller.anomalies.map(({ id }) => id)).size, 34);
+  assert.equal(new Set(controller.anomalies.map(({ id }) => id)).size, 35);
   for (const anomaly of controller.anomalies) {
     controller.load(anomaly);
     controller.face(LOOK_PRESETS[anomaly.lookDirection ?? (anomaly.gaze ? 'left' : 'front')]);

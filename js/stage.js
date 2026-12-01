@@ -3,6 +3,7 @@ import { buildCleaningCart } from './cart.js';
 import { box, place, plane, standard } from './geometry.js';
 import { buildExitPassages, EXIT_OPENING } from './passage.js';
 import { buildServiceRoom, SERVICE_ROOM } from './service-room.js';
+import { buildUpwardRain } from './upward-rain.js';
 import {
   brushedMetal, canvasTexture, clockTexture, fixtureReflection, floorTexture, officePoster, plaster, radialTexture,
   seededRandom, signTexture, terrazzo, wallShadow,
@@ -423,6 +424,6 @@ export function buildHall(parent) {
     hall, clock, hands, extinguisher, plant, missingDoor, movingDoor, ajarDoor, serviceRoom, poster,
     exitSign, abnormalExitSign, exitFacade, exitDoor, distantLift, exitGlow, exitLight, loopPassage, fixtures, figure, extraPlants,
     water, rippleMap, hanging, shadow: makeWanderingShadow(hall), mist: makeMist(hall),
-    cart: buildCleaningCart(hall), height: HALL_HEIGHT,
+    cart: buildCleaningCart(hall), rain: buildUpwardRain(hall), height: HALL_HEIGHT,
   };
 }

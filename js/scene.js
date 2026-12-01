@@ -27,6 +27,8 @@ export function createScene(canvas) {
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.04;
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFShadowMap;
 
   scene.add(new THREE.HemisphereLight(0xd5e1d9, 0x4d5a50, 0.79));
   const bounce = new THREE.DirectionalLight(0xc7d2c4, 0.40);

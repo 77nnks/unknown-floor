@@ -21,6 +21,10 @@ export function buildTrackingLight(hall) {
   const target = place(group, new THREE.Object3D(), 0, 0.014, -3.9);
   const spotlight = place(head, new THREE.SpotLight(0xffd9a9, 59, 8.2, ANGLE, 0.62, 2), 0, 0, LENS_Z);
   spotlight.target = target;
+  spotlight.castShadow = true;
+  spotlight.shadow.mapSize.set(512, 512);
+  spotlight.shadow.camera.near = 0.24;
+  spotlight.shadow.normalBias = 0.018;
 
   const shape = new THREE.ConeGeometry(1, 1, 36, 1, true);
   shape.translate(0, -0.5, 0);
@@ -60,13 +64,13 @@ export function buildTrackingLight(hall) {
   const beam = place(head, new THREE.Mesh(shape, volume), 0, 0, LENS_Z);
   const poolMaterial = new THREE.MeshBasicMaterial({
     map: radialTexture([[0, '#f8c789bd'], [0.38, '#dfaa763d'], [1, '#dbab7400']]),
-    opacity: 0.63, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+    opacity: 0.41, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
   });
   const pool = plane(group, poolMaterial, 1.45, 1.96, 0, 0.014, target.position.z);
   pool.rotation.x = -Math.PI / 2;
 
   function aim({ yaw, pitch }) {
-    target.position.set(-yaw * 1.90, 0.014, -3.78 - pitch * 4.07);
+    target.position.set(-yaw * 2.00, 0.014, -3.78 - pitch * 4.65);
     head.lookAt(target.position);
     const length = head.position.distanceTo(target.position) - LENS_Z;
     const radius = length * Math.tan(ANGLE);

@@ -36,7 +36,9 @@ function putWalls(hall, trim) {
   const wallGuard = standard(0x66786c);
   const lining = standard(0x5b635a);
   const ceiling = standard(0x969d91);
-  floorMark(hall, standard(0xffffff, { map: terrazzo(), roughness: 0.71 }), HALL_WIDTH, HALL_DEPTH, 0, -9).position.y = 0;
+  const floor = floorMark(hall, standard(0xffffff, { map: terrazzo(), roughness: 0.71 }), HALL_WIDTH, HALL_DEPTH, 0, -9);
+  floor.position.y = 0;
+  floor.receiveShadow = true;
   box(hall, ceiling, HALL_WIDTH + 0.02, 0.08, HALL_DEPTH + 0.04, 0, 2.84, -9);
   const sideWidth = (HALL_WIDTH - EXIT_OPENING.width) / 2;
   const lintelHeight = HALL_HEIGHT - EXIT_OPENING.height;
@@ -406,6 +408,11 @@ export function buildHall(parent) {
     copy.rotation.y = 1.3 * index;
   }
   extraPlants.visible = false;
+  for (const prop of [plant, extinguisher]) {
+    prop.traverse(object => {
+      if (object.isMesh && !object.material.transparent) object.castShadow = true;
+    });
+  }
 
   const reflectionMap = fixtureReflection();
   const fixtures = [-1.66, -5.22, -8.67, -12.04, -15.48].map((z, index) =>

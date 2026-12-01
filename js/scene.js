@@ -46,6 +46,7 @@ export function createScene(canvas) {
   let screen = null;
   let catalogZoom = false;
   let lookSensitivity = BASE_LOOK_SENSITIVITY;
+  let exitOpen = false;
 
   function projection() {
     camera.fov = screen === 'catalog' && catalogZoom ? CATALOG_DETAIL_FOV : BASE_FOV;
@@ -110,22 +111,26 @@ export function createScene(canvas) {
       return ray.intersectObjects(elevator.hitAreas, false)[0]?.object.userData.direction;
     },
     showExit(show) {
+      exitOpen = show;
       stage.exitGlow.visible = show;
       stage.exitDoor.visible = !show;
       stage.exitLight.intensity = show ? 64 : 0;
-      scene.fog.color.setHex(show ? 0x847964 : 0x15231e);
-      scene.fog.density = show ? 0.039 : 0.049;
     },
     render(game, traveling, fault) {
       const time = traveling ? game.phaseElapsed : 0;
       const motor = traveling ? Math.sin(Math.PI * time) : 0;
       const movement = reduceMotion.matches ? 0 : motor;
       const direction = game.direction === 'up' ? 1 : -1;
+      const doorOpen = game.doorOpen;
       camera.position.x = -view.yaw * LEAN_RANGE / YAW_LIMIT;
       camera.position.y = EYE_HEIGHT + movement * (direction * 0.012 + Math.sin(time * 39) * 0.004);
       camera.rotation.set(LEVEL_PITCH + view.pitch, view.yaw, movement * Math.sin(time * 24) * 0.0015);
-      elevator.setDoor(game.doorOpen);
-      elevator.setLighting(game.doorOpen, motor, stage.fixtures[0].light);
+      stage.hall.visible = doorOpen > 0;
+      const seeExit = exitOpen && stage.hall.visible;
+      scene.fog.color.setHex(seeExit ? 0x847964 : 0x15231e);
+      scene.fog.density = seeExit ? 0.039 : 0.049;
+      elevator.setDoor(doorOpen);
+      elevator.setLighting(doorOpen, motor, stage.fixtures[0].light);
       elevator.setDisplay(game.floor, game.direction, fault);
       renderer.render(scene, camera);
     },

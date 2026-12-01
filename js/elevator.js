@@ -83,6 +83,8 @@ export function buildElevator(parent) {
     box(door, highlight, 0.023, DOOR_HEIGHT - 0.073, 0.009, side * -0.686, 1.328, 0.145);
     doors.push(door);
   }
+  const doorSeal = box(cabin, new THREE.MeshBasicMaterial({ color: 0x171a17, fog: false }),
+    0.041, DOOR_HEIGHT - 0.039, 0.009, 0, 1.331, 0.043);
 
   const readout = floorTexture();
   box(cabin, edge, 0.747, 0.263, 0.047, 0, 2.876, 0.389);
@@ -124,6 +126,7 @@ export function buildElevator(parent) {
       const position = APERTURE / 4 + 0.006 + eased * 1.415;
       doors[0].position.x = -position;
       doors[1].position.x = position;
+      doorSeal.visible = fraction < 0.034;
     },
     setDisplay(floorNumber, direction, fault) {
       const key = [floorNumber, direction, fault].join('/');

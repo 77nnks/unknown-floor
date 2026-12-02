@@ -49,16 +49,15 @@ export function createScene(canvas) {
   const regularFog = scene.fog.color.clone();
   const exitFog = new THREE.Color(0x847964);
   const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
-  const view = { yaw: 0, pitch: 0 };
+  const view = { yaw: 0, pitch: 0, zoomed: false };
   let screen = null;
   let catalogExpanded = false;
-  let zoomed = false;
   let zoomAnchor = null;
   let lookSensitivity = BASE_LOOK_SENSITIVITY;
   let exitOpen = false;
 
   function projection() {
-    camera.fov = zoomed ? DETAIL_FOV : BASE_FOV;
+    camera.fov = view.zoomed ? DETAIL_FOV : BASE_FOV;
     const turn = view.yaw / YAW_LIMIT;
     const narrow = THREE.MathUtils.clamp((16 / 9 - camera.aspect) / (4 / 9), 0, 1);
     const catalogOffset = -12 + Math.max(0, turn) * 4.1 + turn * narrow * 5;
@@ -104,9 +103,9 @@ export function createScene(canvas) {
       catalogExpanded = expanded;
       if (screen === 'catalog') projection();
     },
-    zoom(enabled = !zoomed, anchor = null) {
-      if (enabled === zoomed) return;
-      zoomed = enabled;
+    zoom(enabled = !view.zoomed, anchor = null) {
+      if (enabled === view.zoomed) return;
+      view.zoomed = enabled;
       zoomAnchor = enabled ? anchor : null;
       projection();
     },

@@ -97,7 +97,7 @@ function startGame(world) {
 
   function zoomView(enabled, anchor) {
     world.zoom(enabled, anchor);
-    invalidate();
+    viewChanged();
   }
 
   const catalog = createCatalog(element('catalog'), anomalies.anomalies, {

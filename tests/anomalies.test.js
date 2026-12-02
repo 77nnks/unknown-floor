@@ -18,6 +18,7 @@ function fixture() {
     hall: new Group(),
     extended: false,
     extendHall(visible) { stage.extended = visible; },
+    stretchHall(distance) { stage.endWall.position.z = stage.exitFacade.position.z = 0 - distance; },
     clock: new Group(),
     clockPieces: {
       spread: 0,
@@ -409,11 +410,12 @@ test('each anomaly can be compared to the baseline and restored at the same mome
   const stage = fixture();
   const controller = createAnomalyController(stage);
   const normal = snapshot(stage);
-  assert.equal(new Set(controller.anomalies.map(({ id }) => id)).size, 80);
+  assert.equal(new Set(controller.anomalies.map(({ id }) => id)).size, 81);
   for (const anomaly of controller.anomalies) {
     assert.ok([1, 2, 3].includes(anomaly.difficulty), anomaly.name);
     controller.load(anomaly);
     let view = LOOK_PRESETS[anomaly.lookDirection ?? (anomaly.gaze ? 'left' : 'front')];
+    if (anomaly.id === 'a81') view = { ...view, zoomed: true };
     controller.face(view);
     if (anomaly.gaze && !anomaly.lookDirection) {
       controller.face(LOOK_PRESETS.right);
@@ -458,6 +460,29 @@ test('the cord rests on the floor until the viewer follows it to the right', () 
   assert.deepEqual(stage.floorCord.tip.position, halfway);
   controller.advance(3);
   assert.ok(stage.floorCord.tip.position.y > 0.7);
+  assert.equal(controller.animating, false);
+});
+
+test('zoom moves the far exit continuously and zooming out reverses the movement', () => {
+  const stage = fixture();
+  const controller = createAnomalyController(stage);
+  controller.load(controller.anomalies.find(({ id }) => id === 'a81'));
+  controller.face(LOOK_PRESETS.right);
+  assert.equal(controller.advance(5), false);
+  controller.face({ ...LOOK_PRESETS.front, zoomed: true });
+  controller.advance(0.6);
+  const first = stage.endWall.position.z;
+  assert.ok(first < -3 && first > -6);
+  controller.face(LOOK_PRESETS.front);
+  controller.advance(0.25);
+  assert.ok(stage.endWall.position.z > first && stage.endWall.position.z < 0);
+  controller.face({ ...LOOK_PRESETS.front, zoomed: true });
+  controller.advance(10);
+  assert.ok(stage.exitFacade.position.z < -16);
+  assert.equal(controller.animating, false);
+  controller.face(LOOK_PRESETS.front);
+  controller.advance(10);
+  assert.ok(stage.endWall.position.z === 0);
   assert.equal(controller.animating, false);
 });
 

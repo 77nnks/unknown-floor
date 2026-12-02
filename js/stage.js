@@ -84,12 +84,14 @@ function buildHallExtension(hall, { trim, plasterMaterial, ceiling, floor, wallG
   const middle = -HALL_DEPTH - HALL_EXTENSION / 2;
   const fraction = HALL_EXTENSION / HALL_DEPTH;
   const floorSurface = floor.material.clone();
+  const textureRepeats = [];
   for (const key of ['map', 'normalMap']) {
     const texture = floor.material[key].clone();
     texture.offset.y += texture.repeat.y;
     texture.repeat.y *= fraction;
     texture.needsUpdate = true;
     floorSurface[key] = texture;
+    textureRepeats.push({ texture, axis: 'y', repeat: texture.repeat.y });
   }
   const tiles = floorMark(group, floorSurface, HALL_WIDTH, HALL_EXTENSION, 0, middle);
   tiles.position.y = 0;
@@ -103,6 +105,12 @@ function buildHallExtension(hall, { trim, plasterMaterial, ceiling, floor, wallG
     plasterSection.map.repeat.x = fraction * repeat;
     plasterSection.map.offset.x = side === 1 ? -fraction * repeat : repeat;
     plasterSection.map.needsUpdate = true;
+    textureRepeats.push({
+      texture: plasterSection.map,
+      axis: 'x',
+      repeat: plasterSection.map.repeat.x,
+      reverse: side === 1,
+    });
     wallSpan(group, side, HALL_EXTENSION, middle, plasterSection, trim, wallGuard);
     finishEdges(group, side, HALL_EXTENSION, middle, finish);
   }
@@ -110,7 +118,20 @@ function buildHallExtension(hall, { trim, plasterMaterial, ceiling, floor, wallG
     box(group, finish.lining, HALL_WIDTH, 0.013, 0.012, 0, 2.799, z);
   }
   group.visible = false;
-  return group;
+  return {
+    group,
+    setRatio(ratio) {
+      group.visible = ratio > 0;
+      if (!group.visible) return;
+      // Keep the first edge at the end of the original hall in world coordinates.
+      group.scale.z = ratio;
+      group.position.z = HALL_DEPTH * (ratio - 1);
+      for (const { texture, axis, repeat, reverse } of textureRepeats) {
+        texture.repeat[axis] = repeat * ratio;
+        if (reverse) texture.offset.x = -repeat * ratio;
+      }
+    },
+  };
 }
 
 function putWalls(hall, trim) {
@@ -536,17 +557,25 @@ export function buildHall(parent) {
   );
   const fixtureShadow = makeFixtureShadow(fixtures[0]);
   const { clock, hands, clockPieces } = makeClock(hall, trim, fixtures[0]);
-  for (const z of [-18.94, -22.48, -25.96]) makeFixture(extension, trim, sockets, 0, z, 9.2, reflectionMap);
-  makeOfficeDoor(extension, -1.693, -19.26, HALF_PI, 'A-04', materials);
-  makeOfficeDoor(extension, 1.693, -20.19, -HALF_PI, 'B-04', materials);
-  makeOfficeDoor(extension, -1.693, -23.88, HALF_PI, 'A-05', materials);
-  makeOfficeDoor(extension, 1.693, -24.76, -HALF_PI, 'B-05', materials);
+  const extraLightPower = 9.2;
+  const extraFixtures = [-18.94, -22.48, -25.96].map(z =>
+    makeFixture(extension.group, trim, sockets, 0, z, extraLightPower, reflectionMap),
+  );
+  makeOfficeDoor(extension.group, -1.693, -19.26, HALF_PI, 'A-04', materials);
+  makeOfficeDoor(extension.group, 1.693, -20.19, -HALF_PI, 'B-04', materials);
+  makeOfficeDoor(extension.group, -1.693, -23.88, HALF_PI, 'A-05', materials);
+  makeOfficeDoor(extension.group, 1.693, -24.76, -HALF_PI, 'B-05', materials);
   const normalExitLightZ = exitAmbient.position.z;
-  function extendHall(visible) {
-    extension.visible = visible;
-    const shift = visible ? -HALL_EXTENSION : 0;
+  function stretchHall(distance) {
+    const ratio = distance / HALL_EXTENSION;
+    extension.setRatio(ratio);
+    for (const { light } of extraFixtures) light.intensity = extraLightPower * Math.min(1, ratio);
+    const shift = 0 - distance;
     endWall.position.z = exitFacade.position.z = shift;
     exitAmbient.position.z = normalExitLightZ + shift;
+  }
+  function extendHall(visible) {
+    stretchHall(visible ? HALL_EXTENSION : 0);
   }
   const water = buildWaterSurface(hall, HALL_WIDTH, HALL_DEPTH, fixtures);
   const hanging = { drop: 0.64, tilt: -0.36 };
@@ -561,7 +590,7 @@ export function buildHall(parent) {
   return {
     floorScene, hall, clock, hands, clockPieces, extinguisher, plant, missingDoor, movingDoor, breathingDoor, ajarDoor, serviceRoom, showMaintenanceRoom,
     roof, roofCover, rightOpening, wallSplit, undergroundPlatform, poster, anglePoster: buildAnglePoster(posterFace),
-    exitSign, abnormalExitSign, exitFacade, exit, endWall, distantLift, loopPassage, fixtures, fixtureShadow, extendHall,
+    exitSign, abnormalExitSign, exitFacade, exit, endWall, distantLift, loopPassage, fixtures, fixtureShadow, extendHall, stretchHall,
     figure: walker.figure, figureContact, walker, passing: buildPassingFigure(hall, walker), extraPlants,
     water, hanging, shadow: makeWanderingShadow(hall), mist: buildCorridorMist(hall),
     cart: buildCleaningCart(hall), rain: buildUpwardRain(hall), vines: buildVines(hall, plant), papers: buildPaperDrift(hall),

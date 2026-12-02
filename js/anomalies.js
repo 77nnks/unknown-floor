@@ -22,6 +22,9 @@ import { CONDUIT_SECONDS } from './ceiling-conduits.js';
 import { CORD_FLOOR_SECONDS, CORD_SECONDS } from './floor-cord.js';
 import { LIGHT_VOID_SECONDS } from './light-void.js';
 
+const EXIT_RETREAT = 16.4;
+const EXIT_RETREAT_SECONDS = 1.75;
+
 function ease(time, duration) {
   const t = Math.max(0, Math.min(1, time / duration));
   return t * t * (3 - 2 * t);
@@ -37,7 +40,7 @@ export function createAnomalyController(stage) {
   const {
     hall, clock, hands, clockPieces, extinguisher, plant, missingDoor, movingDoor, ajarDoor, serviceRoom, showMaintenanceRoom, roof, roofCover, poster,
     rightOpening, wallSplit, undergroundPlatform, anglePoster,
-    exitSign, abnormalExitSign, exitFacade, endWall, distantLift, crossingLift, fixtures, extendHall, figure, walker, extraPlants, height,
+    exitSign, abnormalExitSign, exitFacade, endWall, distantLift, crossingLift, fixtures, extendHall, stretchHall, figure, walker, extraPlants, height,
     clues, glassFigure, observationPortal, glassCondensation, delayedPane, serviceHatch, escapeMap,
     frameGlove, ventEye, ventFasteners, climbingShadow,
     water, hanging, shadow, mist, loopPassage, cart, cabinFloor, shaft, rain,
@@ -106,6 +109,8 @@ export function createAnomalyController(stage) {
   let gloveStarted = false;
   let cordTime = 0;
   let cordLifting = false;
+  let exitShift = 0;
+  let exitZoomed = false;
   const closestGlance = Math.ceil((-4.8 - figurePosition.z) / 2.9) + 1;
 
   function showRightOpening(section, visible) {
@@ -1039,6 +1044,28 @@ export function createAnomalyController(stage) {
       reset() { paintedHall.aim(0, 0); },
       gaze(view) {
         paintedHall.aim(Math.max(clueOpacity(view, 'left'), clueOpacity(view, 'right')), view.yaw);
+      },
+    },
+    {
+      id: 'a81', name: '拡大すると遠ざかる非常口', description: '廊下の奥をホイールか Z で拡大すると、手前は大きくなるのに、非常口だけが奥へ遠ざかる。',
+      category: 'spatial', difficulty: 3, hardOnly: true, lookDirection: 'front',
+      reset() {
+        exitShift = 0;
+        exitZoomed = false;
+        stretchHall(0);
+      },
+      snapshot() { return { exitShift, exitZoomed }; },
+      restore(state) {
+        ({ exitShift, exitZoomed } = state);
+        stretchHall(EXIT_RETREAT * ease(exitShift, EXIT_RETREAT_SECONDS));
+      },
+      gaze(view) { exitZoomed = Boolean(view.zoomed); },
+      shouldAnimate() { return exitZoomed ? exitShift < EXIT_RETREAT_SECONDS : exitShift > 0; },
+      update(time, previous) {
+        if (time === previous) return false;
+        const elapsed = time - previous;
+        exitShift = Math.max(0, Math.min(EXIT_RETREAT_SECONDS, exitShift + (exitZoomed ? elapsed : -elapsed)));
+        stretchHall(EXIT_RETREAT * ease(exitShift, EXIT_RETREAT_SECONDS));
       },
     },
   ];

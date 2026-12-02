@@ -43,6 +43,7 @@ import { buildFloorCord } from './floor-cord.js';
 import { buildLightVoid } from './light-void.js';
 import { buildPaintedHall } from './painted-hall.js';
 import { buildPhantomPlant } from './phantom-plant.js';
+import { buildFoldingLadder } from './folding-ladder.js';
 import {
   brushedMetal, canvasTexture, clockTexture, fixtureReflection, floorTexture, officePoster, plaster, radialTexture,
   seededRandom, signTexture, terrazzo, wallShadow,
@@ -151,7 +152,7 @@ function putWalls(hall, trim) {
   const floor = floorMark(hall, standard(0xffffff, { ...terrazzo(), roughness: 0.71 }), HALL_WIDTH, HALL_DEPTH, 0, -9);
   floor.position.y = 0;
   floor.receiveShadow = true;
-  box(hall, ceiling, HALL_WIDTH + 0.02, 0.08, HALL_DEPTH + 0.04, 0, 2.84, -9);
+  const hallCeiling = box(hall, ceiling, HALL_WIDTH + 0.02, 0.08, HALL_DEPTH + 0.04, 0, 2.84, -9);
   const sideWidth = (HALL_WIDTH - EXIT_OPENING.width) / 2;
   const lintelHeight = HALL_HEIGHT - EXIT_OPENING.height;
   const endWall = place(hall, new THREE.Group(), 0, 0, 0);
@@ -201,7 +202,10 @@ function putWalls(hall, trim) {
     box(hall, lining, HALL_WIDTH, 0.013, 0.012, 0, 2.799, -1.25 * index);
   }
   const extension = buildHallExtension(hall, { trim, plasterMaterial, ceiling, floor, wallGuard, finish });
-  return { roofCover, rightOpening, leftCover, leftOpening, floor, plasterMaterial, endWall, extension, nearRightWall, shadowTexture: shadow.map };
+  return {
+    roofCover, rightOpening, leftCover, leftOpening, floor, hallCeiling, plasterMaterial,
+    endWall, extension, nearRightWall, shadowTexture: shadow.map,
+  };
 }
 
 function makeOfficeDoor(hall, x, z, turn, number, materials, { backed = true, canBend = false } = {}) {
@@ -474,7 +478,8 @@ export function buildHall(parent) {
   const door = standard(0x8b9b8c, { map: brushedMetal(), metalness: 0.21, roughness: 0.59 });
   const officeSign = standard(0xffffff, { map: signTexture('事務室', 'STAFF ONLY', '#383e32', '#bebca5') });
   const {
-    roofCover, rightOpening, leftCover, leftOpening, floor, plasterMaterial, endWall, extension, nearRightWall, shadowTexture,
+    roofCover, rightOpening, leftCover, leftOpening, floor, hallCeiling,
+    plasterMaterial, endWall, extension, nearRightWall, shadowTexture,
   } = putWalls(hall, trim);
   const trimShadow = new THREE.MeshBasicMaterial({ map: shadowTexture, transparent: true, depthWrite: false, opacity: 0.56 });
   const materials = { trim, dark, door, handle, officeSign, trimShadow };
@@ -621,6 +626,7 @@ export function buildHall(parent) {
     splitTriangle: buildSplitTriangle(hall),
     peelingWall: buildPeelingWall(hall, HALL_WIDTH, HALL_HEIGHT, HALL_DEPTH, plasterMaterial),
     phantomPlant: buildPhantomPlant(plant, plantContact, nearRightWall, fixtureShadow),
+    atticLadder: buildFoldingLadder(hall, HALL_WIDTH, HALL_DEPTH, hallCeiling, fixtureShadow),
     walkingBoots: buildWalkingBoots(hall),
     hallAtrium: buildHallAtrium(hall, HALL_WIDTH, HALL_DEPTH, door.map),
     ceilingConduits: buildCeilingConduits(hall),

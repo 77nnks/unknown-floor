@@ -261,6 +261,12 @@ function fixture() {
       setActive(enabled) { stage.phantomPlant.active = enabled; },
       setTime(time) { stage.phantomPlant.time = time; },
     },
+    atticLadder: {
+      group: new Group(),
+      time: 0,
+      setOpen(enabled) { stage.atticLadder.group.visible = enabled; },
+      setTime(time) { stage.atticLadder.time = time; },
+    },
     passing: {
       time: 0,
       apply() { stage.passing.time = 0; },
@@ -281,6 +287,7 @@ function fixture() {
     })),
   };
   stage.paintedHall = buildPaintedHall(new Group(), stage.hall, 3.4, 2.8);
+  stage.atticLadder.group.visible = false;
   stage.clock.position.set(-1.61, 2.2, -1.3);
   stage.thresholdGears = buildThresholdGears(new Group(), stage.thresholdCover, standard(0x45453b), standard(0x91907d));
   const doorMaterial = new MeshStandardMaterial();
@@ -352,7 +359,7 @@ function snapshot(stage) {
     stage.rain.group, stage.overlappingSign,
     stage.vines.group, stage.papers.group, stage.trackingLight.group, stage.twistedHall.group, stage.surveillance.group,
     stage.mirrorFloor.mesh, stage.floor, stage.floatingTiles.group, stage.hallAtrium, stage.ceilingConduits.group,
-    stage.floorCord.group, stage.lightVoid.group, stage.paintedHall.group, stage.wallPhone.group,
+    stage.floorCord.group, stage.lightVoid.group, stage.paintedHall.group, stage.atticLadder.group, stage.wallPhone.group,
     stage.glassPartition.group, ...stage.glassPartition.group.children, stage.umbrella.group, stage.windowLight.group,
     ...stage.ventFasteners.holder.children, stage.observationPortal.pane, stage.delayedPane.pane, stage.climbingShadow.group,
     stage.rollingShutter.group, stage.slidingDrawers.group, stage.glassLens.mesh,
@@ -389,6 +396,7 @@ function snapshot(stage) {
     projectedView: stage.corridorProjection.view,
     paperCurl: stage.peelingWall.curl,
     bootTime: stage.walkingBoots.time,
+    ladderTime: stage.atticLadder.time,
     phantomPlant: [stage.phantomPlant.active, stage.phantomPlant.time],
     gloveTime: stage.frameGlove.time,
     conduits: [stage.ceilingConduits.yaw, stage.ceilingConduits.time],
@@ -417,7 +425,7 @@ test('each anomaly can be compared to the baseline and restored at the same mome
   const stage = fixture();
   const controller = createAnomalyController(stage);
   const normal = snapshot(stage);
-  assert.equal(new Set(controller.anomalies.map(({ id }) => id)).size, 82);
+  assert.equal(new Set(controller.anomalies.map(({ id }) => id)).size, 83);
   for (const anomaly of controller.anomalies) {
     assert.ok([1, 2, 3].includes(anomaly.difficulty), anomaly.name);
     controller.load(anomaly);

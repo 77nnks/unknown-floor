@@ -22,6 +22,7 @@ import { CONDUIT_SECONDS } from './ceiling-conduits.js';
 import { CORD_FLOOR_SECONDS, CORD_SECONDS } from './floor-cord.js';
 import { LIGHT_VOID_SECONDS } from './light-void.js';
 import { PHANTOM_PLANT_SECONDS } from './phantom-plant.js';
+import { LADDER_SECONDS } from './folding-ladder.js';
 
 const EXIT_RETREAT = 16.4;
 const EXIT_RETREAT_SECONDS = 1.75;
@@ -46,7 +47,8 @@ export function createAnomalyController(stage) {
     frameGlove, ventEye, ventFasteners, climbingShadow,
     water, hanging, shadow, mist, loopPassage, cart, cabinFloor, shaft, rain,
     overlappingSign, vines, passing, papers, trackingLight, twistedHall, surveillance, cabinCeiling, overheadStairs, invertedCabin,
-    mirrorFloor, floor, floorGlints, floatingTiles, hallAtrium, ceilingConduits, floorCord, lightVoid, paintedHall, wallPhone, glassPartition, breathingDoor, umbrella,
+    mirrorFloor, floor, floorGlints, floatingTiles, hallAtrium, ceilingConduits, floorCord, lightVoid, paintedHall,
+    atticLadder, wallPhone, glassPartition, breathingDoor, umbrella,
     windowLight, rollingShutter, slidingDrawers, glassLens, thresholdGears, wallMarble, corridorProjection, splitTriangle, peelingWall, walkingBoots, phantomPlant,
   } = stage;
   const clockPosition = clock.position.clone();
@@ -1083,6 +1085,21 @@ export function createAnomalyController(stage) {
       },
       shouldAnimate() { return phantomPlant.active; },
       update: phantomPlant.setTime,
+    },
+    {
+      id: 'a83', name: '天井から降りる三つ折りのはしご', description: '廊下を見上げると点検口が開く。折りたたまれたはしごが順に伸び、床まで降りてくる。',
+      category: 'spatial', difficulty: 2, lookDirection: 'up', duration: LADDER_SECONDS,
+      reset() {
+        atticLadder.setOpen(false);
+        atticLadder.setTime(0);
+      },
+      snapshot() { return atticLadder.group.visible; },
+      restore: atticLadder.setOpen,
+      gaze(view) {
+        if (clueOpacity(view, 'up') > 0.47) atticLadder.setOpen(true);
+      },
+      shouldAnimate() { return atticLadder.group.visible; },
+      update: atticLadder.setTime,
     },
   ];
 

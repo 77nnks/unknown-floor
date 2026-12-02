@@ -6,6 +6,7 @@ import { buildObservationPortal } from './observation-portal.js';
 import { buildEscapeMap } from './escape-map.js';
 import { buildGlassCondensation } from './glass-condensation.js';
 import { buildDelayedPane } from './delayed-pane.js';
+import { buildFrameGlove } from './frame-glove.js';
 import { buildClimbingShadow } from './climbing-shadow.js';
 
 function silhouetteTexture(draw) {
@@ -228,7 +229,7 @@ export function buildCabinDetails(scene, ceiling) {
   down.rotation.x = -Math.PI / 2;
   return {
     clues: { left, down }, glassFigure, observationPortal, glassCondensation, delayedPane, serviceHatch, ventEye, ventFasteners,
-    escapeMap: buildEscapeMap(service),
+    escapeMap: buildEscapeMap(service), frameGlove: buildFrameGlove(scene),
     climbingShadow: buildClimbingShadow(scene),
   };
 }

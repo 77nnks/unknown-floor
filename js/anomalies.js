@@ -17,6 +17,7 @@ import { MARBLE_SECONDS } from './wall-marble.js';
 import { CROSSING_LIFT_SECONDS } from './crossing-lift.js';
 import { CONDENSATION_SECONDS } from './glass-condensation.js';
 import { BOOTS_SECONDS } from './walking-boots.js';
+import { GLOVE_SECONDS } from './frame-glove.js';
 
 function ease(time, duration) {
   const t = Math.max(0, Math.min(1, time / duration));
@@ -34,7 +35,8 @@ export function createAnomalyController(stage) {
     hall, clock, hands, clockPieces, extinguisher, plant, missingDoor, movingDoor, ajarDoor, serviceRoom, showMaintenanceRoom, roof, roofCover, poster,
     rightOpening, wallSplit, undergroundPlatform, anglePoster,
     exitSign, abnormalExitSign, exitFacade, endWall, distantLift, crossingLift, fixtures, extendHall, figure, walker, extraPlants, height,
-    clues, glassFigure, observationPortal, glassCondensation, delayedPane, serviceHatch, escapeMap, ventEye, ventFasteners, climbingShadow,
+    clues, glassFigure, observationPortal, glassCondensation, delayedPane, serviceHatch, escapeMap,
+    frameGlove, ventEye, ventFasteners, climbingShadow,
     water, hanging, shadow, mist, loopPassage, cart, cabinFloor, shaft, rain,
     overlappingSign, vines, passing, papers, trackingLight, twistedHall, surveillance, cabinCeiling, overheadStairs, invertedCabin,
     mirrorFloor, floor, floorGlints, floatingTiles, hallAtrium, wallPhone, glassPartition, breathingDoor, umbrella,
@@ -98,6 +100,7 @@ export function createAnomalyController(stage) {
   let marbleSide = 0;
   let fogCoverage = 0;
   let bootsStarted = false;
+  let gloveStarted = false;
   const closestGlance = Math.ceil((-4.8 - figurePosition.z) / 2.9) + 1;
 
   function showRightOpening(section, visible) {
@@ -947,6 +950,26 @@ export function createAnomalyController(stage) {
         hallAtrium.visible = false;
       },
       gaze(view) { revealBehindPanel(view, 'down', floor, hallAtrium); },
+    },
+    {
+      id: 'a76', name: '枠をつかむ白い手袋', description: '左の扉の枠を見ていると、白い手袋だけが伸びてくる。指が曲がり、枠をつかむ。',
+      category: 'paranormal', difficulty: 3, hardOnly: true, lookDirection: 'left', duration: GLOVE_SECONDS,
+      reset() {
+        gloveStarted = false;
+        frameGlove.group.visible = false;
+        frameGlove.setTime(0);
+      },
+      snapshot() { return gloveStarted; },
+      restore(started) {
+        gloveStarted = started;
+        frameGlove.group.visible = started;
+      },
+      gaze(view) {
+        gloveStarted ||= clueOpacity(view, 'left') > 0.45;
+        frameGlove.group.visible = gloveStarted;
+      },
+      shouldAnimate() { return gloveStarted; },
+      update: frameGlove.setTime,
     },
   ];
 

@@ -160,6 +160,7 @@ export function createScene(canvas) {
       stage.fixtureShadow.intensity = nearestLight.intensity * 0.38;
       elevator.setDoor(doorOpen);
       stage.thresholdGears.setDoor(doorOpen);
+      stage.frameGlove.setDoor(doorOpen);
       elevator.setLighting(doorOpen, motor, nearestLight);
       elevator.setDisplay(game.floor, game.direction, fault);
       stage.floorGlints.update(stage.floorScene.visible && stage.floor.visible && !stage.water.group.visible);

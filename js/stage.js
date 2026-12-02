@@ -38,6 +38,7 @@ import { buildSplitTriangle } from './split-triangle.js';
 import { buildPeelingWall } from './peeling-wall.js';
 import { buildWalkingBoots } from './walking-boots.js';
 import { buildHallAtrium } from './hall-atrium.js';
+import { buildCeilingConduits } from './ceiling-conduits.js';
 import {
   brushedMetal, canvasTexture, clockTexture, fixtureReflection, floorTexture, officePoster, plaster, radialTexture,
   seededRandom, signTexture, terrazzo, wallShadow,
@@ -582,6 +583,7 @@ export function buildHall(parent) {
     peelingWall: buildPeelingWall(hall, HALL_WIDTH, HALL_HEIGHT, HALL_DEPTH, plasterMaterial),
     walkingBoots: buildWalkingBoots(hall),
     hallAtrium: buildHallAtrium(hall, HALL_WIDTH, HALL_DEPTH, door.map),
+    ceilingConduits: buildCeilingConduits(hall),
     height: HALL_HEIGHT,
   };
 }

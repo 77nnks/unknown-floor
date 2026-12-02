@@ -180,6 +180,13 @@ function fixture() {
     },
     floor: new Group(),
     hallAtrium: new Group(),
+    ceilingConduits: {
+      group: new Group(),
+      yaw: 0,
+      time: 0,
+      aim(yaw) { this.yaw = yaw; },
+      setTime(time) { this.time = time; },
+    },
     floorGlints: {
       phantom: 0,
       setPhantom(amount) { this.phantom = amount; },
@@ -298,6 +305,7 @@ function fixture() {
   stage.surveillance.group.visible = false;
   stage.mirrorFloor.mesh.visible = false;
   stage.hallAtrium.visible = false;
+  stage.ceilingConduits.group.visible = false;
   stage.floatingTiles.group.visible = false;
   stage.wallPhone.group.visible = false;
   stage.observationPortal.pane.visible = false;
@@ -330,7 +338,7 @@ function snapshot(stage) {
     stage.cart.frame, ...stage.cart.wheels, stage.cabinFloor, stage.shaft, stage.cabinCeiling, stage.overheadStairs, stage.invertedCabin.group,
     stage.rain.group, stage.overlappingSign,
     stage.vines.group, stage.papers.group, stage.trackingLight.group, stage.twistedHall.group, stage.surveillance.group,
-    stage.mirrorFloor.mesh, stage.floor, stage.floatingTiles.group, stage.hallAtrium, stage.wallPhone.group,
+    stage.mirrorFloor.mesh, stage.floor, stage.floatingTiles.group, stage.hallAtrium, stage.ceilingConduits.group, stage.wallPhone.group,
     stage.glassPartition.group, ...stage.glassPartition.group.children, stage.umbrella.group, stage.windowLight.group,
     ...stage.ventFasteners.holder.children, stage.observationPortal.pane, stage.delayedPane.pane, stage.climbingShadow.group,
     stage.rollingShutter.group, stage.slidingDrawers.group, stage.glassLens.mesh,
@@ -368,6 +376,7 @@ function snapshot(stage) {
     paperCurl: stage.peelingWall.curl,
     bootTime: stage.walkingBoots.time,
     gloveTime: stage.frameGlove.time,
+    conduits: [stage.ceilingConduits.yaw, stage.ceilingConduits.time],
     passingTime: stage.passing.time,
     crossingLiftTime: stage.crossingLift.time,
     glassFigure: stage.glassFigure.pose,
@@ -392,7 +401,7 @@ test('each anomaly can be compared to the baseline and restored at the same mome
   const stage = fixture();
   const controller = createAnomalyController(stage);
   const normal = snapshot(stage);
-  assert.equal(new Set(controller.anomalies.map(({ id }) => id)).size, 76);
+  assert.equal(new Set(controller.anomalies.map(({ id }) => id)).size, 77);
   for (const anomaly of controller.anomalies) {
     controller.load(anomaly);
     let view = LOOK_PRESETS[anomaly.lookDirection ?? (anomaly.gaze ? 'left' : 'front')];

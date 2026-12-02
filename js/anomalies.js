@@ -18,6 +18,7 @@ import { CROSSING_LIFT_SECONDS } from './crossing-lift.js';
 import { CONDENSATION_SECONDS } from './glass-condensation.js';
 import { BOOTS_SECONDS } from './walking-boots.js';
 import { GLOVE_SECONDS } from './frame-glove.js';
+import { CONDUIT_SECONDS } from './ceiling-conduits.js';
 
 function ease(time, duration) {
   const t = Math.max(0, Math.min(1, time / duration));
@@ -39,7 +40,7 @@ export function createAnomalyController(stage) {
     frameGlove, ventEye, ventFasteners, climbingShadow,
     water, hanging, shadow, mist, loopPassage, cart, cabinFloor, shaft, rain,
     overlappingSign, vines, passing, papers, trackingLight, twistedHall, surveillance, cabinCeiling, overheadStairs, invertedCabin,
-    mirrorFloor, floor, floorGlints, floatingTiles, hallAtrium, wallPhone, glassPartition, breathingDoor, umbrella,
+    mirrorFloor, floor, floorGlints, floatingTiles, hallAtrium, ceilingConduits, wallPhone, glassPartition, breathingDoor, umbrella,
     windowLight, rollingShutter, slidingDrawers, glassLens, thresholdGears, wallMarble, corridorProjection, splitTriangle, peelingWall, walkingBoots,
   } = stage;
   const clockPosition = clock.position.clone();
@@ -970,6 +971,21 @@ export function createAnomalyController(stage) {
       },
       shouldAnimate() { return gloveStarted; },
       update: frameGlove.setTime,
+    },
+    {
+      id: 'a77', name: '天井の配管を走る光', description: '見上げると天井の管の中を光が手前へ走る。そのまま左右を向くと、分かれた管のうち向いた側が強く光る。',
+      category: 'paranormal', difficulty: 2, lookDirection: 'up', duration: CONDUIT_SECONDS,
+      reset() {
+        ceilingConduits.group.visible = false;
+        ceilingConduits.aim(0);
+        ceilingConduits.setTime(0);
+      },
+      gaze(view) {
+        ceilingConduits.group.visible = clueOpacity(view, 'up') > 0.43;
+        ceilingConduits.aim(ceilingConduits.group.visible ? view.yaw : 0);
+      },
+      shouldAnimate() { return ceilingConduits.group.visible; },
+      update: ceilingConduits.setTime,
     },
   ];
 

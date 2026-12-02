@@ -4,11 +4,11 @@ import { signTexture } from './textures.js';
 
 export const TWIST_SECONDS = 3.85;
 
-export function buildTwistedHall(parent, width, height, depth, { trim, door, wall, floor }) {
+export function buildTwistedHall(parent, width, height, depth, { trim, door, wall, floor, foreground }) {
   const group = place(parent, new THREE.Group(), 0, 0, 0);
   const halfWidth = width / 2;
   const halfHeight = height / 2;
-  const distances = [0, 1.6, 2.8, 4.15, 5.5, 6.85, 8.2, 9.55, 10.9, 12.25, 13.6, 15, 16.45, depth];
+  const distances = [0, 1.6, 2.35, 2.8, 4.15, 5.5, 6.85, 8.2, 9.55, 10.9, 12.25, 13.6, 15, 16.45, depth];
   const corners = [[-halfWidth, -halfHeight], [halfWidth, -halfHeight], [halfWidth, halfHeight], [-halfWidth, halfHeight]];
   const ceiling = standard(0x92978a);
   const rail = standard(0x636f62);
@@ -32,7 +32,9 @@ export function buildTwistedHall(parent, width, height, depth, { trim, door, wal
     }
     geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
     geometry.setIndex(faces);
-    group.add(new THREE.Mesh(geometry, material));
+    const mesh = new THREE.Mesh(geometry, material);
+    mesh.frustumCulled = false;
+    group.add(mesh);
     surfaces.push({ geometry, vertices, points });
   }
 
@@ -45,10 +47,19 @@ export function buildTwistedHall(parent, width, height, depth, { trim, door, wal
     panel(side > 0 ? marks : marks.reverse(), rail);
   }
 
-  function fitting(distance) {
-    const frame = place(group, new THREE.Group(), 0, halfHeight, -distance);
+  function fitting(distance, section = group) {
+    const frame = place(section, new THREE.Group(), 0, halfHeight, -distance);
     fittings.push({ distance, frame });
     return frame;
+  }
+
+  const familiar = place(group, new THREE.Group(), 0, 0, 0);
+  for (const original of foreground) {
+    const detail = original.clone();
+    const frame = fitting(-detail.position.z, familiar);
+    detail.position.z = 0;
+    detail.position.y -= halfHeight;
+    frame.add(detail);
   }
 
   for (const [index, distance] of [1.61, 5.03, 8.44, 11.82, 15.26].entries()) {
@@ -80,27 +91,56 @@ export function buildTwistedHall(parent, width, height, depth, { trim, door, wal
   box(end, door, 1.08, 2.058, 0.044, 0, -0.337, 0.148);
   plane(end, sign, 0.86, 0.236, 0, 1.036, 0.169);
 
-  function setTime(seconds) {
-    const progress = Math.min(1, seconds / TWIST_SECONDS);
-    const intensity = 1.21 + 0.84 * progress * progress * (3 - 2 * progress);
-    const angle = distance => intensity * Math.pow(Math.max(0, (distance - 1.6) / (depth - 1.6)), 1.18);
-    const turns = distances.map(distance => {
-      const rotation = angle(distance);
-      return { sine: Math.sin(rotation), cosine: Math.cos(rotation) };
+  function setProfile(crossSection) {
+    const frames = distances.map(distance => {
+      const { x, z, yaw, roll } = crossSection(distance);
+      return { x, z, yawSin: Math.sin(yaw), yawCos: Math.cos(yaw), rollSin: Math.sin(roll), rollCos: Math.cos(roll) };
     });
     for (const { geometry, vertices, points } of surfaces) {
-      for (const [index, { sine, cosine }] of turns.entries()) {
-        for (const [edge, [x, y]] of points.entries()) {
-          vertices.setXYZ(index * 2 + edge, x * cosine - y * sine, halfHeight + x * sine + y * cosine, -distances[index]);
+      for (const [index, { x, z, yawSin, yawCos, rollSin, rollCos }] of frames.entries()) {
+        for (const [edge, [localX, localY]] of points.entries()) {
+          const side = localX * rollCos - localY * rollSin;
+          vertices.setXYZ(index * 2 + edge, x + side * yawCos, halfHeight + localX * rollSin + localY * rollCos, z - side * yawSin);
         }
       }
       vertices.needsUpdate = true;
       geometry.computeVertexNormals();
     }
-    for (const { distance, frame } of fittings) frame.rotation.z = angle(distance);
+    for (const { distance, frame } of fittings) {
+      const { x, z, yaw, roll } = crossSection(distance);
+      frame.position.set(x, halfHeight, z);
+      frame.rotation.set(0, yaw, roll, 'YXZ');
+    }
+  }
+
+  function setTime(seconds) {
+    familiar.visible = false;
+    const progress = Math.min(1, seconds / TWIST_SECONDS);
+    const intensity = 1.21 + 0.84 * progress * progress * (3 - 2 * progress);
+    setProfile(distance => ({
+      x: 0, z: -distance, yaw: 0,
+      roll: intensity * Math.pow(Math.max(0, (distance - 1.6) / (depth - 1.6)), 1.18),
+    }));
+  }
+
+  function bend(amount, direction) {
+    familiar.visible = true;
+    const straight = 2.35;
+    const radius = 7.55 / amount;
+    setProfile(distance => {
+      if (distance <= straight) return { x: 0, z: -distance, yaw: 0, roll: 0 };
+      // Follow a circular arc without moving the entrance or changing floor height.
+      const angle = (distance - straight) / radius;
+      return {
+        x: direction * radius * (1 - Math.cos(angle)),
+        z: -straight - radius * Math.sin(angle),
+        yaw: -direction * angle,
+        roll: 0,
+      };
+    });
   }
 
   setTime(0);
   group.visible = false;
-  return { group, setTime };
+  return { group, setTime, bend };
 }

@@ -168,7 +168,12 @@ function fixture() {
     twistedHall: {
       group: new Group(),
       time: 0,
-      setTime(time) { stage.twistedHall.time = time; },
+      curve: [0, 0],
+      setTime(time) {
+        stage.twistedHall.time = time;
+        stage.twistedHall.curve = [0, 0];
+      },
+      bend(amount, direction) { stage.twistedHall.curve = [amount, direction]; },
     },
     surveillance: {
       group: new Group(),
@@ -382,6 +387,7 @@ function snapshot(stage) {
     paperTime: stage.papers.time,
     trackingView: stage.trackingLight.view,
     twistTime: stage.twistedHall.time,
+    curve: stage.twistedHall.curve,
     surveillanceView: stage.surveillance.view,
     mirrorCoverage: stage.mirrorFloor.coverage,
     phantomReflections: stage.floorGlints.phantom,
@@ -425,7 +431,7 @@ test('each anomaly can be compared to the baseline and restored at the same mome
   const stage = fixture();
   const controller = createAnomalyController(stage);
   const normal = snapshot(stage);
-  assert.equal(new Set(controller.anomalies.map(({ id }) => id)).size, 83);
+  assert.equal(new Set(controller.anomalies.map(({ id }) => id)).size, 84);
   for (const anomaly of controller.anomalies) {
     assert.ok([1, 2, 3].includes(anomaly.difficulty), anomaly.name);
     controller.load(anomaly);

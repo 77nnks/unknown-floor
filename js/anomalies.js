@@ -1101,6 +1101,22 @@ export function createAnomalyController(stage) {
       shouldAnimate() { return atticLadder.group.visible; },
       update: atticLadder.setTime,
     },
+    {
+      id: 'a84', name: '視点に沿って曲がる廊下', description: '左右を向くと、廊下の手前はそのままで、奥だけが向いた側へ曲がる。反対側を見ると、曲がる向きも反対になる。',
+      category: 'spatial', difficulty: 2, lookDirection: 'right',
+      reset() {
+        hall.visible = true;
+        twistedHall.group.visible = false;
+        twistedHall.setTime(0);
+      },
+      gaze(view) {
+        const amount = Math.max(clueOpacity(view, 'left'), clueOpacity(view, 'right'));
+        const visible = amount > 0.28;
+        hall.visible = !visible;
+        twistedHall.group.visible = visible;
+        if (visible) twistedHall.bend(amount, -Math.sign(view.yaw));
+      },
+    },
   ];
 
   let active = null;

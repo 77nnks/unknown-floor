@@ -297,7 +297,7 @@ function makeExtinguisher(hall, dark, handle) {
   plane(extinguisher, standard(0xffffff, { map: label }), 0.156, 0.098, 0, 0.261, 0.112);
   const wallLabel = signTexture('消火器', 'FIRE EQUIPMENT', '#efe3ca', '#973d32');
   plane(hall, standard(0xffffff, { map: wallLabel }), 0.20, 0.063, -1.697, 1.021, -1.92).rotation.y = HALF_PI;
-  return extinguisher;
+  return { extinguisher, mount };
 }
 
 function makePlant(materials) {
@@ -536,7 +536,7 @@ export function buildHall(parent) {
   box(poster, trim, 0.645, 0.907, 0.039, 0, 0, 0);
   const posterFace = plane(poster, standard(0xffffff, { map: officePoster() }), 0.599, 0.861, 0, 0, 0.021);
 
-  const extinguisher = makeExtinguisher(hall, dark, handle);
+  const { extinguisher, mount: extinguisherStand } = makeExtinguisher(hall, dark, handle);
   const plantModel = makePlant({
     pot: standard(0x817762), soil: standard(0x363326),
     leaf: standard(0x38573b, { side: THREE.DoubleSide, vertexColors: true, roughness: 0.57 }),
@@ -608,7 +608,7 @@ export function buildHall(parent) {
     cart: buildCleaningCart(hall), rain: buildUpwardRain(hall), vines: buildVines(hall, plant), papers: buildPaperDrift(hall),
     trackingLight: buildTrackingLight(hall),
     twistedHall: buildTwistedHall(floorScene, HALL_WIDTH, HALL_HEIGHT, HALL_DEPTH,
-      { trim, door, wall: plasterMaterial, floor: floor.material }),
+      { trim, door, wall: plasterMaterial, floor: floor.material, foreground: [clock, poster, plant, extinguisher, extinguisherStand] }),
     surveillance: buildSurveillance(hall, walker.figure),
     mirrorFloor: buildMirrorFloor(hall, HALL_WIDTH, HALL_DEPTH, exit),
     floor, floatingTiles: buildFloatingTiles(hall, HALL_WIDTH, HALL_DEPTH, floor.material),

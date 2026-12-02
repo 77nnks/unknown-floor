@@ -1,6 +1,6 @@
 import * as THREE from '../vendor/three/three.module.js';
 import { beveledBox, box, place, plane, standard } from './geometry.js';
-import { brushedMetal, floorTexture, radialTexture, signTexture } from './textures.js';
+import { brushedMetal, brushedMetalNormal, cabinDiffuser, floorTexture, radialTexture, signTexture } from './textures.js';
 import { buildThresholdGears } from './threshold-gears.js';
 
 const APERTURE = 2.80;
@@ -41,8 +41,9 @@ function makeControlPanel(cabin, metal, edge, dark) {
 
 export function buildElevator(parent) {
   const cabin = place(parent, new THREE.Group(), 0, 0, 0);
-  const metal = standard(0xb3bbb1, { map: brushedMetal(), metalness: 0.37, roughness: 0.43 });
-  const doorMetal = standard(0xb7b7a9, { map: metal.map, metalness: 0.46, roughness: 0.37 });
+  const steel = { map: brushedMetal(), normalMap: brushedMetalNormal() };
+  const metal = standard(0xb3bbb1, { ...steel, metalness: 0.37, roughness: 0.43 });
+  const doorMetal = standard(0xb7b7a9, { ...steel, metalness: 0.46, roughness: 0.37 });
   const edge = standard(0x3b433d, { metalness: 0.38, roughness: 0.42 });
   const highlight = standard(0x918e7a, { metalness: 0.28, roughness: 0.29 });
   const dark = standard(0x171b19, { roughness: 0.64 });
@@ -98,9 +99,21 @@ export function buildElevator(parent) {
 
   const maintenance = signTexture('定員  9名', '最大積載  600 KG', '#c3c5ad', '#454941');
   plane(cabin, standard(0xffffff, { map: maintenance }), 0.34, 0.107, -1.738, 1.83, 0.358);
-  box(ceiling, edge, 1.55, 0.065, 0.82, 0, 3.089, 1.76);
-  const cabinTube = standard(0xf5e9c9, { emissive: 0xf0dbac, emissiveIntensity: 1.6 });
-  box(ceiling, cabinTube, 1.40, 0.025, 0.69, 0, 3.045, 1.76);
+  box(ceiling, edge, 1.63, 0.083, 0.91, 0, 3.092, 1.76);
+  const lampRim = beveledBox(ceiling, highlight, 1.56, 0.827, 0.054, 0, 3.042, 1.76, 0.015);
+  lampRim.rotation.x = Math.PI / 2;
+  box(ceiling, dark, 1.45, 0.013, 0.733, 0, 3.010, 1.76);
+  const diffuser = cabinDiffuser();
+  const cabinTube = standard(0xe5d8b7, {
+    map: diffuser, emissiveMap: diffuser, emissive: 0xf0dbac, emissiveIntensity: 1.6, roughness: 0.74,
+  });
+  plane(ceiling, cabinTube, 1.405, 0.679, 0, 3.002, 1.76).rotation.x = Math.PI / 2;
+  const lampScrew = new THREE.CylinderGeometry(0.012, 0.013, 0.008, 9);
+  for (const x of [-0.742, 0.742]) {
+    for (const z of [1.398, 2.122]) {
+      place(ceiling, new THREE.Mesh(lampScrew, edge), x, 3.016, z);
+    }
+  }
   const cabinLight = place(cabin, new THREE.PointLight(0xf6dfb2, 18, 6.2, 2), 0, 2.85, 1.54);
   const spillMaterial = new THREE.MeshBasicMaterial({
     map: radialTexture([[0, '#dbeedeb0'], [0.35, '#c7e8d07f'], [1, '#b3d6c200']]),

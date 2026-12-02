@@ -58,6 +58,55 @@ export function brushedMetal() {
   }).texture;
 }
 
+export function brushedMetalNormal() {
+  const { texture } = canvasTexture(128, 256, (ctx, width, height) => {
+    const image = ctx.createImageData(width, height);
+    const random = seededRandom(577);
+    const ridges = Array.from({ length: width }, () => (random() - 0.5) * 0.26);
+    for (let y = 0; y < height; y += 1) {
+      for (let x = 0; x < width; x += 1) {
+        const scratch = ridges[x] * (0.61 + 0.28 * Math.sin(x * 0.39 + y * 0.063));
+        const normalX = scratch + 0.045 * Math.sin(x * 0.23 + y * 0.007);
+        const normalY = (random() - 0.5) * 0.022;
+        const strength = Math.hypot(normalX, normalY, 1);
+        const index = (y * width + x) * 4;
+        image.data[index] = 127.5 * (1 + normalX / strength);
+        image.data[index + 1] = 127.5 * (1 + normalY / strength);
+        image.data[index + 2] = 127.5 * (1 + 1 / strength);
+        image.data[index + 3] = 255;
+      }
+    }
+    ctx.putImageData(image, 0, 0);
+  }, 2, 2);
+  texture.colorSpace = THREE.NoColorSpace;
+  return texture;
+}
+
+export function cabinDiffuser() {
+  return canvasTexture(320, 160, (ctx, width, height) => {
+    const tubes = ctx.createLinearGradient(0, 0, 0, height);
+    for (const [at, color] of [
+      [0, '#615438'], [0.10, '#ac9870'], [0.28, '#f7e8c5'], [0.45, '#c3ad7b'],
+      [0.56, '#ab976e'], [0.72, '#f2dfb2'], [0.90, '#b19a73'], [1, '#615439'],
+    ]) tubes.addColorStop(at, color);
+    ctx.fillStyle = tubes;
+    ctx.fillRect(0, 0, width, height);
+    const ends = ctx.createLinearGradient(0, 0, width, 0);
+    ends.addColorStop(0, '#382d1ebb');
+    ends.addColorStop(0.13, '#493b2300');
+    ends.addColorStop(0.86, '#493b2300');
+    ends.addColorStop(1, '#382d1ebb');
+    ctx.fillStyle = ends;
+    ctx.fillRect(0, 0, width, height);
+    for (let x = 1; x < width; x += 5) {
+      ctx.fillStyle = '#463c2d29';
+      ctx.fillRect(x, 0, 1, height);
+      ctx.fillStyle = '#faf2d644';
+      ctx.fillRect(x + 1, 0, 1, height);
+    }
+  }).texture;
+}
+
 export function plaster() {
   return canvasTexture(256, 512, (ctx, width, height) => {
     const grime = ctx.createLinearGradient(0, 0, 0, height);

@@ -1,10 +1,17 @@
 import * as THREE from '../vendor/three/three.module.js';
 import { beveledBox, box, place, plane, standard } from './geometry.js';
-import { brushedMetal, brushedMetalNormal, cabinDiffuser, floorTexture, radialTexture, signTexture } from './textures.js';
+import { brushedMetal, brushedMetalNormal, cabinDiffuser, floorTexture, signTexture } from './textures.js';
 import { buildThresholdGears } from './threshold-gears.js';
+import { buildDoorSpill } from './door-spill.js';
 
 const APERTURE = 2.80;
 const DOOR_HEIGHT = 2.65;
+const DOOR_DEPTH = 0.096;
+
+function doorOpening(fraction) {
+  const eased = fraction * fraction * (3 - 2 * fraction);
+  return 0.006 + eased * 1.415;
+}
 
 function makeControlPanel(cabin, metal, edge, dark) {
   const panel = place(cabin, new THREE.Group(), 1.73, 1.56, 0.371);
@@ -84,7 +91,7 @@ export function buildElevator(parent) {
   const doors = [];
   for (const side of [-1, 1]) {
     const door = place(cabin, new THREE.Group(), 0, 0, 0);
-    box(door, doorMetal, APERTURE / 2, DOOR_HEIGHT - 0.041, 0.091, 0, 1.331, 0.096);
+    box(door, doorMetal, APERTURE / 2, DOOR_HEIGHT - 0.041, 0.091, 0, 1.331, DOOR_DEPTH);
     box(door, highlight, 0.023, DOOR_HEIGHT - 0.073, 0.009, side * -0.686, 1.328, 0.145);
     doors.push(door);
   }
@@ -115,12 +122,7 @@ export function buildElevator(parent) {
     }
   }
   const cabinLight = place(cabin, new THREE.PointLight(0xf6dfb2, 18, 6.2, 2), 0, 2.85, 1.54);
-  const spillMaterial = new THREE.MeshBasicMaterial({
-    map: radialTexture([[0, '#dbeedeb0'], [0.35, '#c7e8d07f'], [1, '#b3d6c200']]),
-    transparent: true, depthWrite: false, opacity: 0, blending: THREE.AdditiveBlending,
-  });
-  const spill = plane(cabin, spillMaterial, 2.85, 1.88, 0, 0.001, 0.67);
-  spill.rotation.x = -Math.PI / 2;
+  const spill = buildDoorSpill(cabin, DOOR_DEPTH, APERTURE);
 
   let displayKey = '';
   let doorFraction = -1;
@@ -130,19 +132,14 @@ export function buildElevator(parent) {
     ceiling,
     thresholdGears,
     setLighting(open, motion, corridorLight) {
-      const spread = open * open * (3 - 2 * open);
-      spill.scale.x = Math.max(0.08, spread);
-      spill.visible = spread > 0.01 && floorPanel.visible && corridorLight.intensity > 0;
-      spillMaterial.color.copy(corridorLight.color);
-      spillMaterial.opacity = 0.39 * spread * Math.min(1, corridorLight.intensity / 19);
+      spill.update(doorOpening(open), floorPanel.visible, corridorLight);
       cabinLight.intensity = 18 - motion * 4.8;
       cabinTube.emissiveIntensity = 1.6 - motion * 0.44;
     },
     setDoor(fraction) {
       if (doorFraction === fraction) return;
       doorFraction = fraction;
-      const eased = fraction * fraction * (3 - 2 * fraction);
-      const position = APERTURE / 4 + 0.006 + eased * 1.415;
+      const position = APERTURE / 4 + doorOpening(fraction);
       doors[0].position.x = -position;
       doors[1].position.x = position;
       doorSeal.visible = fraction < 0.034;

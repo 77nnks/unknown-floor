@@ -19,6 +19,7 @@ import { CONDENSATION_SECONDS } from './glass-condensation.js';
 import { BOOTS_SECONDS } from './walking-boots.js';
 import { GLOVE_SECONDS } from './frame-glove.js';
 import { CONDUIT_SECONDS } from './ceiling-conduits.js';
+import { CORD_FLOOR_SECONDS, CORD_SECONDS } from './floor-cord.js';
 
 function ease(time, duration) {
   const t = Math.max(0, Math.min(1, time / duration));
@@ -40,7 +41,7 @@ export function createAnomalyController(stage) {
     frameGlove, ventEye, ventFasteners, climbingShadow,
     water, hanging, shadow, mist, loopPassage, cart, cabinFloor, shaft, rain,
     overlappingSign, vines, passing, papers, trackingLight, twistedHall, surveillance, cabinCeiling, overheadStairs, invertedCabin,
-    mirrorFloor, floor, floorGlints, floatingTiles, hallAtrium, ceilingConduits, wallPhone, glassPartition, breathingDoor, umbrella,
+    mirrorFloor, floor, floorGlints, floatingTiles, hallAtrium, ceilingConduits, floorCord, wallPhone, glassPartition, breathingDoor, umbrella,
     windowLight, rollingShutter, slidingDrawers, glassLens, thresholdGears, wallMarble, corridorProjection, splitTriangle, peelingWall, walkingBoots,
   } = stage;
   const clockPosition = clock.position.clone();
@@ -102,6 +103,8 @@ export function createAnomalyController(stage) {
   let fogCoverage = 0;
   let bootsStarted = false;
   let gloveStarted = false;
+  let cordTime = 0;
+  let cordLifting = false;
   const closestGlance = Math.ceil((-4.8 - figurePosition.z) / 2.9) + 1;
 
   function showRightOpening(section, visible) {
@@ -986,6 +989,35 @@ export function createAnomalyController(stage) {
       },
       shouldAnimate() { return ceilingConduits.group.visible; },
       update: ceilingConduits.setTime,
+    },
+    {
+      id: 'a78', name: '敷居の下から這う赤いひも', description: '足元を見ると、左の扉の下から赤いひもが伸びてくる。右へたどると、ひもの先が支えもなく持ち上がる。',
+      category: 'paranormal', difficulty: 2, lookDirection: 'down',
+      reset() {
+        cordTime = 0;
+        cordLifting = false;
+        floorCord.group.visible = false;
+        floorCord.setTime(0);
+      },
+      snapshot() { return { cordTime, cordLifting, visible: floorCord.group.visible }; },
+      restore(state) {
+        ({ cordTime, cordLifting } = state);
+        floorCord.group.visible = state.visible;
+        floorCord.setTime(cordTime);
+      },
+      gaze(view) {
+        floorCord.group.visible ||= clueOpacity(view, 'down') > 0.42;
+        cordLifting ||= cordTime >= CORD_FLOOR_SECONDS && clueOpacity(view, 'right') > 0.46;
+      },
+      shouldAnimate() {
+        return floorCord.group.visible && cordTime < (cordLifting ? CORD_SECONDS : CORD_FLOOR_SECONDS);
+      },
+      update(time, previous) {
+        if (time === previous) return false;
+        const limit = cordLifting ? CORD_SECONDS : CORD_FLOOR_SECONDS;
+        cordTime = Math.min(limit, cordTime + time - previous);
+        floorCord.setTime(cordTime);
+      },
     },
   ];
 

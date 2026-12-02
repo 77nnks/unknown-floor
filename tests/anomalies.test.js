@@ -8,6 +8,7 @@ import { box, standard } from '../js/geometry.js';
 import { buildVentFasteners } from '../js/vent-fasteners.js';
 import { buildThresholdGears } from '../js/threshold-gears.js';
 import { createViewPlayback, VIEW_DELAY } from '../js/delayed-pane.js';
+import { buildFloorCord } from '../js/floor-cord.js';
 import { LOOK_PRESETS, clueOpacity } from '../js/view.js';
 
 function fixture() {
@@ -42,6 +43,7 @@ function fixture() {
       signal: 0,
       setSignal(amount) { this.signal = amount; },
     },
+    floorCord: buildFloorCord(new Group()),
     poster: new Group(),
     anglePoster: {
       yaw: 0,
@@ -338,7 +340,7 @@ function snapshot(stage) {
     stage.cart.frame, ...stage.cart.wheels, stage.cabinFloor, stage.shaft, stage.cabinCeiling, stage.overheadStairs, stage.invertedCabin.group,
     stage.rain.group, stage.overlappingSign,
     stage.vines.group, stage.papers.group, stage.trackingLight.group, stage.twistedHall.group, stage.surveillance.group,
-    stage.mirrorFloor.mesh, stage.floor, stage.floatingTiles.group, stage.hallAtrium, stage.ceilingConduits.group, stage.wallPhone.group,
+    stage.mirrorFloor.mesh, stage.floor, stage.floatingTiles.group, stage.hallAtrium, stage.ceilingConduits.group, stage.floorCord.group, stage.wallPhone.group,
     stage.glassPartition.group, ...stage.glassPartition.group.children, stage.umbrella.group, stage.windowLight.group,
     ...stage.ventFasteners.holder.children, stage.observationPortal.pane, stage.delayedPane.pane, stage.climbingShadow.group,
     stage.rollingShutter.group, stage.slidingDrawers.group, stage.glassLens.mesh,
@@ -377,6 +379,7 @@ function snapshot(stage) {
     bootTime: stage.walkingBoots.time,
     gloveTime: stage.frameGlove.time,
     conduits: [stage.ceilingConduits.yaw, stage.ceilingConduits.time],
+    cordTip: stage.floorCord.tip.position.toArray(),
     passingTime: stage.passing.time,
     crossingLiftTime: stage.crossingLift.time,
     glassFigure: stage.glassFigure.pose,
@@ -401,7 +404,7 @@ test('each anomaly can be compared to the baseline and restored at the same mome
   const stage = fixture();
   const controller = createAnomalyController(stage);
   const normal = snapshot(stage);
-  assert.equal(new Set(controller.anomalies.map(({ id }) => id)).size, 77);
+  assert.equal(new Set(controller.anomalies.map(({ id }) => id)).size, 78);
   for (const anomaly of controller.anomalies) {
     controller.load(anomaly);
     let view = LOOK_PRESETS[anomaly.lookDirection ?? (anomaly.gaze ? 'left' : 'front')];
@@ -424,6 +427,32 @@ test('each anomaly can be compared to the baseline and restored at the same mome
     assert.deepEqual(snapshot(stage), normal, anomaly.name);
     assert.equal(controller.advance(3), false);
   }
+});
+
+test('the cord rests on the floor until the viewer follows it to the right', () => {
+  const stage = fixture();
+  const controller = createAnomalyController(stage);
+  controller.load(controller.anomalies.find(({ id }) => id === 'a78'));
+  controller.face(LOOK_PRESETS.right);
+  assert.equal(stage.floorCord.group.visible, false);
+  controller.face(LOOK_PRESETS.down);
+  controller.advance(10);
+  const flat = stage.floorCord.tip.position.clone();
+  assert.ok(flat.x > 0.90 && flat.y < 0.06);
+  assert.equal(controller.animating, false);
+  controller.face(LOOK_PRESETS.left);
+  assert.equal(controller.advance(1), false);
+  controller.face(LOOK_PRESETS.right);
+  controller.advance(0.8);
+  const halfway = stage.floorCord.tip.position.clone();
+  assert.ok(halfway.y > 0.2);
+  const captured = controller.capturePreview();
+  controller.load(null);
+  controller.restorePreview(captured);
+  assert.deepEqual(stage.floorCord.tip.position, halfway);
+  controller.advance(3);
+  assert.ok(stage.floorCord.tip.position.y > 0.7);
+  assert.equal(controller.animating, false);
 });
 
 test('the reverse clock pauses between visible backward ticks and restores all three hands', () => {

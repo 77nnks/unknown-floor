@@ -27,7 +27,7 @@ export const MODES = Object.freeze({
 const EXIT_FLOOR = 1;
 const CATEGORY_WEIGHTS = { subtle: 0.7, paranormal: 0.2, spatial: 0.1 };
 const HARD_DIFFICULTY_WEIGHTS = [0.35, 1.1, 3.25];
-const RECENT_ANOMALY_LIMIT = 4;
+const RECENT_ANOMALY_LIMIT = 12;
 
 export function createEncounterPicker(anomalies, random = Math.random) {
   const normalAnomalies = anomalies.filter(anomaly => !anomaly.hardOnly);

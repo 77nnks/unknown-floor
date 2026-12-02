@@ -159,17 +159,20 @@ test('the previous anomaly is excluded, including after a normal floor', () => {
   assert.equal(picker.next(7), SECOND);
 });
 
-test('the last four anomalies are set aside while other candidates remain', () => {
-  const pool = Array.from({ length: 6 }, (_, index) => ({ ...FIRST, id: String(index) }));
-  const picker = createEncounterPicker(pool, () => 0);
-  const next = () => picker.next(9);
-  const sequence = Array.from({ length: 24 }, next).filter(Boolean);
-  for (const [index, encounter] of sequence.entries()) {
-    const previous = sequence.slice(Math.max(0, index - 4), index);
-    assert.ok(!previous.includes(encounter));
+test('the last twelve anomalies are set aside while other candidates remain', () => {
+  for (const size of [6, 16]) {
+    const pool = Array.from({ length: size }, (_, index) => ({ ...FIRST, id: String(index) }));
+    const picker = createEncounterPicker(pool, () => 0);
+    const next = () => picker.next(9);
+    const sequence = Array.from({ length: 48 }, next).filter(Boolean);
+    const history = Math.min(12, pool.length - 1);
+    for (const [index, encounter] of sequence.entries()) {
+      const previous = sequence.slice(Math.max(0, index - history), index);
+      assert.ok(!previous.includes(encounter));
+    }
+    picker.reset();
+    assert.equal(next(), pool[0]);
   }
-  picker.reset();
-  assert.equal(next(), pool[0]);
 });
 
 test('hard mode restarts from thirteen and requires twelve correct choices', () => {

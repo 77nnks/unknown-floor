@@ -161,7 +161,7 @@ export function createScene(canvas) {
       scene.fog.density = THREE.MathUtils.lerp(0.049, 0.039, opening);
       const nearestLight = stage.fixtures[0].light;
       stage.fixtureShadow.color.copy(nearestLight.color);
-      stage.fixtureShadow.intensity = nearestLight.intensity * 0.38;
+      stage.fixtureShadow.intensity = nearestLight.intensity * (stage.phantomPlant.active ? 1.55 : 0.38);
       elevator.setDoor(doorOpen);
       stage.thresholdGears.setDoor(doorOpen);
       stage.frameGlove.setDoor(doorOpen);

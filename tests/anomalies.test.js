@@ -255,6 +255,12 @@ function fixture() {
       time: 0,
       setTime(time) { stage.walkingBoots.time = time; },
     },
+    phantomPlant: {
+      active: false,
+      time: 0,
+      setActive(enabled) { stage.phantomPlant.active = enabled; },
+      setTime(time) { stage.phantomPlant.time = time; },
+    },
     passing: {
       time: 0,
       apply() { stage.passing.time = 0; },
@@ -383,6 +389,7 @@ function snapshot(stage) {
     projectedView: stage.corridorProjection.view,
     paperCurl: stage.peelingWall.curl,
     bootTime: stage.walkingBoots.time,
+    phantomPlant: [stage.phantomPlant.active, stage.phantomPlant.time],
     gloveTime: stage.frameGlove.time,
     conduits: [stage.ceilingConduits.yaw, stage.ceilingConduits.time],
     cordTip: stage.floorCord.tip.position.toArray(),
@@ -410,7 +417,7 @@ test('each anomaly can be compared to the baseline and restored at the same mome
   const stage = fixture();
   const controller = createAnomalyController(stage);
   const normal = snapshot(stage);
-  assert.equal(new Set(controller.anomalies.map(({ id }) => id)).size, 81);
+  assert.equal(new Set(controller.anomalies.map(({ id }) => id)).size, 82);
   for (const anomaly of controller.anomalies) {
     assert.ok([1, 2, 3].includes(anomaly.difficulty), anomaly.name);
     controller.load(anomaly);

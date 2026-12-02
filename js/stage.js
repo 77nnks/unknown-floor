@@ -42,6 +42,7 @@ import { buildCeilingConduits } from './ceiling-conduits.js';
 import { buildFloorCord } from './floor-cord.js';
 import { buildLightVoid } from './light-void.js';
 import { buildPaintedHall } from './painted-hall.js';
+import { buildPhantomPlant } from './phantom-plant.js';
 import {
   brushedMetal, canvasTexture, clockTexture, fixtureReflection, floorTexture, officePoster, plaster, radialTexture,
   seededRandom, signTexture, terrazzo, wallShadow,
@@ -64,9 +65,11 @@ function floorMark(parent, material, width, depth, x, z) {
 
 function wallSpan(parent, side, length, middle, material, trim, guard) {
   const wallX = side * HALL_WIDTH / 2;
-  plane(parent, material, length, HALL_HEIGHT, wallX, 1.4, middle).rotation.y = -side * HALF_PI;
+  const surface = plane(parent, material, length, HALL_HEIGHT, wallX, 1.4, middle);
+  surface.rotation.y = -side * HALF_PI;
   box(parent, trim, 0.040, 0.129, length, side * 1.682, 0.065, middle);
   box(parent, guard, 0.025, 0.039, length, side * 1.691, 0.88, middle);
+  return surface;
 }
 
 function finishEdges(parent, side, length, middle, { lining, shadow, upperShadow }) {
@@ -157,6 +160,7 @@ function putWalls(hall, trim) {
   const upperShadow = shadow.clone();
   upperShadow.opacity = 0.64;
   const finish = { lining, shadow, upperShadow };
+  let nearRightWall;
 
   function wallSectionMaterial(side, start, end, bottom = 0) {
     const material = plasterMaterial.clone();
@@ -184,7 +188,8 @@ function putWalls(hall, trim) {
       const middle = (start + end) / 2;
       const length = end - start;
       const material = parent === leftCover ? plasterMaterial : wallSectionMaterial(side, start, end);
-      wallSpan(parent, side, length, middle, material, trim, wallGuard);
+      const surface = wallSpan(parent, side, length, middle, material, trim, wallGuard);
+      if (parent === roofCover && end === 0) nearRightWall = surface;
     }
     const top = HALL_HEIGHT - recessHeight;
     plane(side === 1 ? roofCover : leftOpening, wallSectionMaterial(side, farEdge, nearEdge, recessHeight),
@@ -196,7 +201,7 @@ function putWalls(hall, trim) {
     box(hall, lining, HALL_WIDTH, 0.013, 0.012, 0, 2.799, -1.25 * index);
   }
   const extension = buildHallExtension(hall, { trim, plasterMaterial, ceiling, floor, wallGuard, finish });
-  return { roofCover, rightOpening, leftCover, leftOpening, floor, plasterMaterial, endWall, extension, shadowTexture: shadow.map };
+  return { roofCover, rightOpening, leftCover, leftOpening, floor, plasterMaterial, endWall, extension, nearRightWall, shadowTexture: shadow.map };
 }
 
 function makeOfficeDoor(hall, x, z, turn, number, materials, { backed = true, canBend = false } = {}) {
@@ -468,7 +473,9 @@ export function buildHall(parent) {
   const handle = standard(0xa5a990, { metalness: 0.44, roughness: 0.40 });
   const door = standard(0x8b9b8c, { map: brushedMetal(), metalness: 0.21, roughness: 0.59 });
   const officeSign = standard(0xffffff, { map: signTexture('事務室', 'STAFF ONLY', '#383e32', '#bebca5') });
-  const { roofCover, rightOpening, leftCover, leftOpening, floor, plasterMaterial, endWall, extension, shadowTexture } = putWalls(hall, trim);
+  const {
+    roofCover, rightOpening, leftCover, leftOpening, floor, plasterMaterial, endWall, extension, nearRightWall, shadowTexture,
+  } = putWalls(hall, trim);
   const trimShadow = new THREE.MeshBasicMaterial({ map: shadowTexture, transparent: true, depthWrite: false, opacity: 0.56 });
   const materials = { trim, dark, door, handle, officeSign, trimShadow };
   const { opening: missingDoor, hinge: movingDoor, bending: breathingDoor, backing: movingDoorBacking } =
@@ -535,7 +542,7 @@ export function buildHall(parent) {
     map: radialTexture([[0, '#07100ab8'], [0.43, '#07100a72'], [1, '#07100a00']]),
     transparent: true, depthWrite: false,
   });
-  floorMark(plantModel, contact, 0.87, 0.77, 0, 0.025);
+  const plantContact = floorMark(plantModel, contact, 0.87, 0.77, 0, 0.025);
   const plant = place(hall, plantModel, 1.277, 0, -2.695);
   for (const prop of [plant, extinguisher]) {
     prop.traverse(object => {
@@ -613,6 +620,7 @@ export function buildHall(parent) {
     corridorProjection: buildCorridorProjection(hall),
     splitTriangle: buildSplitTriangle(hall),
     peelingWall: buildPeelingWall(hall, HALL_WIDTH, HALL_HEIGHT, HALL_DEPTH, plasterMaterial),
+    phantomPlant: buildPhantomPlant(plant, plantContact, nearRightWall, fixtureShadow),
     walkingBoots: buildWalkingBoots(hall),
     hallAtrium: buildHallAtrium(hall, HALL_WIDTH, HALL_DEPTH, door.map),
     ceilingConduits: buildCeilingConduits(hall),

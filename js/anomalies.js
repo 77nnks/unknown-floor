@@ -21,6 +21,7 @@ import { GLOVE_SECONDS } from './frame-glove.js';
 import { CONDUIT_SECONDS } from './ceiling-conduits.js';
 import { CORD_FLOOR_SECONDS, CORD_SECONDS } from './floor-cord.js';
 import { LIGHT_VOID_SECONDS } from './light-void.js';
+import { PHANTOM_PLANT_SECONDS } from './phantom-plant.js';
 
 const EXIT_RETREAT = 16.4;
 const EXIT_RETREAT_SECONDS = 1.75;
@@ -46,7 +47,7 @@ export function createAnomalyController(stage) {
     water, hanging, shadow, mist, loopPassage, cart, cabinFloor, shaft, rain,
     overlappingSign, vines, passing, papers, trackingLight, twistedHall, surveillance, cabinCeiling, overheadStairs, invertedCabin,
     mirrorFloor, floor, floorGlints, floatingTiles, hallAtrium, ceilingConduits, floorCord, lightVoid, paintedHall, wallPhone, glassPartition, breathingDoor, umbrella,
-    windowLight, rollingShutter, slidingDrawers, glassLens, thresholdGears, wallMarble, corridorProjection, splitTriangle, peelingWall, walkingBoots,
+    windowLight, rollingShutter, slidingDrawers, glassLens, thresholdGears, wallMarble, corridorProjection, splitTriangle, peelingWall, walkingBoots, phantomPlant,
   } = stage;
   const clockPosition = clock.position.clone();
   const clockScale = clock.scale.clone();
@@ -1067,6 +1068,21 @@ export function createAnomalyController(stage) {
         exitShift = Math.max(0, Math.min(EXIT_RETREAT_SECONDS, exitShift + (exitZoomed ? elapsed : -elapsed)));
         stretchHall(EXIT_RETREAT * ease(exitShift, EXIT_RETREAT_SECONDS));
       },
+    },
+    {
+      id: 'a82', name: '葉の影だけが残る', description: '右を向くと観葉植物が消える。壁と床の境に目を向けると、葉の形をした影だけが揺れている。',
+      category: 'paranormal', difficulty: 2, lookDirection: 'right', duration: PHANTOM_PLANT_SECONDS,
+      reset() {
+        phantomPlant.setActive(false);
+        phantomPlant.setTime(0);
+      },
+      snapshot() { return phantomPlant.active; },
+      restore: phantomPlant.setActive,
+      gaze(view) {
+        if (clueOpacity(view, 'right') > 0.50) phantomPlant.setActive(true);
+      },
+      shouldAnimate() { return phantomPlant.active; },
+      update: phantomPlant.setTime,
     },
   ];
 

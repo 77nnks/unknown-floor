@@ -9,6 +9,7 @@ import { buildVentFasteners } from '../js/vent-fasteners.js';
 import { buildThresholdGears } from '../js/threshold-gears.js';
 import { createViewPlayback, VIEW_DELAY } from '../js/delayed-pane.js';
 import { buildFloorCord } from '../js/floor-cord.js';
+import { buildLightVoid } from '../js/light-void.js';
 import { LOOK_PRESETS, clueOpacity } from '../js/view.js';
 
 function fixture() {
@@ -44,6 +45,7 @@ function fixture() {
       setSignal(amount) { this.signal = amount; },
     },
     floorCord: buildFloorCord(new Group()),
+    lightVoid: buildLightVoid(new Group(), -1.66),
     poster: new Group(),
     anglePoster: {
       yaw: 0,
@@ -340,7 +342,7 @@ function snapshot(stage) {
     stage.cart.frame, ...stage.cart.wheels, stage.cabinFloor, stage.shaft, stage.cabinCeiling, stage.overheadStairs, stage.invertedCabin.group,
     stage.rain.group, stage.overlappingSign,
     stage.vines.group, stage.papers.group, stage.trackingLight.group, stage.twistedHall.group, stage.surveillance.group,
-    stage.mirrorFloor.mesh, stage.floor, stage.floatingTiles.group, stage.hallAtrium, stage.ceilingConduits.group, stage.floorCord.group, stage.wallPhone.group,
+    stage.mirrorFloor.mesh, stage.floor, stage.floatingTiles.group, stage.hallAtrium, stage.ceilingConduits.group, stage.floorCord.group, stage.lightVoid.group, stage.wallPhone.group,
     stage.glassPartition.group, ...stage.glassPartition.group.children, stage.umbrella.group, stage.windowLight.group,
     ...stage.ventFasteners.holder.children, stage.observationPortal.pane, stage.delayedPane.pane, stage.climbingShadow.group,
     stage.rollingShutter.group, stage.slidingDrawers.group, stage.glassLens.mesh,
@@ -404,7 +406,7 @@ test('each anomaly can be compared to the baseline and restored at the same mome
   const stage = fixture();
   const controller = createAnomalyController(stage);
   const normal = snapshot(stage);
-  assert.equal(new Set(controller.anomalies.map(({ id }) => id)).size, 78);
+  assert.equal(new Set(controller.anomalies.map(({ id }) => id)).size, 79);
   for (const anomaly of controller.anomalies) {
     controller.load(anomaly);
     let view = LOOK_PRESETS[anomaly.lookDirection ?? (anomaly.gaze ? 'left' : 'front')];

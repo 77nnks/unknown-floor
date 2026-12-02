@@ -20,6 +20,7 @@ import { BOOTS_SECONDS } from './walking-boots.js';
 import { GLOVE_SECONDS } from './frame-glove.js';
 import { CONDUIT_SECONDS } from './ceiling-conduits.js';
 import { CORD_FLOOR_SECONDS, CORD_SECONDS } from './floor-cord.js';
+import { LIGHT_VOID_SECONDS } from './light-void.js';
 
 function ease(time, duration) {
   const t = Math.max(0, Math.min(1, time / duration));
@@ -41,7 +42,7 @@ export function createAnomalyController(stage) {
     frameGlove, ventEye, ventFasteners, climbingShadow,
     water, hanging, shadow, mist, loopPassage, cart, cabinFloor, shaft, rain,
     overlappingSign, vines, passing, papers, trackingLight, twistedHall, surveillance, cabinCeiling, overheadStairs, invertedCabin,
-    mirrorFloor, floor, floorGlints, floatingTiles, hallAtrium, ceilingConduits, floorCord, wallPhone, glassPartition, breathingDoor, umbrella,
+    mirrorFloor, floor, floorGlints, floatingTiles, hallAtrium, ceilingConduits, floorCord, lightVoid, wallPhone, glassPartition, breathingDoor, umbrella,
     windowLight, rollingShutter, slidingDrawers, glassLens, thresholdGears, wallMarble, corridorProjection, splitTriangle, peelingWall, walkingBoots,
   } = stage;
   const clockPosition = clock.position.clone();
@@ -1018,6 +1019,19 @@ export function createAnomalyController(stage) {
         cordTime = Math.min(limit, cordTime + time - previous);
         floorCord.setTime(cordTime);
       },
+    },
+    {
+      id: 'a79', name: '光の中を横切る人型の空白', description: '手前の蛍光灯を見上げると、光が床まで差す。視点を廊下へ戻すと、光の中を人型の暗がりが横切る。',
+      category: 'paranormal', difficulty: 2, lookDirection: 'up', duration: LIGHT_VOID_SECONDS,
+      reset() {
+        lightVoid.group.visible = false;
+        lightVoid.setTime(0);
+      },
+      snapshot() { return lightVoid.group.visible; },
+      restore(visible) { lightVoid.group.visible = visible; },
+      gaze(view) { lightVoid.group.visible ||= clueOpacity(view, 'up') > 0.46; },
+      shouldAnimate() { return lightVoid.group.visible; },
+      update: lightVoid.setTime,
     },
   ];
 

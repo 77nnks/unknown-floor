@@ -40,6 +40,7 @@ import { buildWalkingBoots } from './walking-boots.js';
 import { buildHallAtrium } from './hall-atrium.js';
 import { buildCeilingConduits } from './ceiling-conduits.js';
 import { buildFloorCord } from './floor-cord.js';
+import { buildLightVoid } from './light-void.js';
 import {
   brushedMetal, canvasTexture, clockTexture, fixtureReflection, floorTexture, officePoster, plaster, radialTexture,
   seededRandom, signTexture, terrazzo, wallShadow,
@@ -586,6 +587,7 @@ export function buildHall(parent) {
     hallAtrium: buildHallAtrium(hall, HALL_WIDTH, HALL_DEPTH, door.map),
     ceilingConduits: buildCeilingConduits(hall),
     floorCord: buildFloorCord(hall),
+    lightVoid: buildLightVoid(hall, fixtures[0].mount.position.z),
     height: HALL_HEIGHT,
   };
 }

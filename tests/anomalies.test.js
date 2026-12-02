@@ -46,6 +46,14 @@ function fixture() {
       signal: 0,
       setSignal(amount) { this.signal = amount; },
     },
+    floodedStair: {
+      group: new Group(),
+      time: 0,
+      amount: 0,
+      widen() {},
+      setTime(time) { stage.floodedStair.time = time; },
+      lookUp(amount) { stage.floodedStair.amount = amount; },
+    },
     floorCord: buildFloorCord(new Group()),
     floorAperture: {
       enabled: false,
@@ -297,6 +305,7 @@ function fixture() {
   };
   stage.paintedHall = buildPaintedHall(new Group(), stage.hall, 3.4, 2.8);
   stage.atticLadder.group.visible = false;
+  stage.floodedStair.group.visible = false;
   stage.clock.position.set(-1.61, 2.2, -1.3);
   stage.thresholdGears = buildThresholdGears(new Group(), stage.thresholdCover, standard(0x45453b), standard(0x91907d));
   const doorMaterial = new MeshStandardMaterial();
@@ -360,7 +369,7 @@ function snapshot(stage) {
   const nodes = [
     stage.hall, stage.clock, ...stage.hands, stage.extinguisher, stage.plant,
     stage.missingDoor, stage.movingDoor, ...stage.movingDoor.children, stage.ajarDoor, stage.serviceRoom, stage.roof, stage.roofCover,
-    stage.rightOpening, stage.wallSplit.group, stage.undergroundPlatform.group,
+    stage.rightOpening, stage.wallSplit.group, stage.undergroundPlatform.group, stage.floodedStair.group,
     stage.poster, stage.figure, ...stage.walker.arms, ...stage.walker.legs, stage.extraPlants,
     stage.exitFacade, stage.endWall, stage.distantLift, stage.crossingLift.bay,
     stage.water.group, stage.shadow, stage.mist.group, stage.loopPassage, stage.hanging.wires,
@@ -383,6 +392,7 @@ function snapshot(stage) {
     clockSpread: stage.clockPieces.spread,
     wallGap: stage.wallSplit.gap,
     platformSignal: stage.undergroundPlatform.signal,
+    submergedStair: [stage.floodedStair.time, stage.floodedStair.amount],
     posterYaw: stage.anglePoster.yaw,
     waterTime: stage.water.time,
     mistTime: stage.mist.time,
@@ -436,7 +446,7 @@ test('each anomaly can be compared to the baseline and restored at the same mome
   const stage = fixture();
   const controller = createAnomalyController(stage);
   const normal = snapshot(stage);
-  assert.equal(new Set(controller.anomalies.map(({ id }) => id)).size, 85);
+  assert.equal(new Set(controller.anomalies.map(({ id }) => id)).size, 86);
   for (const anomaly of controller.anomalies) {
     assert.ok([1, 2, 3].includes(anomaly.difficulty), anomaly.name);
     controller.load(anomaly);

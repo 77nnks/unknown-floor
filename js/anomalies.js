@@ -23,6 +23,7 @@ import { CORD_FLOOR_SECONDS, CORD_SECONDS } from './floor-cord.js';
 import { LIGHT_VOID_SECONDS } from './light-void.js';
 import { PHANTOM_PLANT_SECONDS } from './phantom-plant.js';
 import { LADDER_SECONDS } from './folding-ladder.js';
+import { FLOODED_SECONDS } from './flooded-stair.js';
 
 const EXIT_RETREAT = 16.4;
 const EXIT_RETREAT_SECONDS = 1.75;
@@ -41,7 +42,7 @@ function revealBehindPanel(view, direction, panel, space) {
 export function createAnomalyController(stage) {
   const {
     hall, clock, hands, clockPieces, extinguisher, plant, missingDoor, movingDoor, ajarDoor, serviceRoom, showMaintenanceRoom, roof, roofCover, poster,
-    rightOpening, wallSplit, undergroundPlatform, anglePoster,
+    rightOpening, wallSplit, undergroundPlatform, floodedStair, anglePoster,
     exitSign, abnormalExitSign, exitFacade, endWall, distantLift, crossingLift, fixtures, extendHall, stretchHall, figure, walker, extraPlants, height,
     clues, glassFigure, observationPortal, glassCondensation, delayedPane, serviceHatch, escapeMap,
     frameGlove, ventEye, ventFasteners, climbingShadow,
@@ -1122,6 +1123,27 @@ export function createAnomalyController(stage) {
       category: 'spatial', difficulty: 3, lookDirection: 'down', hardOnly: true,
       reset() { floorAperture.setEnabled(false); },
       gaze(view) { floorAperture.setEnabled(Boolean(view.zoomed) && clueOpacity(view, 'down') > 0.42); },
+    },
+    {
+      id: 'a86', name: '水の底へ続く階段', description: '右を向くと壁の向こうに水没した階段が現れる。見下ろすと階段が水の奥へ続き、見上げると揺れる水面が見える。',
+      category: 'spatial', difficulty: 2, lookDirection: 'right', duration: FLOODED_SECONDS,
+      reset() {
+        showRightOpening(floodedStair.group, false);
+        floodedStair.widen(false);
+        poster.visible = true;
+        floodedStair.lookUp(0);
+        floodedStair.setTime(0);
+      },
+      gaze(view) {
+        const threshold = floodedStair.group.visible ? 0.19 : 0.46;
+        const visible = clueOpacity(view, 'right') > threshold;
+        showRightOpening(floodedStair.group, visible);
+        floodedStair.widen(visible);
+        poster.visible = !visible;
+        floodedStair.lookUp(visible ? clueOpacity(view, 'up') : 0);
+      },
+      shouldAnimate() { return floodedStair.group.visible; },
+      update: floodedStair.setTime,
     },
   ];
 

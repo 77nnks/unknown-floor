@@ -45,6 +45,7 @@ import { buildPaintedHall } from './painted-hall.js';
 import { buildPhantomPlant } from './phantom-plant.js';
 import { buildFoldingLadder } from './folding-ladder.js';
 import { buildFloorAperture } from './floor-aperture.js';
+import { buildFloodedStair } from './flooded-stair.js';
 import {
   brushedMetal, canvasTexture, clockTexture, fixtureReflection, floorTexture, officePoster, plaster, radialTexture,
   seededRandom, signTexture, terrazzo, wallShadow,
@@ -142,6 +143,7 @@ function buildHallExtension(hall, { trim, plasterMaterial, ceiling, floor, wallG
 function putWalls(hall, trim) {
   const roofCover = place(hall, new THREE.Group(), 0, 0, 0);
   const rightOpening = place(hall, new THREE.Group(), 0, 0, 0);
+  const rightNear = place(rightOpening, new THREE.Group(), 0, 0, 0);
   const leftCover = place(hall, new THREE.Group(), 0, 0, 0);
   const leftOpening = place(hall, new THREE.Group(), 0, 0, 0);
   rightOpening.visible = false;
@@ -184,7 +186,7 @@ function putWalls(hall, trim) {
     const farEdge = recessZ - recessWidth / 2;
     const spans = side === 1 ? [
       [roofCover, -HALL_DEPTH, farEdge], [roofCover, nearEdge, 0],
-      [rightOpening, -HALL_DEPTH, ROOF_OPENING.far], [rightOpening, ROOF_OPENING.near, 0],
+      [rightOpening, -HALL_DEPTH, ROOF_OPENING.far], [rightNear, ROOF_OPENING.near, 0],
     ] : [[leftCover, -HALL_DEPTH, 0], [leftOpening, -HALL_DEPTH, farEdge], [leftOpening, nearEdge, 0]];
     for (const [parent, start, end] of spans) {
       const middle = (start + end) / 2;
@@ -204,7 +206,7 @@ function putWalls(hall, trim) {
   }
   const extension = buildHallExtension(hall, { trim, plasterMaterial, ceiling, floor, wallGuard, finish });
   return {
-    roofCover, rightOpening, leftCover, leftOpening, floor, hallCeiling, plasterMaterial,
+    roofCover, rightOpening, rightNear, leftCover, leftOpening, floor, hallCeiling, plasterMaterial,
     endWall, extension, nearRightWall, shadowTexture: shadow.map,
   };
 }
@@ -479,7 +481,7 @@ export function buildHall(parent) {
   const door = standard(0x8b9b8c, { map: brushedMetal(), metalness: 0.21, roughness: 0.59 });
   const officeSign = standard(0xffffff, { map: signTexture('事務室', 'STAFF ONLY', '#383e32', '#bebca5') });
   const {
-    roofCover, rightOpening, leftCover, leftOpening, floor, hallCeiling,
+    roofCover, rightOpening, rightNear, leftCover, leftOpening, floor, hallCeiling,
     plasterMaterial, endWall, extension, nearRightWall, shadowTexture,
   } = putWalls(hall, trim);
   const trimShadow = new THREE.MeshBasicMaterial({ map: shadowTexture, transparent: true, depthWrite: false, opacity: 0.56 });
@@ -496,6 +498,7 @@ export function buildHall(parent) {
   const roof = buildRoof(rightOpening, HALL_WIDTH / 2, SERVICE_ROOM.z, ROOF_OPENING);
   const wallSplit = buildSplitWall(rightOpening, HALL_WIDTH / 2, ROOF_OPENING, plasterMaterial);
   const undergroundPlatform = buildUndergroundPlatform(rightOpening, HALL_WIDTH / 2, ROOF_OPENING);
+  const floodedStair = buildFloodedStair(rightOpening, HALL_WIDTH / 2, { ...ROOF_OPENING, near: -0.72 }, plasterMaterial, rightNear);
   makeOfficeDoor(hall, -1.693, -7.917, HALF_PI, 'A-02', materials);
   makeOfficeDoor(hall, 1.693, -8.538, -HALF_PI, 'B-02', materials);
   makeOfficeDoor(hall, -1.693, -12.528, HALF_PI, 'A-03', materials);
@@ -603,7 +606,7 @@ export function buildHall(parent) {
   const floorAperture = buildFloorAperture(hall, floor, fixtures);
   return {
     floorScene, hall, clock, hands, clockPieces, extinguisher, plant, missingDoor, movingDoor, breathingDoor, ajarDoor, serviceRoom, showMaintenanceRoom,
-    roof, roofCover, rightOpening, wallSplit, undergroundPlatform, poster, anglePoster: buildAnglePoster(posterFace),
+    roof, roofCover, rightOpening, wallSplit, undergroundPlatform, floodedStair, poster, anglePoster: buildAnglePoster(posterFace),
     exitSign, abnormalExitSign, exitFacade, exit, endWall, distantLift, loopPassage, fixtures, fixtureShadow, extendHall, stretchHall,
     figure: walker.figure, figureContact, walker, passing: buildPassingFigure(hall, walker), extraPlants,
     water, hanging, shadow: makeWanderingShadow(hall), mist: buildCorridorMist(hall),

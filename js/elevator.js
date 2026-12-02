@@ -7,6 +7,7 @@ import { buildDoorSpill } from './door-spill.js';
 const APERTURE = 2.80;
 const DOOR_HEIGHT = 2.65;
 const DOOR_DEPTH = 0.096;
+const BUTTON_REST = 0.077;
 
 function doorOpening(fraction) {
   const eased = fraction * fraction * (3 - 2 * fraction);
@@ -21,21 +22,23 @@ function makeControlPanel(cabin, metal, edge, dark) {
   plane(panel, standard(0xffffff, { map: label }), 0.286, 0.088, 0, 0.369, 0.043);
 
   const hitAreas = [];
-  const lamps = {};
+  const controls = {};
   const labels = [
-    { direction: 'up', title: '▲', subtitle: '上 昇', y: 0.178 },
-    { direction: 'down', title: '▼', subtitle: '下 降', y: -0.037 },
+    { direction: 'up', title: '▲', subtitle: '上 昇  W', y: 0.178, glow: 0xf2a464 },
+    { direction: 'down', title: '▼', subtitle: '下 降  S', y: -0.037, glow: 0x9dd3b0 },
   ];
-  for (const { direction, title, subtitle, y } of labels) {
+  for (const { direction, title, subtitle, y, glow } of labels) {
     const background = box(panel, dark, 0.255, 0.159, 0.029, 0, y, 0.050);
     background.userData.direction = direction;
-    const button = standard(0xc4c2a2, {
+    const key = place(panel, new THREE.Group(), 0, y, BUTTON_REST);
+    beveledBox(key, edge, 0.236, 0.142, 0.032, 0, 0, 0, 0.006);
+    const face = standard(0xc4c2a2, {
       map: signTexture(title, subtitle, '#e8d9b7', '#494b3e'),
-      metalness: 0.08, emissive: 0xf2a464, emissiveIntensity: 0,
+      metalness: 0.08, emissive: glow, emissiveIntensity: 0,
     });
-    plane(panel, button, 0.225, 0.135, 0, y, 0.066);
+    plane(key, face, 0.217, 0.124, 0, 0, 0.017);
     hitAreas.push(background);
-    lamps[direction] = button;
+    controls[direction] = { key, face };
   }
 
   const alarm = standard(0xa6492c, { roughness: 0.48 });
@@ -43,7 +46,7 @@ function makeControlPanel(cabin, metal, edge, dark) {
     .rotation.x = Math.PI * 0.5;
   const alarmLabel = signTexture('非常', 'ALARM', '#d0bd9f', '#4c3c2c');
   plane(panel, standard(0xffffff, { map: alarmLabel }), 0.135, 0.043, 0, -0.361, 0.043);
-  return { hitAreas, lamps };
+  return { hitAreas, controls };
 }
 
 export function buildElevator(parent) {
@@ -102,7 +105,7 @@ export function buildElevator(parent) {
   beveledBox(cabin, edge, 0.747, 0.263, 0.047, 0, 2.876, 0.389, 0.012);
   box(cabin, dark, 0.696, 0.218, 0.024, 0, 2.876, 0.421);
   plane(cabin, new THREE.MeshBasicMaterial({ map: readout.texture, toneMapped: false }), 0.657, 0.192, 0, 2.876, 0.437);
-  const { hitAreas, lamps } = makeControlPanel(cabin, metal, edge, dark);
+  const { hitAreas, controls } = makeControlPanel(cabin, metal, edge, dark);
 
   const maintenance = signTexture('定員  9名', '最大積載  600 KG', '#c3c5ad', '#454941');
   plane(cabin, standard(0xffffff, { map: maintenance }), 0.34, 0.107, -1.738, 1.83, 0.358);
@@ -149,8 +152,11 @@ export function buildElevator(parent) {
       if (key === displayKey) return;
       displayKey = key;
       readout.redraw(floorNumber, direction, fault);
-      lamps.up.emissiveIntensity = direction === 'up' ? 0.35 : 0;
-      lamps.down.emissiveIntensity = direction === 'down' ? 0.35 : 0;
+      for (const [label, { key, face }] of Object.entries(controls)) {
+        const pressed = direction === label;
+        key.position.z = BUTTON_REST - (pressed ? 0.012 : 0);
+        face.emissiveIntensity = pressed ? 0.40 : 0;
+      }
     },
   };
 }

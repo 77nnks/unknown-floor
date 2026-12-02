@@ -47,6 +47,10 @@ function fixture() {
       setSignal(amount) { this.signal = amount; },
     },
     floorCord: buildFloorCord(new Group()),
+    floorAperture: {
+      enabled: false,
+      setEnabled(enabled) { stage.floorAperture.enabled = enabled; },
+    },
     lightVoid: buildLightVoid(new Group(), -1.66),
     poster: new Group(),
     anglePoster: {
@@ -407,6 +411,7 @@ function snapshot(stage) {
     gloveTime: stage.frameGlove.time,
     conduits: [stage.ceilingConduits.yaw, stage.ceilingConduits.time],
     cordTip: stage.floorCord.tip.position.toArray(),
+    floorAperture: stage.floorAperture.enabled,
     passingTime: stage.passing.time,
     crossingLiftTime: stage.crossingLift.time,
     glassFigure: stage.glassFigure.pose,
@@ -431,12 +436,12 @@ test('each anomaly can be compared to the baseline and restored at the same mome
   const stage = fixture();
   const controller = createAnomalyController(stage);
   const normal = snapshot(stage);
-  assert.equal(new Set(controller.anomalies.map(({ id }) => id)).size, 84);
+  assert.equal(new Set(controller.anomalies.map(({ id }) => id)).size, 85);
   for (const anomaly of controller.anomalies) {
     assert.ok([1, 2, 3].includes(anomaly.difficulty), anomaly.name);
     controller.load(anomaly);
     let view = LOOK_PRESETS[anomaly.lookDirection ?? (anomaly.gaze ? 'left' : 'front')];
-    if (anomaly.id === 'a81') view = { ...view, zoomed: true };
+    if (['a81', 'a85'].includes(anomaly.id)) view = { ...view, zoomed: true };
     controller.face(view);
     if (anomaly.gaze && !anomaly.lookDirection) {
       controller.face(LOOK_PRESETS.right);

@@ -47,7 +47,7 @@ export function createAnomalyController(stage) {
     frameGlove, ventEye, ventFasteners, climbingShadow,
     water, hanging, shadow, mist, loopPassage, cart, cabinFloor, shaft, rain,
     overlappingSign, vines, passing, papers, trackingLight, twistedHall, surveillance, cabinCeiling, overheadStairs, invertedCabin,
-    mirrorFloor, floor, floorGlints, floatingTiles, hallAtrium, ceilingConduits, floorCord, lightVoid, paintedHall,
+    mirrorFloor, floor, floorGlints, floatingTiles, floorAperture, hallAtrium, ceilingConduits, floorCord, lightVoid, paintedHall,
     atticLadder, wallPhone, glassPartition, breathingDoor, umbrella,
     windowLight, rollingShutter, slidingDrawers, glassLens, thresholdGears, wallMarble, corridorProjection, splitTriangle, peelingWall, walkingBoots, phantomPlant,
   } = stage;
@@ -1116,6 +1116,12 @@ export function createAnomalyController(stage) {
         twistedHall.group.visible = visible;
         if (visible) twistedHall.bend(amount, -Math.sign(view.yaw));
       },
+    },
+    {
+      id: 'a85', name: '拡大した床に開く配管室', description: '足元を見下ろして床を拡大すると、そこだけ床が丸く抜けて配管室が見える。拡大したまま視点を動かすと、見える配管も変わる。',
+      category: 'spatial', difficulty: 3, lookDirection: 'down', hardOnly: true,
+      reset() { floorAperture.setEnabled(false); },
+      gaze(view) { floorAperture.setEnabled(Boolean(view.zoomed) && clueOpacity(view, 'down') > 0.42); },
     },
   ];
 

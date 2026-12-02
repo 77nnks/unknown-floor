@@ -167,6 +167,7 @@ export function createScene(canvas) {
       stage.frameGlove.setDoor(doorOpen);
       elevator.setLighting(doorOpen, motor, nearestLight);
       elevator.setDisplay(game.floor, game.direction, fault);
+      if (stage.floorScene.visible && stage.floorAperture.enabled) stage.floorAperture.track(camera, zoomAnchor);
       stage.floorGlints.update(stage.floorScene.visible && stage.floor.visible && !stage.water.group.visible);
       const { figure, figureContact } = stage;
       figureContact.visible = figure.visible && figure.position.y < 0.19;

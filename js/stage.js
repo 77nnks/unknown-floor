@@ -44,6 +44,7 @@ import { buildLightVoid } from './light-void.js';
 import { buildPaintedHall } from './painted-hall.js';
 import { buildPhantomPlant } from './phantom-plant.js';
 import { buildFoldingLadder } from './folding-ladder.js';
+import { buildFloorAperture } from './floor-aperture.js';
 import {
   brushedMetal, canvasTexture, clockTexture, fixtureReflection, floorTexture, officePoster, plaster, radialTexture,
   seededRandom, signTexture, terrazzo, wallShadow,
@@ -599,6 +600,7 @@ export function buildHall(parent) {
   }), 0.69, 0.84, 0, 0);
   figureContact.position.y = 0.010;
   figureContact.visible = false;
+  const floorAperture = buildFloorAperture(hall, floor, fixtures);
   return {
     floorScene, hall, clock, hands, clockPieces, extinguisher, plant, missingDoor, movingDoor, breathingDoor, ajarDoor, serviceRoom, showMaintenanceRoom,
     roof, roofCover, rightOpening, wallSplit, undergroundPlatform, poster, anglePoster: buildAnglePoster(posterFace),
@@ -616,7 +618,8 @@ export function buildHall(parent) {
     glassPartition: buildGlassPartition(hall),
     umbrella: buildUmbrella(hall),
     windowLight: buildWindowLight(hall),
-    floorGlints: buildFloorGlints(floor, hall, fixtures),
+    floorAperture,
+    floorGlints: buildFloorGlints(floor, hall, fixtures, floorAperture.cut),
     rollingShutter: buildRollingShutter(hall),
     slidingDrawers: buildSlidingDrawers(hall),
     glassLens: buildGlassLens(hall),

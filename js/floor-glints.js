@@ -1,7 +1,7 @@
 import * as THREE from '../vendor/three/three.module.js';
 import { place } from './geometry.js';
 
-export function buildFloorGlints(floor, hall, fixtures) {
+export function buildFloorGlints(floor, hall, fixtures, floorCut) {
   const centers = fixtures.map(() => new THREE.Vector3());
   const tintAndPower = fixtures.map(() => new THREE.Vector4());
   const floorNormal = new THREE.Vector3();
@@ -18,6 +18,7 @@ export function buildFloorGlints(floor, hall, fixtures) {
       floorAcross: { value: floorAcross },
       floorAlong: { value: floorAlong },
       phantomStrength,
+      floorCut,
     },
     vertexShader: `
       varying vec3 floorPoint;
@@ -33,8 +34,10 @@ export function buildFloorGlints(floor, hall, fixtures) {
       uniform vec3 floorAcross;
       uniform vec3 floorAlong;
       uniform float phantomStrength;
+      uniform vec3 floorCut;
       varying vec3 floorPoint;
       void main() {
+        if (distance(floorPoint.xz, floorCut.xy) < floorCut.z) discard;
         vec3 towardFloor = normalize(floorPoint - cameraPosition);
         vec3 path = reflect(towardFloor, floorNormal);
         float rise = max(0.085, dot(path, floorNormal));

@@ -42,7 +42,7 @@ export function createAnomalyController(stage) {
     frameGlove, ventEye, ventFasteners, climbingShadow,
     water, hanging, shadow, mist, loopPassage, cart, cabinFloor, shaft, rain,
     overlappingSign, vines, passing, papers, trackingLight, twistedHall, surveillance, cabinCeiling, overheadStairs, invertedCabin,
-    mirrorFloor, floor, floorGlints, floatingTiles, hallAtrium, ceilingConduits, floorCord, lightVoid, wallPhone, glassPartition, breathingDoor, umbrella,
+    mirrorFloor, floor, floorGlints, floatingTiles, hallAtrium, ceilingConduits, floorCord, lightVoid, paintedHall, wallPhone, glassPartition, breathingDoor, umbrella,
     windowLight, rollingShutter, slidingDrawers, glassLens, thresholdGears, wallMarble, corridorProjection, splitTriangle, peelingWall, walkingBoots,
   } = stage;
   const clockPosition = clock.position.clone();
@@ -1032,6 +1032,14 @@ export function createAnomalyController(stage) {
       gaze(view) { lightVoid.group.visible ||= clueOpacity(view, 'up') > 0.46; },
       shouldAnimate() { return lightVoid.group.visible; },
       update: lightVoid.setTime,
+    },
+    {
+      id: 'a80', name: '書き割りの廊下', description: '廊下を横から見ると、床も扉も描かれた板に分かれる。ずれた板の縁から、裏側の木組みが見える。',
+      category: 'spatial', difficulty: 3, hardOnly: true, lookDirection: 'right',
+      reset() { paintedHall.aim(0, 0); },
+      gaze(view) {
+        paintedHall.aim(Math.max(clueOpacity(view, 'left'), clueOpacity(view, 'right')), view.yaw);
+      },
     },
   ];
 

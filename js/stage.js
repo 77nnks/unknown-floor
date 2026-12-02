@@ -41,6 +41,7 @@ import { buildHallAtrium } from './hall-atrium.js';
 import { buildCeilingConduits } from './ceiling-conduits.js';
 import { buildFloorCord } from './floor-cord.js';
 import { buildLightVoid } from './light-void.js';
+import { buildPaintedHall } from './painted-hall.js';
 import {
   brushedMetal, canvasTexture, clockTexture, fixtureReflection, floorTexture, officePoster, plaster, radialTexture,
   seededRandom, signTexture, terrazzo, wallShadow,
@@ -588,6 +589,7 @@ export function buildHall(parent) {
     ceilingConduits: buildCeilingConduits(hall),
     floorCord: buildFloorCord(hall),
     lightVoid: buildLightVoid(hall, fixtures[0].mount.position.z),
+    paintedHall: buildPaintedHall(floorScene, hall, HALL_WIDTH, HALL_HEIGHT),
     height: HALL_HEIGHT,
   };
 }

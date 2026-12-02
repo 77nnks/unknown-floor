@@ -345,6 +345,7 @@ function startGame(world) {
     contextLost = false;
     previousTime = performance.now();
     world.stage.fixtureShadow.shadow.needsUpdate = true;
+    world.stage.paintedHall.invalidate();
     stateChanged(game);
   });
 

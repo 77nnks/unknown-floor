@@ -51,6 +51,7 @@ export function createScene(canvas) {
   const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
   const view = { yaw: 0, pitch: 0 };
   let screen = null;
+  let catalogExpanded = false;
   let zoomed = false;
   let zoomAnchor = null;
   let lookSensitivity = BASE_LOOK_SENSITIVITY;
@@ -61,7 +62,7 @@ export function createScene(canvas) {
     const turn = view.yaw / YAW_LIMIT;
     const narrow = THREE.MathUtils.clamp((16 / 9 - camera.aspect) / (4 / 9), 0, 1);
     const catalogOffset = -12 + Math.max(0, turn) * 4.1 + turn * narrow * 5;
-    const offset = ({ title: -5.35, catalog: catalogOffset }[screen] ?? 0) - 5.35 * stage.exit.opening;
+    const offset = ({ title: -5.35, catalog: catalogExpanded ? 0 : catalogOffset }[screen] ?? 0) - 5.35 * stage.exit.opening;
     const scale = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) / Math.tan(THREE.MathUtils.degToRad(BASE_FOV / 2));
     camera.filmOffset = offset * scale;
     camera.updateProjectionMatrix();
@@ -98,6 +99,10 @@ export function createScene(canvas) {
       if (name === screen) return;
       screen = name;
       projection();
+    },
+    expandCatalog(expanded) {
+      catalogExpanded = expanded;
+      if (screen === 'catalog') projection();
     },
     zoom(enabled = !zoomed, anchor = null) {
       if (enabled === zoomed) return;

@@ -2,7 +2,7 @@ import { isViewAnomaly } from './view.js';
 
 const CATEGORY_LABELS = { subtle: '微細な変化', paranormal: '心霊現象', spatial: '空間の異常' };
 
-export function createCatalog(section, anomalies, { onPreview, onLook, onZoom }) {
+export function createCatalog(section, anomalies, { onPreview, onLook, onZoom, onExpand }) {
   const entries = section.querySelector('#catalog-entries');
   const noResults = section.querySelector('#catalog-no-results');
   const empty = section.querySelector('#catalog-empty');
@@ -11,12 +11,16 @@ export function createCatalog(section, anomalies, { onPreview, onLook, onZoom })
   const anomalous = section.querySelector('[data-preview="anomaly"]');
   const replay = section.querySelector('[data-preview="replay"]');
   const zoomButton = section.querySelector('[data-catalog-zoom]');
+  const expandButton = section.querySelector('[data-catalog-view]');
+  const list = section.querySelector('#catalog-list');
+  const description = section.querySelector('#catalog-description');
   const filters = [...section.querySelectorAll('[data-catalog-filter]')];
   const byId = new Map(anomalies.map(anomaly => [anomaly.id, anomaly]));
   const buttons = new Map();
   let known = new Set();
   let filter = 'all';
   let zoomed = false;
+  let expanded = false;
   let selected = null;
 
   function preview(compareNormal, restart = false) {
@@ -118,9 +122,27 @@ export function createCatalog(section, anomalies, { onPreview, onLook, onZoom })
   }
   zoomButton.addEventListener('click', () => zoom());
 
+  function expand(enabled) {
+    if (expanded === enabled) return;
+    expanded = enabled;
+    section.classList.toggle('is-expanded', enabled);
+    list.hidden = description.hidden = enabled;
+    expandButton.textContent = enabled ? '一覧に戻る' : '3Dを広く表示';
+    expandButton.setAttribute('aria-expanded', String(!enabled));
+    onExpand(enabled);
+  }
+  expandButton.addEventListener('click', () => expand(!expanded));
+
   return {
     zoom,
+    dismissExpanded() {
+      if (!expanded) return false;
+      expand(false);
+      expandButton.focus({ preventScroll: true });
+      return true;
+    },
     open(discoveries) {
+      expand(false);
       zoom(false);
       known = new Set(discoveries);
       const unlocked = anomalies.filter(({ id }) => known.has(id));

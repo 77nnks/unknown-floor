@@ -117,7 +117,7 @@ export function bindInput({ canvas, dialog, game, world, actions, viewChanged, s
     const key = event.key.toLowerCase();
     let action;
     if (key === 'escape' && game.state === State.PAUSED) action = actions.resume;
-    if (key === 'escape' && game.state === State.CATALOG) action = actions.title;
+    if (key === 'escape' && game.state === State.CATALOG) action = actions.closeCatalog;
     if (key === 'escape' && canPlay()) action = actions.pause;
     if (key === 'f') action = actions.fullscreen;
     if (key === 'z' && canZoom()) action = () => actions.zoom();

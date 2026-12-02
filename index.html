@@ -53,7 +53,7 @@
     </footer>
 
     <section id="catalog" class="catalog-sheet" aria-labelledby="catalog-title" hidden>
-      <div class="catalog-panel">
+      <div id="catalog-list" class="catalog-panel">
         <div class="catalog-heading">
           <h2 id="catalog-title">異変図鑑</h2>
           <output id="catalog-count"></output>
@@ -88,7 +88,11 @@
           <button type="button" data-look="right" aria-label="右を見る">右</button>
           <button type="button" data-catalog-zoom aria-pressed="false">拡大</button>
         </div>
-        <p class="catalog-view-hint">ドラッグで視点移動 · ホイールでカーソル周辺を拡大</p>
+        <div class="catalog-preview-footer">
+          <p class="catalog-view-hint">ドラッグで視点移動 · ホイールでカーソル周辺を拡大</p>
+          <button type="button" class="text-button" data-catalog-view aria-expanded="true"
+            aria-controls="catalog-list catalog-description">3Dを広く表示</button>
+        </div>
       </div>
     </section>
 

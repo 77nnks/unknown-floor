@@ -27,8 +27,12 @@ function showScreen(name) {
   element('look-help').hidden = name !== 'tutorial' && name !== 'play';
   if (entering && name !== 'play') {
     const heading = element(name).querySelector('h1, h2');
-    heading.tabIndex = -1;
-    heading.focus({ preventScroll: true });
+    if (name === State.CATALOG && element('catalog-list').hidden) {
+      element(name).querySelector('[data-catalog-view]').focus({ preventScroll: true });
+    } else {
+      heading.tabIndex = -1;
+      heading.focus({ preventScroll: true });
+    }
   }
 }
 
@@ -110,6 +114,11 @@ function startGame(world) {
     },
     onLook: lookAt,
     onZoom: zoomView,
+    onExpand(expanded) {
+      document.body.classList.toggle('catalog-expanded', expanded);
+      world.expandCatalog(expanded);
+      invalidate();
+    },
   });
 
   function refreshSettings() {
@@ -269,6 +278,9 @@ function startGame(world) {
     restart: tutorial,
     catalog() {
       if (game.openCatalog()) catalog.open(profile.data.discoveries);
+    },
+    closeCatalog() {
+      if (!catalog.dismissExpanded()) actions.title();
     },
     begin() {
       if (game.beginRun()) previousTime = performance.now();

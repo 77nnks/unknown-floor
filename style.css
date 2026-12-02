@@ -77,6 +77,11 @@ kbd {
     radial-gradient(ellipse at 63% 42%, transparent 41%, #080b0a86);
 }
 
+[data-screen="catalog"].catalog-expanded .vignette {
+  background: linear-gradient(0deg, #080b0abd, transparent 17%),
+    radial-gradient(ellipse at 50% 45%, transparent 44%, #080b0a60);
+}
+
 .header {
   position: fixed;
   z-index: 2;
@@ -384,6 +389,23 @@ kbd {
 .catalog-filters { flex-shrink: 0; margin: 0 0 0.65rem; }
 #catalog-no-results { margin: 0.5rem 0; color: var(--muted); font-size: 0.87rem; }
 .catalog-preview .catalog-view-hint { color: var(--muted); font-size: 0.76rem; }
+.catalog-preview-footer { display: flex; align-items: baseline; gap: 0.65rem; margin-top: 0.6rem; }
+.catalog-preview-footer p { flex: 1; margin: 0; }
+.catalog-preview-footer button { flex-shrink: 0; font-size: 0.79rem; }
+
+.catalog-sheet.is-expanded { grid-template-columns: minmax(0, 1fr); inset-block-end: 0.9rem; }
+.is-expanded .catalog-preview {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem 0.8rem;
+  justify-self: center;
+  width: fit-content;
+  max-width: 100%;
+  padding: 0.52rem 0.7rem;
+}
+.is-expanded .catalog-preview :is(h3, #catalog-category, #catalog-empty, .catalog-view-hint) { display: none; }
+.is-expanded .catalog-preview :is(.catalog-controls, .catalog-preview-footer) { margin-top: 0; }
 
 .tutorial-sheet {
   position: fixed;
